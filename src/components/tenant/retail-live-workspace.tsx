@@ -4,24 +4,21 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Plus,
+  Minus,
   Edit2,
   Trash2,
   Search,
-  SlidersHorizontal,
   Package,
-  Layers,
   ShoppingBag,
+  Layers,
+  ArrowUpRight,
+  ArrowDownRight,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
-import { ProductDraftReview } from './product-draft-review';
 import { RetailPointOfSale } from './retail-point-of-sale';
-import {
-  isRetailModuleSection,
-  RetailModulePanel,
-  RetailModuleTabs,
-  type RetailModuleSection,
-} from './retail-module-sections';
 import {
   adjustInventoryAction,
   recordBulkOpeningStockAction,
@@ -50,14 +47,8 @@ type Dashboard = {
   pendingDraftReviews: number;
   currency: string;
 };
-type RetailView = 'overview' | 'pos' | 'inventory' | 'drafts' | RetailModuleSection;
 
-const coreRetailSections = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'pos', label: 'Point of sale' },
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'drafts', label: 'Product drafts' },
-] as const;
+type WorkstationTab = 'pos' | 'inventory';
 
 export function RetailLiveWorkspace({
   organizationId,
@@ -68,13 +59,13 @@ export function RetailLiveWorkspace({
   products,
   dashboard,
   isOwner = false,
-  inventoryPermission,
-  salesPermission,
-  customerReadPermission,
-  customerManagePermission,
-  customerWritesEnabled,
-  uberCommissionRate,
-  pickmeCommissionRate,
+  inventoryPermission = true,
+  salesPermission = true,
+  customerReadPermission = true,
+  customerManagePermission = true,
+  customerWritesEnabled = true,
+  uberCommissionRate = null,
+  pickmeCommissionRate = null,
   loadError,
 }: {
   organizationId: string;
@@ -85,43 +76,36 @@ export function RetailLiveWorkspace({
   products: Product[];
   dashboard: Dashboard | null;
   isOwner?: boolean;
-  inventoryPermission: boolean;
-  salesPermission: boolean;
+  inventoryPermission?: boolean;
+  salesPermission?: boolean;
   loadError?: string;
-  customerReadPermission: boolean;
-  customerManagePermission: boolean;
-  customerWritesEnabled: boolean;
-  uberCommissionRate: number | null;
-  pickmeCommissionRate: number | null;
+  customerReadPermission?: boolean;
+  customerManagePermission?: boolean;
+  customerWritesEnabled?: boolean;
+  uberCommissionRate?: number | null;
+  pickmeCommissionRate?: number | null;
 }) {
   const router = useRouter();
-  const isCashierOnly = !isOwner && !inventoryPermission;
-  const [view, setView] = React.useState<RetailView>(isCashierOnly ? 'pos' : 'overview');
-  const [cashierMode, setCashierMode] = React.useState(isCashierOnly);
-  const [busy, setBusy] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<WorkstationTab>('pos');
   const [notice, setNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(
     null
   );
 
-  // Stock Adjust Modal State
-  const [adjustTarget, setAdjustTarget] = React.useState<Product | null>(null);
-  const [adjustment, setAdjustment] = React.useState('');
-  const [reason, setReason] = React.useState('');
+  // Modal States
+  const [addStockTarget, setAddStockTarget] = React.useState<Product | null>(null);
+  const [addStockOpen, setAddStockOpen] = React.useState(false);
 
-  // Bulk Stocktake Modal State
+  const [stockRemovalTarget, setStockRemovalTarget] = React.useState<Product | null>(null);
+  const [stockRemovalOpen, setStockRemovalOpen] = React.useState(false);
+
+  const [addProductOpen, setAddProductOpen] = React.useState(false);
+  const [editProductTarget, setEditProductTarget] = React.useState<Product | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = React.useState<Product | null>(null);
   const [stocktakeOpen, setStocktakeOpen] = React.useState(false);
 
-  // Add Product Modal State
-  const [addProductOpen, setAddProductOpen] = React.useState(false);
-
-  // Edit Product Modal State
-  const [editProductTarget, setEditProductTarget] = React.useState<Product | null>(null);
-
-  // Deactivate Product Modal State
-  const [deactivateTarget, setDeactivateTarget] = React.useState<Product | null>(null);
-
-  // Inventory Table Search & Filter
+  // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
+  const [selectedCategory, setSelectedCategory] = React.useState('All');
 
   const currency = dashboard?.currency || 'LKR';
   const formatter = React.useMemo(
@@ -129,476 +113,414 @@ export function RetailLiveWorkspace({
     [currency]
   );
 
+  // Extract distinct categories
+  const categories = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const p of products) {
+      if (p.category_name && p.category_name.trim()) {
+        set.add(p.category_name.trim());
+      }
+    }
+    return ['All', ...Array.from(set).sort()];
+  }, [products]);
+
   // Filtered Inventory Products
   const filteredInventoryProducts = React.useMemo(() => {
     const q = inventorySearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      const matchesSearch =
+        !q ||
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         (p.barcode && p.barcode.toLowerCase().includes(q)) ||
-        (p.category_name && p.category_name.toLowerCase().includes(q))
-    );
-  }, [products, inventorySearch]);
+        (p.category_name && p.category_name.toLowerCase().includes(q));
 
-  async function saveAdjustment(event: React.FormEvent) {
-    event.preventDefault();
-    if (!branchId || !adjustTarget || busy) return;
-    setBusy(true);
-    setNotice(null);
-    try {
-      const result = await adjustInventoryAction({
-        organizationId,
-        branchId,
-        productId: adjustTarget.id,
-        quantityDelta: Number(adjustment),
-        reason,
-      });
-      if (!result.success) {
-        setNotice({
-          kind: 'error',
-          message: result.error || 'Stock adjustment could not be saved.',
-        });
-        return;
-      }
-      setAdjustTarget(null);
-      setAdjustment('');
-      setReason('');
-      setNotice({
-        kind: 'success',
-        message: `Stock updated. New balance: ${result.data?.quantity ?? 'saved'}.`,
-      });
-      router.refresh();
-    } catch {
-      setNotice({ kind: 'error', message: 'Stock adjustment could not be saved.' });
-    } finally {
-      setBusy(false);
-    }
-  }
+      const matchesCategory =
+        selectedCategory === 'All' || p.category_name === selectedCategory;
 
-  // Pure Cashier Mode view: Cashier sees ONLY the POS Dashboard
-  if (cashierMode) {
-    return (
-      <div className="min-w-0 space-y-4">
-        {/* Cashier Station Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-blue text-white shadow-xs">
-              <ShoppingBag className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-brand-navy">UK Super POS Station</h1>
-              <p className="text-xs text-slate-500">
-                {organizationName} · {branches.find((b) => b.id === branchId)?.name || 'Retail branch'}
-              </p>
-            </div>
-          </div>
-          {isOwner && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setCashierMode(false);
-                setView('overview');
-              }}
-            >
-              Exit Cashier Mode
-            </Button>
-          )}
-        </header>
+      return matchesSearch && matchesCategory;
+    });
+  }, [products, inventorySearch, selectedCategory]);
 
-        <RetailPointOfSale
-          organizationId={organizationId}
-          branchId={branchId}
-          organizationName={organizationName}
-          branchName={branches.find((branch) => branch.id === branchId)?.name || 'Retail branch'}
-          products={products}
-          currency={currency}
-          salesPermission={salesPermission}
-          settingsHref={`/w/${encodeURIComponent(organizationSlug)}/settings`}
-          uberCommissionRate={uberCommissionRate}
-          pickmeCommissionRate={pickmeCommissionRate}
-          showStockBalances={true}
-        />
-      </div>
-    );
-  }
+  const activeBranchName =
+    branches.find((branch) => branch.id === branchId)?.name || 'Headquarters';
 
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="print:hidden flex flex-col gap-4 border-b border-brand-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0 space-y-5">
+      {/* Workstation Header */}
+      <header className="print:hidden flex flex-col gap-4 border-b border-brand-line pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="eyebrow mb-2">Retail &amp; E-Commerce</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-brand-navy">
-            Store operations
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-brand-blue">
+              Store Operations
+            </span>
+            <span className="text-xs text-slate-400">·</span>
+            <span className="text-xs font-medium text-slate-500">
+              {products.length} Products Active
+            </span>
+          </div>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-navy">
+            {organizationName} Workstation
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {organizationName} · branch stock and sales
+          <p className="text-xs text-slate-500">
+            Operating Branch: <strong className="text-slate-700">{activeBranchName}</strong>
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {salesPermission && (
-            <Button
+
+        {/* Tab Switcher & Branch Selector */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setCashierMode(true);
-                setView('pos');
-              }}
-              className="border-brand-blue text-brand-blue hover:bg-blue-50"
+              onClick={() => setActiveTab('pos')}
+              className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                activeTab === 'pos'
+                  ? 'bg-white text-brand-blue shadow-xs'
+                  : 'text-slate-600 hover:text-brand-navy'
+              }`}
             >
-              <ShoppingBag className="h-4 w-4 mr-1.5" /> Launch Cashier Station
-            </Button>
-          )}
-          <label className="block space-y-1 text-xs font-medium text-slate-600">
-            Operating branch
+              <ShoppingBag className="h-3.5 w-3.5" />
+              Point of Sale
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('inventory')}
+              className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                activeTab === 'inventory'
+                  ? 'bg-white text-brand-blue shadow-xs'
+                  : 'text-slate-600 hover:text-brand-navy'
+              }`}
+            >
+              <Package className="h-3.5 w-3.5" />
+              Inventory &amp; Stock
+            </button>
+          </div>
+
+          {branches.length > 1 && (
             <select
               aria-label="Operating branch"
               value={branchId || ''}
-              onChange={(event) =>
+              onChange={(e) =>
                 router.push(
                   `/w/${encodeURIComponent(organizationSlug)}/retail?branch=${encodeURIComponent(
-                    event.target.value
+                    e.target.value
                   )}`
                 )
               }
-              className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm text-brand-navy sm:min-w-56"
+              className="min-h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-brand-navy"
             >
-              {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
                 </option>
               ))}
             </select>
-          </label>
+          )}
         </div>
       </header>
 
-      <div
-        role="group"
-        aria-label="Retail sections"
-        className="print:hidden max-w-full overflow-x-auto border-b border-brand-line pb-3"
-      >
-        <div className="flex w-max min-w-full flex-nowrap gap-2">
-          {coreRetailSections.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => setView(id)}
-              className={`min-h-10 shrink-0 border px-3 text-sm ${
-                view === id
-                  ? 'border-brand-blue bg-blue-50 font-semibold text-brand-navy'
-                  : 'border-brand-line bg-white text-slate-600'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          <RetailModuleTabs selected={view} onSelect={setView} />
-        </div>
-      </div>
-
+      {/* Global Alerts & Feedback */}
       {notice && (
         <div className="print:hidden">
-          <Alert variant={notice.kind} title={notice.kind === 'success' ? 'Saved' : 'Needs attention'}>
-            {notice.message}
+          <Alert variant={notice.kind} title={notice.kind === 'success' ? 'Completed' : 'Attention'}>
+            <div className="flex items-center justify-between">
+              <span>{notice.message}</span>
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="ml-3 text-xs opacity-75 hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </Alert>
         </div>
       )}
       {loadError && (
         <div className="print:hidden">
-          <Alert variant="warning" title="Retail data unavailable">
-            {loadError} Check that the reviewed retail migration has been applied to this environment.
-            No sample totals are shown.
-          </Alert>
-        </div>
-      )}
-      {!branchId && (
-        <div className="print:hidden">
-          <Alert variant="info" title="No assigned branch">
-            This account is not assigned to a retail branch. Ask a workspace administrator to assign a
-            branch.
+          <Alert variant="warning" title="Notice">
+            {loadError}
           </Alert>
         </div>
       )}
 
-      {view === 'overview' && (
-        <section className="space-y-5">
-          <div>
-            <h2 className="text-xl font-semibold text-brand-navy">Today at this branch</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Live totals based on recorded sales and current stock.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              ['Gross sales today', dashboard ? formatter.format(dashboard.grossSalesToday) : 'Unavailable'],
-              ['Completed sales', dashboard?.salesToday ?? 'Unavailable'],
-              ['Units sold', dashboard?.itemsSoldToday ?? 'Unavailable'],
-              ['Low stock products', dashboard?.lowStockProducts ?? 'Unavailable'],
-            ].map(([label, value]) => (
-              <div key={label} className="border border-brand-line bg-white p-4">
-                <p className="text-sm text-slate-600">{label}</p>
-                <p className="mt-4 text-2xl font-semibold text-brand-navy">{value}</p>
-              </div>
-            ))}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              ['Start checkout', 'Search the product catalogue and record a sale.', 'pos'],
-              ['Review stock', 'View on-hand quantities and record stock counts.', 'inventory'],
-              ['Review imported products', 'Approve product drafts before they enter the catalogue.', 'drafts'],
-            ].map(([title, detail, section]) => (
-              <button
-                key={section}
-                type="button"
-                onClick={() => setView(section as typeof view)}
-                className="border border-brand-line bg-white p-4 text-left hover:bg-slate-50"
-              >
-                <strong className="text-brand-navy">{title}</strong>
-                <p className="mt-2 text-sm leading-5 text-slate-600">{detail}</p>
-              </button>
-            ))}
-          </div>
-        </section>
+      {/* TAB 1: POINT OF SALE */}
+      {activeTab === 'pos' && (
+        <div className="space-y-4">
+          <RetailPointOfSale
+            organizationId={organizationId}
+            branchId={branchId}
+            organizationName={organizationName}
+            branchName={activeBranchName}
+            products={products}
+            currency={currency}
+            salesPermission={salesPermission}
+            settingsHref={`/w/${encodeURIComponent(organizationSlug)}/settings`}
+            uberCommissionRate={uberCommissionRate}
+            pickmeCommissionRate={pickmeCommissionRate}
+            showStockBalances={true}
+          />
+        </div>
       )}
 
-      {view === 'pos' && (
-        <RetailPointOfSale
-          organizationId={organizationId}
-          branchId={branchId}
-          organizationName={organizationName}
-          branchName={branches.find((branch) => branch.id === branchId)?.name || 'Retail branch'}
-          products={products}
-          currency={currency}
-          salesPermission={salesPermission}
-          settingsHref={`/w/${encodeURIComponent(organizationSlug)}/settings`}
-          uberCommissionRate={uberCommissionRate}
-          pickmeCommissionRate={pickmeCommissionRate}
-        />
-      )}
-
-      {view === 'inventory' && (
+      {/* TAB 2: INVENTORY & STOCK */}
+      {activeTab === 'inventory' && (
         <section className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          {/* Inventory Actions Bar */}
+          <div className="flex flex-col gap-3 rounded-xl border border-brand-line bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-semibold text-brand-navy">Branch inventory</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                {products.length} products total in catalog · stock quantities are branch-specific.
+              <h2 className="text-lg font-bold text-brand-navy">Inventory Management</h2>
+              <p className="text-xs text-slate-500">
+                Track and update on-hand quantities for {organizationName} ({activeBranchName}).
               </p>
             </div>
+
+            {/* Quick Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
-              {inventoryPermission && branchId && (
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => setAddProductOpen(true)}
-                    className="border-brand-blue text-brand-blue hover:bg-blue-50"
-                  >
-                    <Plus className="h-4 w-4 mr-1.5" /> Add Product
-                  </Button>
-                  <Button variant="outline" onClick={() => setStocktakeOpen(true)}>
-                    Opening Stocktake
-                  </Button>
-                </>
-              )}
+              <Button
+                type="button"
+                onClick={() => {
+                  setAddStockTarget(null);
+                  setAddStockOpen(true);
+                }}
+                className="bg-emerald-600 text-white hover:bg-emerald-700 font-semibold"
+                size="sm"
+              >
+                <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> Add Stock
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => {
+                  setStockRemovalTarget(null);
+                  setStockRemovalOpen(true);
+                }}
+                variant="outline"
+                size="sm"
+                className="border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold"
+              >
+                <ArrowDownRight className="h-3.5 w-3.5 mr-1" /> Stock Removal
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAddProductOpen(true)}
+                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5 mr-1" /> New Product
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStocktakeOpen(true)}
+                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+              >
+                <Layers className="h-3.5 w-3.5 mr-1" /> Bulk Stocktake
+              </Button>
             </div>
           </div>
 
-          {!inventoryPermission && (
-            <Alert variant="warning">
-              Your role can view stock but cannot change it. An administrator can grant inventory access.
-            </Alert>
-          )}
+          {/* Quick Search & Category Filter */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                placeholder="Search inventory by product name, SKU, barcode, or category..."
+                value={inventorySearch}
+                onChange={(e) => setInventorySearch(e.target.value)}
+                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
+              />
+            </div>
 
-          {/* Quick Search & Filter Bar */}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-            <input
-              type="search"
-              placeholder="Search inventory by name, SKU, barcode, or category..."
-              value={inventorySearch}
-              onChange={(e) => setInventorySearch(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
-            />
+            {categories.length > 2 && (
+              <select
+                aria-label="Filter category"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:w-52"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Categories' : cat}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {/* Product Inventory Table */}
-          <div className="overflow-x-auto border border-brand-line bg-white">
+          {/* Inventory Table */}
+          <div className="overflow-x-auto rounded-xl border border-brand-line bg-white shadow-2xs">
             <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Product Name</th>
-                  <th className="px-4 py-3">SKU / Barcode</th>
+                  <th className="px-4 py-3">SKU &amp; Barcode</th>
                   <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">On hand</th>
-                  <th className="px-4 py-3">Retail Price</th>
+                  <th className="px-4 py-3">On Hand</th>
+                  <th className="px-4 py-3">Selling Price</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.map((product) => (
-                  <tr key={product.id} className="hover:bg-slate-50/60 transition">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-brand-navy">{product.name}</p>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-600">
-                      <div>{product.sku}</div>
-                      {product.barcode && (
-                        <div className="text-[11px] text-slate-400">{product.barcode}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {product.category_name || '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`font-semibold ${
-                          product.quantity <= 0
-                            ? 'text-rose-600'
-                            : product.quantity <= 5
-                            ? 'text-amber-600'
-                            : 'text-slate-800'
-                        }`}
-                      >
-                        {product.quantity}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-800">
-                      {formatter.format(Number(product.selling_price))}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={!inventoryPermission}
-                          onClick={() => {
-                            setAdjustTarget(product);
-                            setAdjustment('');
-                            setReason('');
-                          }}
-                        >
-                          Adjust
-                        </Button>
-                        {inventoryPermission && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setEditProductTarget(product)}
-                              title="Edit product"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setDeactivateTarget(product)}
-                              title="Remove product"
-                              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </>
+                {filteredInventoryProducts.slice(0, 300).map((product) => {
+                  const qty = product.quantity ?? 0;
+                  return (
+                    <tr key={product.id} className="hover:bg-slate-50/70 transition">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-brand-navy">{product.name}</p>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                        <div>{product.sku}</div>
+                        {product.barcode && (
+                          <div className="text-[11px] text-slate-400">{product.barcode}</div>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {product.category_name || '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            qty <= 0
+                              ? 'bg-rose-100 text-rose-700'
+                              : qty <= 5
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {qty} units
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-800">
+                        {formatter.format(Number(product.selling_price))}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Quick Add Stock button for this product */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setAddStockTarget(product);
+                              setAddStockOpen(true);
+                            }}
+                            title="Add stock"
+                            className="text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                          >
+                            <Plus className="h-3 w-3 mr-0.5" /> Stock
+                          </Button>
+
+                          {/* Quick Remove Stock button for this product */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setStockRemovalTarget(product);
+                              setStockRemovalOpen(true);
+                            }}
+                            title="Remove stock / write-off"
+                            className="text-rose-700 hover:bg-rose-50 border-rose-200"
+                          >
+                            <Minus className="h-3 w-3 mr-0.5" /> Remove
+                          </Button>
+
+                          {/* Edit Product */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditProductTarget(product)}
+                            title="Edit product details"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </Button>
+
+                          {/* Deactivate Product */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDeactivateTarget(product)}
+                            title="Deactivate product"
+                            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-            {!filteredInventoryProducts.length && (
+
+            {filteredInventoryProducts.length === 0 && (
               <p className="p-8 text-center text-sm text-slate-500">
                 {products.length === 0
                   ? 'No active products are available in this catalog.'
                   : 'No products match your search.'}
               </p>
             )}
+
+            {filteredInventoryProducts.length > 300 && (
+              <div className="p-3 text-center text-xs text-slate-500 border-t border-slate-100">
+                Showing top 300 of {filteredInventoryProducts.length} matching products. Use search to refine.
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {view === 'drafts' && (
-        <ProductDraftReview
-          organizationId={organizationId}
-          organizationName={organizationName}
-          canPublish={inventoryPermission}
-        />
-      )}
-
-      {isRetailModuleSection(view) ? (
-        <RetailModulePanel
-          section={view}
-          organizationSlug={organizationSlug}
-          organizationId={organizationId}
-          branches={branches}
-          branchId={branchId}
+      {/* MODAL 1: Add Stock */}
+      {addStockOpen && branchId && (
+        <AddStockModal
           products={products}
-          dashboard={dashboard}
-          canReadCustomers={customerReadPermission}
-          canManageCustomers={customerManagePermission}
-          customerWritesEnabled={customerWritesEnabled}
+          organizationId={organizationId}
+          branchId={branchId}
+          defaultProduct={addStockTarget}
+          onClose={() => {
+            setAddStockOpen(false);
+            setAddStockTarget(null);
+          }}
+          onSuccess={({ productName, newQty }) => {
+            setAddStockOpen(false);
+            setAddStockTarget(null);
+            setNotice({
+              kind: 'success',
+              message: `Stock added to “${productName}”. New balance: ${newQty} units.`,
+            });
+            router.refresh();
+          }}
         />
-      ) : null}
-
-      {/* Adjust Stock Modal */}
-      {adjustTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="stock-adjust-title"
-            className="w-full max-w-md space-y-4 border border-slate-300 bg-white p-5"
-          >
-            <h2 id="stock-adjust-title" className="text-xl font-semibold text-brand-navy">
-              Adjust stock
-            </h2>
-            <p className="text-sm text-slate-600">
-              {adjustTarget.name} · current balance {adjustTarget.quantity}
-            </p>
-            <form className="space-y-4" onSubmit={saveAdjustment}>
-              <label className="block space-y-1 text-sm">
-                Quantity change
-                <input
-                  required
-                  type="number"
-                  step="0.001"
-                  value={adjustment}
-                  onChange={(event) => setAdjustment(event.target.value)}
-                  className="min-h-11 w-full border border-slate-300 px-3"
-                  placeholder="Use a negative number to reduce stock"
-                />
-              </label>
-              <label className="block space-y-1 text-sm">
-                Reason
-                <input
-                  required
-                  minLength={3}
-                  maxLength={300}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  className="min-h-11 w-full border border-slate-300 px-3"
-                />
-              </label>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setAdjustTarget(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" isLoading={busy}>
-                  Save adjustment
-                </Button>
-              </div>
-            </form>
-          </section>
-        </div>
       )}
 
-      {/* Add Product Modal */}
+      {/* MODAL 2: Stock Removal */}
+      {stockRemovalOpen && branchId && (
+        <StockRemovalModal
+          products={products}
+          organizationId={organizationId}
+          branchId={branchId}
+          defaultProduct={stockRemovalTarget}
+          onClose={() => {
+            setStockRemovalOpen(false);
+            setStockRemovalTarget(null);
+          }}
+          onSuccess={({ productName, newQty }) => {
+            setStockRemovalOpen(false);
+            setStockRemovalTarget(null);
+            setNotice({
+              kind: 'success',
+              message: `Stock removed from “${productName}”. New balance: ${newQty} units.`,
+            });
+            router.refresh();
+          }}
+        />
+      )}
+
+      {/* MODAL 3: Add Custom Product */}
       {addProductOpen && branchId && (
         <AddProductModal
           organizationId={organizationId}
@@ -615,7 +537,7 @@ export function RetailLiveWorkspace({
         />
       )}
 
-      {/* Edit Product Modal */}
+      {/* MODAL 4: Edit Product */}
       {editProductTarget && (
         <EditProductModal
           organizationId={organizationId}
@@ -632,7 +554,7 @@ export function RetailLiveWorkspace({
         />
       )}
 
-      {/* Deactivate Product Modal */}
+      {/* MODAL 5: Deactivate Product */}
       {deactivateTarget && (
         <DeactivateProductModal
           organizationId={organizationId}
@@ -649,13 +571,13 @@ export function RetailLiveWorkspace({
         />
       )}
 
-      {/* Bulk Opening Stocktake Modal */}
+      {/* MODAL 6: Bulk Opening Stocktake */}
       {stocktakeOpen && branchId && (
         <OpeningStocktakeModal
           products={products}
           organizationId={organizationId}
           branchId={branchId}
-          branchName={branches.find((b) => b.id === branchId)?.name || 'Branch'}
+          branchName={activeBranchName}
           onClose={() => setStocktakeOpen(false)}
           onSuccess={(count) => {
             setStocktakeOpen(false);
@@ -667,6 +589,405 @@ export function RetailLiveWorkspace({
           }}
         />
       )}
+    </div>
+  );
+}
+
+// ============================================================================
+// Modal: Quick Add Stock
+// ============================================================================
+function AddStockModal({
+  products,
+  organizationId,
+  branchId,
+  defaultProduct,
+  onClose,
+  onSuccess,
+}: {
+  products: Product[];
+  organizationId: string;
+  branchId: string;
+  defaultProduct: Product | null;
+  onClose: () => void;
+  onSuccess: (updated: { productName: string; newQty: number }) => void;
+}) {
+  const [selectedProductId, setSelectedProductId] = React.useState(
+    defaultProduct?.id || (products[0]?.id ?? '')
+  );
+  const [search, setSearch] = React.useState('');
+  const [quantity, setQuantity] = React.useState('');
+  const [reason, setReason] = React.useState('Stock replenishment / intake');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const selectedProduct = React.useMemo(() => {
+    return products.find((p) => p.id === selectedProductId) || null;
+  }, [products, selectedProductId]);
+
+  const filtered = React.useMemo(() => {
+    if (!search.trim()) return products.slice(0, 50);
+    const q = search.toLowerCase();
+    return products
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode && p.barcode.toLowerCase().includes(q))
+      )
+      .slice(0, 50);
+  }, [products, search]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedProduct) {
+      setError('Please select a product.');
+      return;
+    }
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setError('Enter a valid positive quantity to add.');
+      return;
+    }
+    if (!reason.trim() || reason.trim().length < 3) {
+      setError('Reason must be at least 3 characters.');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await adjustInventoryAction({
+        organizationId,
+        branchId,
+        productId: selectedProduct.id,
+        quantityDelta: qty,
+        reason: reason.trim(),
+      });
+      if (res.success && res.data) {
+        onSuccess({ productName: selectedProduct.name, newQty: res.data.quantity });
+      } else {
+        setError(res.error || 'Failed to add stock.');
+      }
+    } catch {
+      setError('An unexpected error occurred while adding stock.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-stock-title"
+        className="w-full max-w-lg space-y-4 rounded-xl border border-slate-300 bg-white p-6 shadow-xl"
+      >
+        <div className="border-b border-brand-line pb-3">
+          <h2 id="add-stock-title" className="text-xl font-bold text-emerald-700 flex items-center gap-2">
+            <ArrowUpRight className="h-5 w-5" /> Add Stock Intake
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Increase inventory count for goods received or restocked.
+          </p>
+        </div>
+
+        {error && <Alert variant="error">{error}</Alert>}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Product Picker */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">Product *</label>
+            {defaultProduct ? (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="font-semibold text-brand-navy">{defaultProduct.name}</p>
+                <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                  <span>SKU: {defaultProduct.sku}</span>
+                  <span>·</span>
+                  <span>Current on-hand: {defaultProduct.quantity ?? 0}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  placeholder="Filter product by name or barcode..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs outline-none focus:border-brand-blue"
+                />
+                <select
+                  required
+                  value={selectedProductId}
+                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-brand-navy outline-none focus:border-brand-blue"
+                >
+                  {filtered.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku}) — Current: {p.quantity ?? 0}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Quantity to Add */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">
+              Quantity to Add *
+            </label>
+            <input
+              required
+              type="number"
+              min="0.001"
+              step="any"
+              placeholder="e.g. 50"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+            />
+          </div>
+
+          {/* Intake Reason */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">Reason / Reference *</label>
+            <input
+              required
+              minLength={3}
+              maxLength={300}
+              placeholder="e.g. Supplier delivery, stock replenishment"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-brand-line">
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={busy} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+              Add Stock
+            </Button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+// ============================================================================
+// Modal: Quick Stock Removal
+// ============================================================================
+function StockRemovalModal({
+  products,
+  organizationId,
+  branchId,
+  defaultProduct,
+  onClose,
+  onSuccess,
+}: {
+  products: Product[];
+  organizationId: string;
+  branchId: string;
+  defaultProduct: Product | null;
+  onClose: () => void;
+  onSuccess: (updated: { productName: string; newQty: number }) => void;
+}) {
+  const [selectedProductId, setSelectedProductId] = React.useState(
+    defaultProduct?.id || (products[0]?.id ?? '')
+  );
+  const [search, setSearch] = React.useState('');
+  const [quantity, setQuantity] = React.useState('');
+  const [reasonCategory, setReasonCategory] = React.useState('Damaged goods');
+  const [customReason, setCustomReason] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const selectedProduct = React.useMemo(() => {
+    return products.find((p) => p.id === selectedProductId) || null;
+  }, [products, selectedProductId]);
+
+  const filtered = React.useMemo(() => {
+    if (!search.trim()) return products.slice(0, 50);
+    const q = search.toLowerCase();
+    return products
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode && p.barcode.toLowerCase().includes(q))
+      )
+      .slice(0, 50);
+  }, [products, search]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedProduct) {
+      setError('Please select a product.');
+      return;
+    }
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setError('Enter a valid positive quantity to remove.');
+      return;
+    }
+    if (qty > (selectedProduct.quantity ?? 0)) {
+      setError(
+        `Cannot remove ${qty} units. Current on-hand stock is only ${selectedProduct.quantity ?? 0}.`
+      );
+      return;
+    }
+
+    const fullReason = customReason.trim()
+      ? `${reasonCategory}: ${customReason.trim()}`
+      : reasonCategory;
+
+    if (fullReason.length < 3) {
+      setError('Reason must be at least 3 characters.');
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await adjustInventoryAction({
+        organizationId,
+        branchId,
+        productId: selectedProduct.id,
+        quantityDelta: -qty,
+        reason: fullReason,
+      });
+      if (res.success && res.data) {
+        onSuccess({ productName: selectedProduct.name, newQty: res.data.quantity });
+      } else {
+        setError(res.error || 'Failed to remove stock.');
+      }
+    } catch {
+      setError('An unexpected error occurred while removing stock.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stock-removal-title"
+        className="w-full max-w-lg space-y-4 rounded-xl border border-slate-300 bg-white p-6 shadow-xl"
+      >
+        <div className="border-b border-brand-line pb-3">
+          <h2 id="stock-removal-title" className="text-xl font-bold text-rose-700 flex items-center gap-2">
+            <ArrowDownRight className="h-5 w-5" /> Stock Removal &amp; Write-Off
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Deduct stock due to damaged items, expiration, write-off, or return.
+          </p>
+        </div>
+
+        {error && <Alert variant="error">{error}</Alert>}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Product Picker */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">Product *</label>
+            {defaultProduct ? (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="font-semibold text-brand-navy">{defaultProduct.name}</p>
+                <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                  <span>SKU: {defaultProduct.sku}</span>
+                  <span>·</span>
+                  <span className="font-semibold text-brand-navy">
+                    Current on-hand: {defaultProduct.quantity ?? 0}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  placeholder="Filter product by name or barcode..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs outline-none focus:border-brand-blue"
+                />
+                <select
+                  required
+                  value={selectedProductId}
+                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-brand-navy outline-none focus:border-brand-blue"
+                >
+                  {filtered.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku}) — Current: {p.quantity ?? 0}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Quantity to Deduct */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">
+              Quantity to Remove *
+            </label>
+            <input
+              required
+              type="number"
+              min="0.001"
+              step="any"
+              placeholder="e.g. 5"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+            />
+          </div>
+
+          {/* Removal Reason Category */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">Removal Reason *</label>
+            <select
+              value={reasonCategory}
+              onChange={(e) => setReasonCategory(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-brand-navy outline-none focus:border-brand-blue"
+            >
+              <option value="Damaged goods">Damaged goods</option>
+              <option value="Expired product">Expired product</option>
+              <option value="Return to vendor">Return to vendor</option>
+              <option value="Inventory write-off / lost">Inventory write-off / lost</option>
+              <option value="Wastage / Spoilage">Wastage / Spoilage</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          {/* Optional Details */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">
+              Additional Notes (Optional)
+            </label>
+            <input
+              maxLength={200}
+              placeholder="e.g. Batch #492 torn during unloading"
+              value={customReason}
+              onChange={(e) => setCustomReason(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-brand-line">
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={busy} className="bg-rose-600 hover:bg-rose-700 text-white font-semibold">
+              Confirm Removal
+            </Button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }
@@ -1097,7 +1418,7 @@ function DeactivateProductModal({
             type="button"
             isLoading={busy}
             onClick={handleConfirm}
-            className="bg-rose-600 hover:bg-rose-700 text-white"
+            className="bg-rose-600 hover:bg-rose-700 text-white font-semibold"
           >
             Remove Product
           </Button>
@@ -1200,18 +1521,18 @@ function OpeningStocktakeModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="stocktake-title"
-        className="w-full max-w-2xl space-y-4 border border-slate-300 bg-white p-6 max-h-[90vh] flex flex-col"
+        className="w-full max-w-2xl space-y-4 rounded-xl border border-slate-300 bg-white p-6 max-h-[90vh] flex flex-col shadow-xl"
       >
         <div className="border-b border-brand-line pb-3">
-          <h2 id="stocktake-title" className="text-xl font-semibold text-brand-navy">
-            Opening Stocktake
+          <h2 id="stocktake-title" className="text-xl font-bold text-brand-navy">
+            Bulk Opening Stocktake
           </h2>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Branch: {branchName} · Set initial on-hand quantities for active products.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 border border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-700">Quick fill zero-stock items:</span>
             <input
@@ -1220,7 +1541,7 @@ function OpeningStocktakeModal({
               max="1000000"
               value={quickFill}
               onChange={(e) => setQuickFill(e.target.value)}
-              className="w-20 border border-slate-300 bg-white px-2 py-1 text-sm"
+              className="w-20 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
             />
             <Button type="button" variant="outline" size="sm" onClick={applyQuickFill}>
               Apply
@@ -1240,7 +1561,7 @@ function OpeningStocktakeModal({
         {error && <Alert variant="error">{error}</Alert>}
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 space-y-4">
-          <div className="flex-1 overflow-y-auto border border-brand-line">
+          <div className="flex-1 overflow-y-auto border border-brand-line rounded-lg">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0">
                 <tr>
@@ -1267,7 +1588,7 @@ function OpeningStocktakeModal({
                           const val = e.target.value;
                           setQuantities((prev) => ({ ...prev, [p.id]: val }));
                         }}
-                        className="w-full border border-slate-300 px-2 py-1 text-sm"
+                        className="w-full rounded border border-slate-300 px-2 py-1 text-xs"
                       />
                     </td>
                   </tr>
@@ -1287,7 +1608,7 @@ function OpeningStocktakeModal({
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={busy}>
+            <Button type="submit" isLoading={busy} className="bg-brand-blue hover:bg-blue-700">
               Save Opening Stock
             </Button>
           </div>

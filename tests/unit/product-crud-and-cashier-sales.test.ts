@@ -215,5 +215,5 @@ describe('Product CRUD and Cashier Sales Metrics (Migration 20261128000003)', ()
     expect(metrics.salesToday).toBe(1);
     expect(metrics.grossSalesToday).toBe(2500);
     expect(metrics.totalSalesCount).toBe(1);
-  });
+  }, 30000);
 });

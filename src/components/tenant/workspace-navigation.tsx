@@ -21,7 +21,7 @@ export function WorkspaceNavigation({ categoryName }: { categoryName?: string | 
         <Link href={overviewHref} aria-current={!inSettings && !inTeam && !inRetail ? 'page' : undefined}>Overview</Link>
         <Link href={settingsHref} aria-current={inSettings ? 'page' : undefined}>Business settings</Link>
         <Link href={teamHref} aria-current={inTeam ? 'page' : undefined}>Team</Link>
-        {supportsRetailOperations(categoryName) && <Link href={retailHref} aria-current={inRetail ? 'page' : undefined}>Retail &amp; E-Commerce</Link>}
+        {supportsRetailOperations(categoryName) && <Link href={retailHref} aria-current={inRetail ? 'page' : undefined}>Workstation</Link>}
       </div>
     </nav>
   );

@@ -13,7 +13,7 @@ describe('WorkspaceNavigation category tabs', () => {
     const html = renderToStaticMarkup(<WorkspaceNavigation categoryName="Retail & E-Commerce" />);
 
     expect(html).toContain('href="/w/uk-super/retail"');
-    expect(html).toContain('Retail &amp; E-Commerce');
+    expect(html).toContain('Workstation');
     expect(html).toContain('href="/w/uk-super/settings/team"');
     expect(html).toContain('>Team</a>');
     expect(html).toMatch(/aria-current="page" href="\/w\/uk-super\/retail"/);
@@ -24,7 +24,7 @@ describe('WorkspaceNavigation category tabs', () => {
     pathnameState.value = '/w/test';
     const html = renderToStaticMarkup(<WorkspaceNavigation categoryName="Construction & Real Estate" />);
 
-    expect(html).not.toContain('Retail &amp; E-Commerce');
+    expect(html).not.toContain('Workstation');
     expect(html).toContain('Overview');
   });
 });
