@@ -367,7 +367,7 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.slice(0, 300).map((product) => {
+                {filteredInventoryProducts.slice(0, 500).map((product) => {
                   const qty = product.quantity ?? 0;
                   return (
                     <tr key={product.id} className="hover:bg-slate-50/70 transition">
@@ -465,9 +465,9 @@ export function RetailLiveWorkspace({
               </p>
             )}
 
-            {filteredInventoryProducts.length > 300 && (
+            {filteredInventoryProducts.length > 500 && (
               <div className="p-3 text-center text-xs text-slate-500 border-t border-slate-100">
-                Showing top 300 of {filteredInventoryProducts.length} matching products. Use search to refine.
+                Showing top 500 of {filteredInventoryProducts.length} matching products. Use search to refine.
               </div>
             )}
           </div>
