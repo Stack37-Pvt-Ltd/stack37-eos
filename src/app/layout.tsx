@@ -19,6 +19,13 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "Stackies",
   description: "All-in-one point of sale, inventory, and business operations.",
+  icons: {
+    icon: [
+      { url: "/stackies-favicon.png?v=2", type: "image/png" },
+      { url: "/favicon.ico?v=2" },
+    ],
+    apple: "/apple-icon.png?v=2",
+  },
 };
 
 export default function RootLayout({
