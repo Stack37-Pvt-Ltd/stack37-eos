@@ -133,7 +133,12 @@ export function RetailPointOfSale({
   const [basket, setBasket] = React.useState<Record<string, number>>({});
   const basketRef = React.useRef<Record<string, number>>({});
   const [query, setQuery] = React.useState('');
+  const deferredQuery = React.useDeferredValue(query);
   const [activeCategory, setActiveCategory] = React.useState('All');
+  const [heldCarts, setHeldCarts] = React.useState<Array<{ id: string; label: string; basket: Record<string, number> }>>([]);
+  const [scaleWeight, setScaleWeight] = React.useState(0);
+  const [scaleTare, setScaleTare] = React.useState(0);
+  const [numpadValue, setNumpadValue] = React.useState('');
   const [discountPercent, setDiscountPercent] = React.useState('0');
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [customerName, setCustomerName] = React.useState('');
@@ -262,7 +267,7 @@ export function RetailPointOfSale({
 
   // Fast filtered catalog search
   const filteredProducts = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return products.filter((product) => {
       const matchesCat = activeCategory === 'All' || product.category_name === activeCategory;
       if (!matchesCat) return false;
@@ -273,7 +278,63 @@ export function RetailPointOfSale({
         (product.barcode && product.barcode.toLowerCase().includes(q))
       );
     });
-  }, [products, query, activeCategory]);
+  }, [products, deferredQuery, activeCategory]);
+
+  const holdCurrentCart = React.useCallback(() => {
+    const entries = Object.keys(basketRef.current);
+    if (entries.length === 0) return;
+    const nextNum = heldCarts.length + 1;
+    setHeldCarts((prev) => [
+      ...prev,
+      { id: `hold-${Date.now()}`, label: `Hold #0${nextNum}`, basket: { ...basketRef.current } },
+    ]);
+    basketRef.current = {};
+    setBasket({});
+    setNotice(`Active cart parked to Hold #0${nextNum}.`);
+  }, [heldCarts.length]);
+
+  const recallHeldCart = React.useCallback((holdId?: string) => {
+    setHeldCarts((prev) => {
+      if (prev.length === 0) return prev;
+      const target = holdId ? prev.find((h) => h.id === holdId) : prev[0];
+      if (!target) return prev;
+      basketRef.current = { ...target.basket };
+      setBasket({ ...target.basket });
+      setNotice(`Recalled ${target.label}.`);
+      return prev.filter((h) => h.id !== target.id);
+    });
+  }, []);
+
+  // Zero-Mouse POS Hotkeys (TASK-4.1.3 / TASK-4.3.1)
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        scanInput.current?.focus();
+      } else if (e.key === 'F4') {
+        e.preventDefault();
+        const keys = Object.keys(basketRef.current);
+        if (keys.length > 0) {
+          const lastKey = keys[keys.length - 1];
+          const next = { ...basketRef.current };
+          delete next[lastKey];
+          basketRef.current = next;
+          setBasket(next);
+        }
+      } else if (e.key === 'F8') {
+        e.preventDefault();
+        holdCurrentCart();
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        recallHeldCart();
+      } else if (e.key === 'F11') {
+        e.preventDefault();
+        setTenders((prev) => [{ method: 'card', amount: prev[0]?.amount || '0.00' }]);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [holdCurrentCart, recallHeldCart]);
 
   React.useEffect(() => {
     if (!receipt || !printAfterSave.current) return;
@@ -309,6 +370,26 @@ export function RetailPointOfSale({
     if (!rawVal) return;
 
     const lower = rawVal.toLowerCase();
+    // Embedded Scale Barcode Decoder (20xxxxx / 28xxxxx 13-digit EAN)
+    if (/^(20|28)\d{11}$/.test(rawVal)) {
+      const plu = rawVal.slice(2, 7).replace(/^0+/, '');
+      const weightKg = Math.max(0.001, Number(rawVal.slice(7, 12)) / 1000);
+      const scaleMatch =
+        productIndex.bySku.get(plu.toLowerCase()) ||
+        productIndex.bySku.get(`uks-${plu.toLowerCase()}`) ||
+        products.find((p) => p.sku.endsWith(plu) || p.barcode === rawVal);
+      if (scaleMatch) {
+        event.currentTarget.value = '';
+        setScaleWeight(weightKg);
+        const nextQty = (basketRef.current[scaleMatch.id] || 0) + weightKg;
+        const updated = { ...basketRef.current, [scaleMatch.id]: Math.round(nextQty * 1000) / 1000 };
+        basketRef.current = updated;
+        setBasket(updated);
+        triggerAddFeedback(scaleMatch.id);
+        return;
+      }
+    }
+
     // Fast O(1) exact lookup by barcode or SKU
     const matched =
       productIndex.byBarcode.get(lower) ||
@@ -549,6 +630,38 @@ export function RetailPointOfSale({
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,420px)]">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 space-y-3">
+            {/* Held Carts & Hotkeys Bar (TASK-4.3.1) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-md bg-brand-blue px-2.5 py-1 font-semibold text-white">
+                  Cart #01
+                </span>
+                {heldCarts.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => recallHeldCart(h.id)}
+                    className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
+                  >
+                    {h.label} ({Object.keys(h.basket).length})
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={holdCurrentCart}
+                  disabled={Object.keys(basket).length === 0}
+                  className="rounded-md border border-slate-300 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  Hold [F8]
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
+                <span>[F1] Scan</span>
+                <span>[F4] Void Last</span>
+                <span>[F11] Card</span>
+              </div>
+            </div>
+
             {/* High-speed Barcode Scanner Box */}
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
               <label htmlFor="pos-barcode-scanner" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-blue">
@@ -610,7 +723,7 @@ export function RetailPointOfSale({
             {/* Product Grid / Cards Catalog */}
             <div className="max-h-[58vh] overflow-y-auto rounded-xl border border-brand-line bg-slate-50/50 p-2">
               <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
-                {filteredProducts.map((product) => {
+                {filteredProducts.slice(0, 60).map((product) => {
                   const qtyInCart = basket[product.id] || 0;
                   const isPulsing = justAddedId === product.id;
                   const isOutOfStock = product.quantity <= 0;
@@ -677,6 +790,95 @@ export function RetailPointOfSale({
             className="flex flex-col justify-between rounded-xl border border-brand-line bg-white p-4 shadow-xs"
           >
             <div className="space-y-4">
+              {/* Live Scale Strip & Tactile Numpad (TASK-4.3.1) */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-mono font-semibold text-slate-800">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span>{Math.max(0, scaleWeight - scaleTare).toFixed(3)} kg</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScaleWeight(0);
+                        setScaleTare(0);
+                      }}
+                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Zero
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScaleTare(scaleWeight)}
+                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Tare
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    readOnly
+                    value={numpadValue}
+                    placeholder="Qty / Disc"
+                    className="h-8 w-24 rounded border border-slate-300 bg-white px-2 font-mono text-xs text-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = Number(numpadValue);
+                      const keys = Object.keys(basketRef.current);
+                      if (Number.isFinite(val) && val > 0 && keys.length > 0) {
+                        const lastId = keys[keys.length - 1];
+                        const updated = { ...basketRef.current, [lastId]: val };
+                        basketRef.current = updated;
+                        setBasket(updated);
+                      }
+                      setNumpadValue('');
+                    }}
+                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    QTY ×
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = Number(numpadValue);
+                      if (Number.isFinite(val) && val >= 0 && val <= 100) {
+                        setDiscountPercent(String(val));
+                      }
+                      setNumpadValue('');
+                    }}
+                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    Disc %
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNumpadValue('')}
+                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-500 hover:bg-slate-100"
+                  >
+                    C
+                  </button>
+                </div>
+                <div className="grid grid-cols-6 gap-1">
+                  {['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '⌫'].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() =>
+                        setNumpadValue((prev) => (k === '⌫' ? prev.slice(0, -1) : prev + k))
+                      }
+                      className="h-7 rounded border border-slate-200 bg-white font-mono text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Bill Header */}
               <div className="flex items-center justify-between border-b border-brand-line pb-3">
                 <div className="flex items-center gap-2">
