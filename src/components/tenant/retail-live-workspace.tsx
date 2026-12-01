@@ -373,12 +373,25 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.slice(0, 500).map((product) => {
+                {[...filteredInventoryProducts]
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((product) => {
                   const qty = product.quantity ?? 0;
+                  const validationErrors = getProductValidationErrors(product);
                   return (
                     <tr key={product.id} className="hover:bg-slate-50/70 transition">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-brand-navy">{product.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-brand-navy">{product.name}</p>
+                          {validationErrors.length > 0 && (
+                            <span
+                              title={validationErrors.join(' • ')}
+                              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white"
+                            >
+                              !
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-600">
                         <div>{product.sku}</div>
@@ -1190,6 +1203,17 @@ function AddProductModal({
 // ============================================================================
 // Modal: Edit Custom Product
 // ============================================================================
+function getProductValidationErrors(product: Product): string[] {
+  const errs: string[] = [];
+  if (!product.barcode?.trim()) errs.push('Missing barcode');
+  if ((product.selling_price ?? 0) <= 0) errs.push('Selling price must be greater than 0');
+  if ((product.cost_price ?? 0) > (product.selling_price ?? 0) && (product.selling_price ?? 0) > 0) {
+    errs.push('Cost price exceeds selling price');
+  }
+  if ((product.quantity ?? 0) < 0) errs.push('Negative stock balance');
+  return errs;
+}
+
 function EditProductModal({
   organizationId,
   product,
@@ -1201,6 +1225,7 @@ function EditProductModal({
   onClose: () => void;
   onSuccess: (product: any) => void;
 }) {
+  const validationErrors = getProductValidationErrors(product);
   const [name, setName] = React.useState(product.name);
   const [categoryName, setCategoryName] = React.useState(product.category_name || '');
   const [sellingPrice, setSellingPrice] = React.useState(String(product.selling_price));
@@ -1258,6 +1283,16 @@ function EditProductModal({
         aria-labelledby="edit-product-title"
         className="w-full max-w-lg space-y-4 rounded-xl border border-slate-300 bg-white p-6 shadow-xl"
       >
+        {validationErrors.length > 0 && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+            <p className="font-semibold">Product validation issues:</p>
+            <ul className="mt-1 list-disc pl-4">
+              {validationErrors.map((errMsg) => (
+                <li key={errMsg}>{errMsg}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="border-b border-brand-line pb-3">
           <h2 id="edit-product-title" className="text-xl font-bold text-brand-navy">
             Edit Product
