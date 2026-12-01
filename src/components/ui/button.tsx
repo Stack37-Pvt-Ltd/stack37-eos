@@ -25,25 +25,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center rounded-none font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
+      'inline-flex items-center justify-center rounded-[8px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none';
 
     const variantStyles = {
       primary:
-        'bg-brand-navy text-white hover:bg-slate-700 active:bg-slate-800',
+        'bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-hover)] active:opacity-95',
       secondary:
-        'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 active:bg-zinc-300 focus-visible:ring-zinc-400',
+        'bg-slate-100 text-slate-900 hover:bg-slate-200 active:bg-slate-300 focus-visible:ring-slate-400',
       outline:
-        'border border-zinc-300 bg-white text-zinc-800 shadow-xs hover:bg-zinc-50 active:bg-zinc-100 focus-visible:ring-zinc-400',
+        'border border-[#E5E7EB] bg-white text-slate-800 hover:bg-[#F9FAFB] active:bg-slate-100 focus-visible:ring-slate-400',
       ghost:
-        'text-zinc-700 hover:bg-zinc-100 active:bg-zinc-200 focus-visible:ring-zinc-400',
+        'text-slate-700 hover:bg-[#F9FAFB] active:bg-slate-100 focus-visible:ring-slate-400',
       link:
-        'text-brand-blue hover:text-blue-800 underline-offset-4 hover:underline p-0 h-auto',
+        'text-[var(--accent-text)] hover:opacity-80 underline-offset-4 hover:underline p-0 h-auto',
     };
 
     const sizeStyles = {
-      sm: 'min-h-10 px-3 text-xs gap-1.5',
-      md: 'min-h-11 px-5 text-sm gap-2',
-      lg: 'min-h-12 px-6 text-base gap-2.5',
+      sm: 'min-h-9 px-3 text-xs gap-1.5',
+      md: 'min-h-10 px-4 text-sm gap-2',
+      lg: 'min-h-11 px-5 text-sm gap-2',
     };
 
     const appliedSize = variant === 'link' ? '' : sizeStyles[size];

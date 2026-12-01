@@ -14,16 +14,16 @@ export function Alert({
   ...props
 }: AlertProps) {
   const variantStyles = {
-    error: 'border-rose-200 bg-rose-50 text-rose-900',
-    success: 'border-blue-200 bg-blue-50 text-blue-900',
-    info: 'border-sky-200 bg-sky-50 text-sky-900',
-    warning: 'border-amber-200 bg-amber-50 text-amber-900',
+    error: 'border-rose-200 bg-rose-50/80 text-rose-900',
+    success: 'border-emerald-200 bg-emerald-50/80 text-emerald-900',
+    info: 'border-blue-200 bg-blue-50/80 text-blue-900',
+    warning: 'border-amber-200 bg-amber-50/80 text-amber-900',
   };
 
   const iconStyles = {
     error: 'text-rose-600',
-    success: 'text-blue-600',
-    info: 'text-sky-600',
+    success: 'text-emerald-700',
+    info: 'text-blue-600',
     warning: 'text-amber-600',
   };
 
@@ -39,13 +39,13 @@ export function Alert({
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 border p-4 text-sm leading-relaxed ${variantStyles[variant]} ${className}`.trim()}
+      className={`flex items-start gap-3 rounded-[8px] border p-3.5 text-sm leading-relaxed ${variantStyles[variant]} ${className}`.trim()}
       {...props}
     >
-      <IconComponent className={`h-5 w-5 shrink-0 mt-0.5 ${iconStyles[variant]}`} />
+      <IconComponent className={`h-4 w-4 shrink-0 mt-0.5 ${iconStyles[variant]}`} strokeWidth={1.5} />
       <div className="flex-1 space-y-1">
-        {title && <h5 className="font-semibold">{title}</h5>}
-        <div className="text-xs md:text-sm font-normal opacity-90">{children}</div>
+        {title && <h5 className="font-semibold text-[13px]">{title}</h5>}
+        <div className="text-xs md:text-[13px] font-normal opacity-90">{children}</div>
       </div>
     </div>
   );

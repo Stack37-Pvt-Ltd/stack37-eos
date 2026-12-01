@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-[13px] font-medium text-slate-700"
           >
             {label}
           </label>
@@ -29,10 +29,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : helperText ? helperId : undefined}
-            className={`flex min-h-11 w-full rounded-none border bg-white px-3 py-2 text-sm text-brand-navy placeholder:text-slate-500 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
+            className={`flex min-h-11 w-full rounded-[8px] border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
               error
-                ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
-                : 'border-slate-300 focus:border-brand-blue focus:ring-2 focus:ring-blue-600/15'
+                ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
+                : 'border-[#E5E7EB] focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-soft)]'
             } ${className}`.trim()}
             {...props}
           />
@@ -43,7 +43,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </p>
         )}
         {!error && helperText && (
-          <p id={helperId} className="text-xs text-zinc-500">
+          <p id={helperId} className="text-xs text-slate-500">
             {helperText}
           </p>
         )}

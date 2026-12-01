@@ -48,14 +48,41 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
     return () => window.clearTimeout(timer);
   }, [loadCustomers, query]);
 
+function normalizeCustomerName(raw: string): string {
+  return raw
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function validateCustomerName(raw: string): string | null {
+  const clean = raw.trim();
+  if (clean.replace(/[^A-Za-z]/g, '').length < 2) {
+    return 'Please enter a full name (initials like "W." are not allowed).';
+  }
+  const lower = clean.toLowerCase();
+  if (['www', 'test', 'abc', 'xxx', 'unknown', 'customer'].includes(lower)) {
+    return 'Please enter a real customer name (placeholder words are blocked).';
+  }
+  return null;
+}
+
   async function saveCustomer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || !writesEnabled || busy) return;
+    const nameErr = validateCustomerName(name);
+    if (nameErr) {
+      setError(nameErr);
+      return;
+    }
+    const cleanName = normalizeCustomerName(name);
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const result = await upsertRetailCustomerAction({ organizationId, customerId: editingCustomer?.id, name, phone });
+      const result = await upsertRetailCustomerAction({ organizationId, customerId: editingCustomer?.id, name: cleanName, phone });
       if (!result.success || !result.data) {
         setError(result.error || 'The customer could not be saved.');
         return;

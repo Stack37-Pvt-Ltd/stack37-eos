@@ -2,9 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Settings, ShoppingCart, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
-export function WorkspaceNavigation({ categoryName }: { categoryName?: string | null }) {
+export function WorkspaceNavigation({
+  categoryName,
+  collapsed = false,
+  onNavigate,
+}: {
+  categoryName?: string | null;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname() || '';
   const previewMatch = pathname.match(/^\/w\/([^/]+)(?:\/|$)/);
   const basePath = previewMatch ? `/w/${previewMatch[1]}` : '';
@@ -15,14 +24,34 @@ export function WorkspaceNavigation({ categoryName }: { categoryName?: string | 
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
+
+  const items = [
+    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail },
+    ...(supportsRetailOperations(categoryName)
+      ? [{ href: retailHref, label: 'Workstation', icon: ShoppingCart, active: inRetail }]
+      : []),
+    { href: teamHref, label: 'Team', icon: Users, active: inTeam },
+    { href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },
+  ];
+
   return (
     <nav aria-label="Workspace" className="workspace-nav">
-      <div className="app-container flex gap-2">
-        <Link href={overviewHref} aria-current={!inSettings && !inTeam && !inRetail ? 'page' : undefined}>Overview</Link>
-        <Link href={settingsHref} aria-current={inSettings ? 'page' : undefined}>Business settings</Link>
-        <Link href={teamHref} aria-current={inTeam ? 'page' : undefined}>Team</Link>
-        {supportsRetailOperations(categoryName) && <Link href={retailHref} aria-current={inRetail ? 'page' : undefined}>Workstation</Link>}
-      </div>
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            title={collapsed ? item.label : undefined}
+            aria-current={item.active ? 'page' : undefined}
+            className={collapsed ? 'justify-center px-0' : ''}
+          >
+            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            {!collapsed && item.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

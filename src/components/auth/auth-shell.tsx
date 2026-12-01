@@ -6,13 +6,11 @@ export interface AuthShellProps { children: React.ReactNode; }
 export function AuthShell({ children }: AuthShellProps) {
   return (
     <div className="auth-frame">
-      <aside className="auth-brand">
+      <div className="auth-brand">
         <Brand />
-        <p className="auth-headline">Run your business.<span>Better. Together.</span></p>
-      </aside>
+      </div>
       <main id="main-content" className="auth-content">
         <div className="auth-form">
-          <p className="eyebrow mb-6">Stackies</p>
           {children}
         </div>
       </main>

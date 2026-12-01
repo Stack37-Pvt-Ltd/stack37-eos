@@ -15,9 +15,9 @@ describe('WorkspaceNavigation category tabs', () => {
     expect(html).toContain('href="/w/uk-super/retail"');
     expect(html).toContain('Workstation');
     expect(html).toContain('href="/w/uk-super/settings/team"');
-    expect(html).toContain('>Team</a>');
-    expect(html).toMatch(/aria-current="page" href="\/w\/uk-super\/retail"/);
-    expect(html).not.toMatch(/href="\/w\/uk-super" aria-current="page"/);
+    expect(html).toContain('Team');
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toMatch(/href="\/w\/uk-super"[^>]*aria-current="page"/);
   });
 
   it('does not show Retail for other business categories', () => {

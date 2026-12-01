@@ -1,0 +1,206 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ChevronsLeft, ChevronsRight, HelpCircle, Menu, X } from 'lucide-react';
+import { WorkspaceNavigation } from './workspace-navigation';
+import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
+
+const ACCENTS: Array<{ key: UiAccentColor; label: string; color: string }> = [
+  { key: 'blue', label: 'Blue', color: '#2563EB' },
+  { key: 'green', label: 'Green', color: '#16A34A' },
+  { key: 'orange', label: 'Orange', color: '#EA580C' },
+  { key: 'purple', label: 'Purple', color: '#7C3AED' },
+];
+
+export function WorkspaceShellClient({
+  children,
+  brand,
+  switcher,
+  email,
+  isOwner,
+  categoryName,
+  accountActions,
+  orgName,
+}: {
+  children: React.ReactNode;
+  brand: React.ReactNode;
+  switcher: React.ReactNode;
+  email?: string;
+  isOwner: boolean;
+  categoryName?: string | null;
+  accountActions: React.ReactNode;
+  orgName: string;
+}) {
+  const pathname = usePathname() || '';
+  const isPosRoute = pathname.endsWith('/retail') || pathname.includes('/retail/');
+  const [manualCollapsed, setManualCollapsed] = React.useState(false);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [accent, setAccent] = React.useState<UiAccentColor>('blue');
+
+  React.useEffect(() => {
+    const saved = window.localStorage.getItem('stackies_accent') as UiAccentColor | null;
+    if (saved && ['blue', 'green', 'orange', 'purple'].includes(saved)) {
+      setAccent(saved);
+      document.documentElement.setAttribute('data-accent', saved);
+    }
+  }, []);
+
+  function changeAccent(next: UiAccentColor) {
+    setAccent(next);
+    window.localStorage.setItem('stackies_accent', next);
+    document.documentElement.setAttribute('data-accent', next);
+    void updateUserUiAccentAction(next);
+  }
+
+  const collapsed = isPosRoute || manualCollapsed;
+
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] flex">
+      {/* Desktop Collapsible Left Sidebar */}
+      <aside
+        className={`hidden md:flex flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
+          collapsed ? 'w-[68px] p-2.5' : 'w-[244px] p-3.5'
+        }`}
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            {!collapsed ? (
+              brand
+            ) : (
+              <Link
+                href="/"
+                aria-label="Stackies"
+                className="w-10 h-10 rounded-[8px] flex items-center justify-center text-white font-semibold text-sm mx-auto"
+                style={{ backgroundColor: 'var(--accent-primary)' }}
+              >
+                S
+              </Link>
+            )}
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => setManualCollapsed((c) => !c)}
+                title="Collapse sidebar"
+                className="w-8 h-8 rounded-[6px] border border-[#E5E7EB] text-slate-500 hover:bg-[#F9FAFB] inline-flex items-center justify-center shrink-0"
+              >
+                <ChevronsLeft className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+
+          {collapsed && !isPosRoute && (
+            <button
+              type="button"
+              onClick={() => setManualCollapsed(false)}
+              title="Expand sidebar"
+              className="w-10 h-8 mx-auto rounded-[6px] border border-[#E5E7EB] text-slate-500 hover:bg-[#F9FAFB] flex items-center justify-center"
+            >
+              <ChevronsRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          )}
+
+          {!collapsed && <div className="pt-1">{switcher}</div>}
+
+          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} />
+        </div>
+
+        <div className="pt-3 border-t border-[#E5E7EB] space-y-2">
+          {!collapsed && (
+            <div className="px-2 py-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-slate-500">Theme</span>
+              <div className="flex items-center gap-1.5">
+                {ACCENTS.map((a) => (
+                  <button
+                    key={a.key}
+                    type="button"
+                    title={a.label}
+                    onClick={() => changeAccent(a.key)}
+                    className={`w-4 h-4 rounded-full transition-transform ${
+                      accent === a.key ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : 'opacity-75 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: a.color }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
+            <span className="w-8 h-8 rounded-full bg-slate-100 border border-[#E5E7EB] flex items-center justify-center text-xs font-semibold text-slate-700 shrink-0">
+              {(email || 'S').slice(0, 2).toUpperCase()}
+            </span>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium text-slate-900">{email}</div>
+                <div className="text-[11px] text-slate-500">{isOwner ? 'Primary Owner' : 'Team member'}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Slide-Over Sidebar */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/20 md:hidden" onClick={() => setMobileOpen(false)}>
+          <div
+            className="w-[260px] h-full bg-white border-r border-[#E5E7EB] p-4 flex flex-col justify-between"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                {brand}
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  className="w-8 h-8 rounded-[6px] border border-[#E5E7EB] inline-flex items-center justify-center text-slate-500"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+              <div>{switcher}</div>
+              <WorkspaceNavigation categoryName={categoryName} onNavigate={() => setMobileOpen(false)} />
+            </div>
+            <div className="pt-3 border-t border-[#E5E7EB] flex items-center justify-between">
+              <span className="text-xs text-slate-600 truncate max-w-[140px]">{email}</span>
+              {accountActions}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              className="md:hidden w-9 h-9 rounded-[8px] border border-[#E5E7EB] inline-flex items-center justify-center text-slate-700"
+            >
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+            <div className="text-sm font-medium text-slate-900 truncate">{orgName}</div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href={isPosRoute ? '../settings' : './settings'}
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
+            >
+              <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Help</span>
+            </Link>
+            {accountActions}
+          </div>
+        </header>
+
+        <main id="main-content" className="flex-1 min-w-0 overflow-x-clip p-4 sm:p-6">
+          <div className="max-w-[1240px] mx-auto w-full">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
