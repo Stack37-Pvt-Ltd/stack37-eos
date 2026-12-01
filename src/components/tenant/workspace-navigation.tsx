@@ -47,6 +47,7 @@ export function WorkspaceNavigation({
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             aria-current={item.active ? 'page' : undefined}
