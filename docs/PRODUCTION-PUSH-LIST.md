@@ -30,7 +30,7 @@
 | :--- | :--- | :--- | :--- |
 | **1.1** | **Owner Universal Tax, Credit & Store Toggles UI** (Country-aware Tax Pack: `LK` VAT/SSCL, `SG`/`AU` GST, `GB` VAT, `IN` CGST+SGST/IGST, `US` State+County Sales Tax; Tax-Inclusive/Exclusive, Card MDR %, Main Helpline, Scale/Bottle Return/MRP switches) | `1.1.1`, `1.2.5`, `3.3.1`, `3.3.2` | **PUSHED (Batch 1)** |
 | **1.2** | **Blind Shift Cash Count & Z-Report** (`open_pos_shift` / `close_pos_shift_blind`) | `4.2.2` | **PUSHED (Batch 1)** |
-| **1.3** | **POS Anti-Scraping & Privacy-Safe Receipts** (`Customer Walking` default, cart-empty search lock, `077••••890` phone mask, hide TIN/BRN/Manager phone on consumer bills) | `1.1.2`, `1.1.4`, `2.1.1`, `4.2.1` | **IN_PROGRESS (Helpers + Shift Wired)** |
+| **1.3** | **POS Anti-Scraping & Privacy-Safe Receipts** (`Customer Walking` default, cart-empty search lock, `077••••890` phone mask, hide TIN/BRN/Manager phone on consumer bills) | `1.1.2`, `1.1.4`, `2.1.1`, `4.2.1` | **PUSHED (Batch 1)** |
 | **1.4** | **3-Order Credit Gate & Gift Vouchers** (3 completed orders before credit, never print Credit Limit, partial balance voucher carryover) | `2.1.2`, `3.2.2` | **IN_PROGRESS (DB + Actions Live)** |
 | **1.5** | **Live Resend Staff Invite Emails** (Add `RESEND_API_KEY` to Vercel Production) | `6.1.1` | **WAITING VERCEL KEY** |
 

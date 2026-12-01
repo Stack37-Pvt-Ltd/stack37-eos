@@ -32,6 +32,7 @@ import {
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
 import { recordRetailSaleAction, getCashierSalesMetricsAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
+import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 
 export type Product = {
   id: string;
@@ -774,11 +775,16 @@ export function RetailPointOfSale({
                 <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
+                    disabled={lines.length === 0}
                     checked={includeCustomer}
                     onChange={(event) => setIncludeCustomer(event.target.checked)}
-                    className="h-3.5 w-3.5 rounded-sm accent-brand-blue"
+                    className="h-3.5 w-3.5 rounded-sm accent-brand-blue disabled:opacity-40"
                   />
-                  <span>Add a customer to this receipt</span>
+                  <span>
+                    {lines.length === 0
+                      ? 'Scan at least 1 item to attach a customer (Default: Customer Walking)'
+                      : 'Add a customer to this receipt (Default: Customer Walking)'}
+                  </span>
                 </label>
                 {includeCustomer && (
                   <div className="grid gap-2 pt-1 sm:grid-cols-2">
@@ -1047,10 +1053,14 @@ export function RetailPointOfSale({
             <p className="mt-2">{receipt.receiptNumber}</p>
             <p>{formatReceiptTime(receipt.createdAt)}</p>
           </header>
-          {receipt.customer && (
+          {receipt.customer ? (
             <section className="mb-4 border-y border-black py-3">
               <p>Customer: {receipt.customer.name}</p>
-              <p>Phone: {receipt.customer.phone}</p>
+              <p>Phone: {maskCustomerPhone(receipt.customer.phone)}</p>
+            </section>
+          ) : (
+            <section className="mb-4 border-y border-black py-3">
+              <p>Customer: Customer Walking</p>
             </section>
           )}
           <table className="w-full text-sm">
