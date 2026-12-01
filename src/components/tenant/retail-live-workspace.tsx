@@ -111,8 +111,6 @@ export function RetailLiveWorkspace({
   const [inventorySearch, setInventorySearch] = React.useState('');
   const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'out' | 'negative' | 'errors'>('all');
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
-  const [visibleInventoryCount, setVisibleInventoryCount] = React.useState(80);
-  const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
 
   const currency = dashboard?.currency || 'LKR';
@@ -159,27 +157,6 @@ export function RetailLiveWorkspace({
       })
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [products, deferredInventorySearch, selectedCategory, stockFilter]);
-
-  React.useEffect(() => {
-    setVisibleInventoryCount(80);
-  }, [deferredInventorySearch, selectedCategory]);
-
-  React.useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisibleInventoryCount((prev) =>
-            prev < filteredInventoryProducts.length ? prev + 80 : prev
-          );
-        }
-      },
-      { rootMargin: '300px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [filteredInventoryProducts.length]);
 
   const activeBranchName =
     branches.find((branch) => branch.id === branchId)?.name || 'Headquarters';
@@ -420,11 +397,15 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.slice(0, visibleInventoryCount).map((product) => {
+                {filteredInventoryProducts.map((product) => {
                   const qty = product.quantity ?? 0;
                   const validationErrors = getProductValidationErrors(product);
                   return (
-                    <tr key={product.id} className="hover:bg-slate-50/70 transition">
+                    <tr
+                      key={product.id}
+                      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 56px' }}
+                      className="hover:bg-slate-50/70 transition"
+                    >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <p className="font-semibold text-brand-navy">{product.name}</p>
@@ -529,11 +510,6 @@ export function RetailLiveWorkspace({
               </p>
             )}
 
-            {visibleInventoryCount < filteredInventoryProducts.length && (
-              <div ref={loadMoreRef} className="p-3 text-center text-xs text-slate-500 border-t border-slate-100">
-                Showing {visibleInventoryCount} of {filteredInventoryProducts.length} products — scroll for more…
-              </div>
-            )}
           </div>
         </section>
       )}

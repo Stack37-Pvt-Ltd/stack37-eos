@@ -70,7 +70,7 @@ export function WorkspaceShellClient({
               brand
             ) : (
               <Link
-                href="/"
+                href={pathname.match(/^\/w\/([^/]+)/)?.[0] ?? '/select-organization'}
                 aria-label="Stackies"
                 className="w-10 h-10 rounded-[8px] flex items-center justify-center text-white font-semibold text-sm mx-auto"
                 style={{ backgroundColor: 'var(--accent-primary)' }}

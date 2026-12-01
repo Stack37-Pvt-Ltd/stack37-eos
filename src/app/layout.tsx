@@ -21,10 +21,11 @@ export const metadata: Metadata = {
   description: "All-in-one point of sale, inventory, and business operations.",
   icons: {
     icon: [
-      { url: "/stackies-favicon.png?v=2", type: "image/png" },
-      { url: "/favicon.ico?v=2" },
+      { url: "/stackies-favicon.png?v=3", type: "image/png" },
+      { url: "/icon.png?v=3", type: "image/png" },
     ],
-    apple: "/apple-icon.png?v=2",
+    shortcut: "/stackies-favicon.png?v=3",
+    apple: "/apple-icon.png?v=3",
   },
 };
 

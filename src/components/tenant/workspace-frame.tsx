@@ -29,7 +29,7 @@ export function WorkspaceFrame({
         Skip to content
       </a>
       <WorkspaceShellClient
-        brand={<Brand compact />}
+        brand={<Brand compact href={`/w/${organization.slug}`} />}
         switcher={
           <OrganizationSwitcher
             currentSlug={organization.slug}
