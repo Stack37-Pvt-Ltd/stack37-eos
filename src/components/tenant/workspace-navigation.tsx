@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Settings, ShoppingCart, Users } from 'lucide-react';
+import { LayoutDashboard, Package, Settings, ShoppingCart, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
 export function WorkspaceNavigation({
@@ -21,14 +21,19 @@ export function WorkspaceNavigation({
   const settingsHref = `${basePath}/settings`;
   const teamHref = `${basePath}/settings/team`;
   const retailHref = `${basePath}/retail`;
+  const inventoryHref = `${basePath}/inventory`;
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
+  const inInventory = pathname.endsWith('/inventory') || pathname.includes('/inventory/');
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
   const items = [
-    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail },
+    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inInventory },
     ...(supportsRetailOperations(categoryName)
-      ? [{ href: retailHref, label: 'Workstation', icon: ShoppingCart, active: inRetail }]
+      ? [
+          { href: retailHref, label: 'Workstation', icon: ShoppingCart, active: inRetail },
+          { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
+        ]
       : []),
     { href: teamHref, label: 'Team', icon: Users, active: inTeam },
     { href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },

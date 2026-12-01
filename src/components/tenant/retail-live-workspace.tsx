@@ -67,6 +67,8 @@ export function RetailLiveWorkspace({
   uberCommissionRate = null,
   pickmeCommissionRate = null,
   loadError,
+  initialTab = 'pos',
+  hideTabSwitcher = false,
 }: {
   organizationId: string;
   organizationSlug: string;
@@ -84,9 +86,11 @@ export function RetailLiveWorkspace({
   customerWritesEnabled?: boolean;
   uberCommissionRate?: number | null;
   pickmeCommissionRate?: number | null;
+  initialTab?: WorkstationTab;
+  hideTabSwitcher?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<WorkstationTab>('pos');
+  const [activeTab, setActiveTab] = React.useState<WorkstationTab>(initialTab);
   const [notice, setNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -169,6 +173,7 @@ export function RetailLiveWorkspace({
 
         {/* Tab Switcher & Branch Selector */}
         <div className="flex flex-wrap items-center gap-3">
+          {!hideTabSwitcher && (
           <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-1">
             <button
               type="button"
@@ -195,6 +200,7 @@ export function RetailLiveWorkspace({
               Inventory &amp; Stock
             </button>
           </div>
+          )}
 
           {branches.length > 1 && (
             <select
