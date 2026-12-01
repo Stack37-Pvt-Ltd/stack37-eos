@@ -109,6 +109,9 @@ export function RetailLiveWorkspace({
 
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
+  const deferredInventorySearch = React.useDeferredValue(inventorySearch);
+  const [visibleInventoryCount, setVisibleInventoryCount] = React.useState(80);
+  const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
 
   const currency = dashboard?.currency || 'LKR';
@@ -128,23 +131,46 @@ export function RetailLiveWorkspace({
     return ['All', ...Array.from(set).sort()];
   }, [products]);
 
-  // Filtered Inventory Products
+  // Filtered & Sorted Inventory Products
   const filteredInventoryProducts = React.useMemo(() => {
-    const q = inventorySearch.trim().toLowerCase();
-    return products.filter((p) => {
-      const matchesSearch =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
-        (p.category_name && p.category_name.toLowerCase().includes(q));
+    const q = deferredInventorySearch.trim().toLowerCase();
+    return products
+      .filter((p) => {
+        const matchesSearch =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+          (p.category_name && p.category_name.toLowerCase().includes(q));
 
-      const matchesCategory =
-        selectedCategory === 'All' || p.category_name === selectedCategory;
+        const matchesCategory =
+          selectedCategory === 'All' || p.category_name === selectedCategory;
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [products, inventorySearch, selectedCategory]);
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products, deferredInventorySearch, selectedCategory]);
+
+  React.useEffect(() => {
+    setVisibleInventoryCount(80);
+  }, [deferredInventorySearch, selectedCategory]);
+
+  React.useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleInventoryCount((prev) =>
+            prev < filteredInventoryProducts.length ? prev + 80 : prev
+          );
+        }
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [filteredInventoryProducts.length]);
 
   const activeBranchName =
     branches.find((branch) => branch.id === branchId)?.name || 'Headquarters';
@@ -373,9 +399,7 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {[...filteredInventoryProducts]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((product) => {
+                {filteredInventoryProducts.slice(0, visibleInventoryCount).map((product) => {
                   const qty = product.quantity ?? 0;
                   const validationErrors = getProductValidationErrors(product);
                   return (
@@ -484,9 +508,9 @@ export function RetailLiveWorkspace({
               </p>
             )}
 
-            {filteredInventoryProducts.length > 500 && (
-              <div className="p-3 text-center text-xs text-slate-500 border-t border-slate-100">
-                Showing top 500 of {filteredInventoryProducts.length} matching products. Use search to refine.
+            {visibleInventoryCount < filteredInventoryProducts.length && (
+              <div ref={loadMoreRef} className="p-3 text-center text-xs text-slate-500 border-t border-slate-100">
+                Showing {visibleInventoryCount} of {filteredInventoryProducts.length} products — scroll for more…
               </div>
             )}
           </div>
