@@ -18,6 +18,7 @@ import {
   updateBusinessConfigurationAction,
   updateBranchConfigurationAction,
 } from '../../lib/actions/organization';
+import { StackiesStoreControlsPanel } from './stackies-store-controls-panel';
 import {
   SUPPORTED_CURRENCIES,
   COMMON_TIMEZONES,
@@ -898,6 +899,13 @@ export function BusinessConfigurationForm({ initialData }: BusinessConfiguration
           )}
         </form>
       )}
+
+      {/* Universal Tax, Credit & Store Toggles (Stackies v1.0) */}
+      <StackiesStoreControlsPanel
+        organizationId={initialData.organization.id}
+        countryCode={initialData.organization.countryCode}
+        canEdit={canEdit}
+      />
 
       {/* Quiet Platform Attribution (Settings -> About only) */}
       <div className="border-t border-slate-200 pt-4 text-xs text-slate-500 flex items-center justify-between">

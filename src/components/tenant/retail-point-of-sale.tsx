@@ -31,6 +31,7 @@ import {
 } from '../../lib/retail/checkout';
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
 import { recordRetailSaleAction, getCashierSalesMetricsAction } from '../../lib/actions/retail';
+import { PosShiftDrawer } from './pos-shift-drawer';
 
 export type Product = {
   id: string;
@@ -143,6 +144,7 @@ export function RetailPointOfSale({
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [receipt, setReceipt] = React.useState<Receipt | null>(null);
+  const [shiftModalOpen, setShiftModalOpen] = React.useState(false);
   const [metrics, setMetrics] = React.useState<SalesMetrics | null>(initialMetrics || null);
   const [colomboTime, setColomboTime] = React.useState('');
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
@@ -490,6 +492,13 @@ export function RetailPointOfSale({
                 <span>{colomboTime} • COLOMBO</span>
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => setShiftModalOpen(true)}
+              className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <DollarSign className="h-3.5 w-3.5" /> <span>Shift Cash Count</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowStock((prev) => !prev)}
@@ -1120,6 +1129,14 @@ export function RetailPointOfSale({
             <p className="mt-2">This is a sales receipt, not a tax invoice.</p>
           </footer>
         </section>
+      )}
+      {shiftModalOpen && (
+        <PosShiftDrawer
+          organizationId={organizationId}
+          branchId={branchId}
+          currency={currency}
+          onClose={() => setShiftModalOpen(false)}
+        />
       )}
     </>
   );
