@@ -71,21 +71,25 @@ export default async function RetailOperationsPage(props: {
       const [
         { data: catalog1, error: cErr1 },
         { data: catalog2, error: cErr2 },
+        { data: catalog3, error: cErr3 },
         { data: balances1, error: bErr1 },
         { data: balances2, error: bErr2 },
+        { data: balances3, error: bErr3 },
         { data: totals, error: totalsError }
       ] = await Promise.all([
         supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(0, 999),
-        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(1000, 2499),
+        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(1000, 1999),
+        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(2000, 2999),
         supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(0, 999),
-        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(1000, 2499),
+        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(1000, 1999),
+        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(2000, 2999),
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
       ]);
       if (cErr1) throw cErr1;
       if (bErr1) throw bErr1;
       if (totalsError) throw totalsError;
-      const catalog = [...(catalog1 || []), ...(catalog2 || [])];
-      const balances = [...(balances1 || []), ...(balances2 || [])];
+      const catalog = [...(catalog1 || []), ...(catalog2 || []), ...(catalog3 || [])];
+      const balances = [...(balances1 || []), ...(balances2 || []), ...(balances3 || [])];
       const quantityByProduct = new Map((balances || []).map((balance) => [balance.product_id, Number(balance.quantity)]));
       products = catalog.map((product) => ({
         ...product,

@@ -109,6 +109,7 @@ export function RetailLiveWorkspace({
 
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
+  const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'out' | 'negative' | 'errors'>('all');
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
   const [visibleInventoryCount, setVisibleInventoryCount] = React.useState(80);
   const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
@@ -146,10 +147,18 @@ export function RetailLiveWorkspace({
         const matchesCategory =
           selectedCategory === 'All' || p.category_name === selectedCategory;
 
-        return matchesSearch && matchesCategory;
+        const qty = p.quantity ?? 0;
+        const matchesStock =
+          stockFilter === 'all' ||
+          (stockFilter === 'low' && qty > 0 && qty <= 5) ||
+          (stockFilter === 'out' && qty <= 0) ||
+          (stockFilter === 'negative' && qty < 0) ||
+          (stockFilter === 'errors' && getProductValidationErrors(p).length > 0);
+
+        return matchesSearch && matchesCategory && matchesStock;
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [products, deferredInventorySearch, selectedCategory]);
+  }, [products, deferredInventorySearch, selectedCategory, stockFilter]);
 
   React.useEffect(() => {
     setVisibleInventoryCount(80);
@@ -358,6 +367,18 @@ export function RetailLiveWorkspace({
 
           {/* Quick Search & Category Filter */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value as any)}
+              aria-label="Filter by stock status"
+              className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-brand-blue"
+            >
+              <option value="all">All Stock</option>
+              <option value="low">Low Stock (1–5)</option>
+              <option value="out">Out of Stock (≤ 0)</option>
+              <option value="negative">Negative Stock (&lt; 0)</option>
+              <option value="errors">Has Errors (!)</option>
+            </select>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input
