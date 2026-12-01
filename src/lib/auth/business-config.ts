@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient } from '../supabase/server';
 
 export interface BusinessCategoryItem {
@@ -79,7 +80,7 @@ export const CURATED_CATEGORIES: BusinessCategoryItem[] = [
  * - Business categories are loaded strictly from public.business_categories with valid database UUIDs.
  *   Query failures are logged server-side only and never expose database error details to users.
  */
-export async function getBusinessConfiguration(
+export const getBusinessConfiguration = cache(async function getBusinessConfigurationImpl(
   organizationId: string,
   userMembershipId?: string
 ): Promise<BusinessConfigurationData | null> {
@@ -283,4 +284,4 @@ export async function getBusinessConfiguration(
     hasCategoriesError: Boolean(categoriesError),
     canEdit,
   };
-}
+});

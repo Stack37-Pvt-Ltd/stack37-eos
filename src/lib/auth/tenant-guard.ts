@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient } from '../supabase/server';
 import { redirect } from 'next/navigation';
 import { sanitizeRedirectPath } from '../validations/auth';
@@ -85,7 +86,7 @@ export async function getUserOrganizations(): Promise<UserOrganization[]> {
  * 3. Suspended employees are strictly blocked from entering company workspaces.
  * 4. Users belonging to multiple organizations are authorized only for organizations they actively belong to.
  */
-export async function verifyTenantAccess(
+export const verifyTenantAccess = cache(async function verifyTenantAccessImpl(
   tenantSlug: string,
   returnPath = '/'
 ): Promise<TenantAccessResult> {
@@ -159,7 +160,7 @@ export async function verifyTenantAccess(
       membership,
     },
   };
-}
+});
 
 /**
  * Convenient wrapper for Server Components.
