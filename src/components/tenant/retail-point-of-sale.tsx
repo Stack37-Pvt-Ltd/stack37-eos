@@ -775,13 +775,13 @@ export function RetailPointOfSale({
                 <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
-                    disabled={lines.length === 0}
+                    disabled={Object.keys(basket).length === 0}
                     checked={includeCustomer}
                     onChange={(event) => setIncludeCustomer(event.target.checked)}
                     className="h-3.5 w-3.5 rounded-sm accent-brand-blue disabled:opacity-40"
                   />
                   <span>
-                    {lines.length === 0
+                    {Object.keys(basket).length === 0
                       ? 'Scan at least 1 item to attach a customer (Default: Customer Walking)'
                       : 'Add a customer to this receipt (Default: Customer Walking)'}
                   </span>
