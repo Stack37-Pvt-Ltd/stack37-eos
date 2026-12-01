@@ -5,8 +5,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-  title: 'Workspace — My Business by STACK37',
-  description: 'Multi-tenant isolated workspace on My Business by STACK37.',
+  title: 'Workspace — Stackies',
+  description: 'Multi-tenant isolated workspace on Stackies.',
 };
 import { requireTenantAccess, getUserOrganizations } from '../../../lib/auth/tenant-guard';
 import { logoutAction } from '../../../lib/actions/auth';

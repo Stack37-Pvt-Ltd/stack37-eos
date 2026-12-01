@@ -8,7 +8,7 @@ export function WorkspaceDirectory({ organizations, host }: { organizations: Use
     <section>
       <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow mb-3">My Business</p>
+          <p className="eyebrow mb-3">Stackies</p>
           <h1 className="text-3xl font-semibold tracking-[-0.045em]">Choose a workspace</h1>
           <p className="mt-2 text-sm text-slate-600">Select a business.</p>
         </div>

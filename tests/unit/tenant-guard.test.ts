@@ -227,13 +227,13 @@ describe('Server-Side Tenant Membership Guard & Multi-Organization Management', 
 
   describe('getTenantWorkspaceUrl', () => {
     it('constructs correct local URL preserving port for local testing', () => {
-      const url = getTenantWorkspaceUrl('acmecorp', 'mybusiness.localhost:3000');
-      expect(url).toBe('http://mybusiness.localhost:3000/w/acmecorp');
+      const url = getTenantWorkspaceUrl('acmecorp', 'stackies.localhost:3000');
+      expect(url).toBe('http://stackies.localhost:3000/w/acmecorp');
     });
 
     it('constructs correct production portal URL for stack37.com', () => {
-      const url = getTenantWorkspaceUrl('acmecorp', 'mybusiness.stack37.com');
-      expect(url).toBe('https://mybusiness.stack37.com/w/acmecorp');
+      const url = getTenantWorkspaceUrl('acmecorp', 'stackies.stack37.com');
+      expect(url).toBe('https://stackies.stack37.com/w/acmecorp');
     });
 
     it('constructs correct preview portal URL preserving Vercel preview host', () => {

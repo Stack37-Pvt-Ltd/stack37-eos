@@ -17,9 +17,9 @@ export function getTenantWorkspaceUrl(slug: string, currentHost = ''): string {
   const isVercel = hostname.endsWith('.vercel.app');
   const port = rawPort && /^\d+$/.test(rawPort) ? `:${rawPort}` : '';
 
-  let origin = 'https://mybusiness.stack37.com';
+  let origin = 'https://stackies.stack37.com';
   if (isLocal) {
-    origin = `http://mybusiness.localhost${port}`;
+    origin = `http://stackies.localhost${port}`;
   } else if (isVercel || (hostname && hostname !== 'stack37.com' && !hostname.endsWith('.stack37.com'))) {
     // Preserve the active host for Vercel preview deployments (*.vercel.app) or preview aliases
     origin = `https://${hostname}${port}`;

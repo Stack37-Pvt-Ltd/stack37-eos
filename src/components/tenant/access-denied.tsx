@@ -110,7 +110,7 @@ export function TenantAccessDenied({
 
           <CardFooter className="justify-center border-t border-slate-100 pt-4">
             <p className="text-[11px] text-slate-500 text-center">
-              My Business by STACK37
+              Stackies
             </p>
           </CardFooter>
         </Card>

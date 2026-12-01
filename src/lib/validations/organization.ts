@@ -14,6 +14,8 @@ export const RESERVED_SLUGS = new Set([
   'support',
   'www',
   'mybusiness',
+  'stackies',
+  'stackie',
   'portal',
   'status',
   'mail',

@@ -352,10 +352,10 @@ export function BusinessConfigurationForm({ initialData }: BusinessConfiguration
                     Workspace address
                   </label>
                   <div className="flex min-w-0 items-center rounded-none border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-600 select-all">
-                    <span className="break-all">https://mybusiness.stack37.com/w/{initialData.organization.slug}</span>
+                    <span className="break-all">https://stackies.stack37.com/w/{initialData.organization.slug}</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Permanent workspace path on the centralized STACK37 portal.
+                    Permanent workspace path on Stackies.
                   </p>
                 </div>
 
@@ -898,6 +898,12 @@ export function BusinessConfigurationForm({ initialData }: BusinessConfiguration
           )}
         </form>
       )}
+
+      {/* Quiet Platform Attribution (Settings -> About only) */}
+      <div className="border-t border-slate-200 pt-4 text-xs text-slate-500 flex items-center justify-between">
+        <span>Stackies — A product by STACK37</span>
+        <span>STACK37 (Pvt) Ltd</span>
+      </div>
     </div>
   );
 }

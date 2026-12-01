@@ -43,7 +43,7 @@ describe('Supabase SSR Client Infrastructure', () => {
 
   it('updateSession handles unauthenticated requests cleanly and returns user: null', async () => {
     const { updateSession } = await import('../../src/lib/supabase/proxy');
-    const req = new NextRequest('http://mybusiness.localhost:3000/');
+    const req = new NextRequest('http://stackies.localhost:3000/');
     const result = await updateSession(req);
 
     expect(result).toBeDefined();

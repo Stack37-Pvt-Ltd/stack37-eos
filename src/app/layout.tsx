@@ -17,8 +17,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "My Business by STACK37",
-  description: "Your business workspace by STACK37.",
+  title: "Stackies",
+  description: "All-in-one point of sale, inventory, and business operations.",
 };
 
 export default function RootLayout({

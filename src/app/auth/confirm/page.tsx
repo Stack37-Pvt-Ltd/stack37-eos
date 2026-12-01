@@ -4,8 +4,8 @@ import { AuthShell } from '../../../components/auth/auth-shell';
 import { ConfirmCard } from '../../../components/auth/confirm-card';
 
 export const metadata: Metadata = {
-  title: 'Confirm Verification — My Business by STACK37',
-  description: 'Verify your My Business by STACK37 account or password recovery session.',
+  title: 'Confirm Verification — Stackies',
+  description: 'Verify your Stackies account or password recovery session.',
 };
 
 export default function ConfirmPage() {

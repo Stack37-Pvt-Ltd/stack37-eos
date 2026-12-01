@@ -172,7 +172,7 @@ describe('TASK-TEAM-001: Team Management Backend Unit Tests (FEAT-TEAM-001)', ()
       if (result.success) {
         expect(result.invitationId).toBe('invite-123');
         expect(result.email).toBe('newhire@acme.com');
-        expect(result.inviteUrl).toContain('http://mybusiness.localhost:3000/invite/accept?token=');
+        expect(result.inviteUrl).toContain('http://stackies.localhost:3000/invite/accept?token=');
 
         // Verify that raw token is NOT stored in database, only token_hash
         expect(capturedInsertData).not.toBeNull();
@@ -1825,7 +1825,7 @@ describe('TASK-TEAM-001: Team Management Backend Unit Tests (FEAT-TEAM-001)', ()
         inviterName: maliciousInviter,
         roleName: maliciousRole,
         branchName: maliciousBranch,
-        actionUrl: 'http://mybusiness.localhost:3000/invite/accept?token=validtoken123456789012345678901234567890',
+        actionUrl: 'http://stackies.localhost:3000/invite/accept?token=validtoken123456789012345678901234567890',
       });
 
       // Assert malicious tags are neutralized
@@ -1843,7 +1843,7 @@ describe('TASK-TEAM-001: Team Management Backend Unit Tests (FEAT-TEAM-001)', ()
         inviterName: maliciousInviter,
         roleName: maliciousRole,
         branchName: maliciousBranch,
-        actionUrl: 'http://mybusiness.localhost:3000/invite/accept?token=validtoken123456789012345678901234567890',
+        actionUrl: 'http://stackies.localhost:3000/invite/accept?token=validtoken123456789012345678901234567890',
       });
       expect(text).toContain(maliciousOrg);
       expect(text).toContain('7 days');
@@ -1852,8 +1852,8 @@ describe('TASK-TEAM-001: Team Management Backend Unit Tests (FEAT-TEAM-001)', ()
     it('sanitizes unsafe URL protocols to prevent javascript: execution', () => {
       expect(sanitizeUrl('javascript:alert(1)')).toBe('#');
       expect(sanitizeUrl('data:text/html,malicious')).toBe('#');
-      expect(sanitizeUrl('https://mybusiness.stack37.com/invite/accept?token=xyz')).toBe(
-        'https://mybusiness.stack37.com/invite/accept?token=xyz'
+      expect(sanitizeUrl('https://stackies.stack37.com/invite/accept?token=xyz')).toBe(
+        'https://stackies.stack37.com/invite/accept?token=xyz'
       );
     });
 

@@ -4,8 +4,8 @@ import { AuthShell } from '../../components/auth/auth-shell';
 import { LoginForm } from '../../components/auth/login-form';
 
 export const metadata: Metadata = {
-  title: 'Sign In — My Business by STACK37',
-  description: 'Sign in to access your My Business by STACK37 organization workspace.',
+  title: 'Sign In — Stackies',
+  description: 'Sign in to access your Stackies organization workspace.',
 };
 
 export default function LoginPage() {

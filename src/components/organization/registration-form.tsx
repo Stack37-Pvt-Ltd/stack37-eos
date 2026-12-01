@@ -313,7 +313,7 @@ export function RegistrationForm({ userEmail }: RegistrationFormProps) {
         <CardFooter className="justify-center border-t border-slate-100 pt-3">
           <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-            <span>My Business by STACK37</span>
+            <span>Stackies</span>
           </div>
         </CardFooter>
       </form>

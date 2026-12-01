@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Register Business — My Business by STACK37',
+  title: 'Register Business — Stackies',
   description: 'Register your business organization and establish your enterprise workspace.',
 };
 

@@ -7,7 +7,7 @@ vi.mock('next/cache', () => ({
 }));
 
 vi.mock('next/headers', () => ({
-  headers: vi.fn().mockResolvedValue(new Headers({ host: 'mybusiness.localhost:3000' })),
+  headers: vi.fn().mockResolvedValue(new Headers({ host: 'stackies.localhost:3000' })),
 }));
 
 describe('resendStaffInvitationAction', () => {
@@ -195,6 +195,6 @@ describe('resendStaffInvitationAction', () => {
       p_role_id: roleCashierId,
       p_branch_id: branchHqId,
     }));
-    expect(result.data?.inviteUrl).toMatch(/http:\/\/mybusiness\.localhost:3000\/invite\/accept\?token=/);
+    expect(result.data?.inviteUrl).toMatch(/http:\/\/stackies\.localhost:3000\/invite\/accept\?token=/);
   });
 });

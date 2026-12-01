@@ -7,7 +7,7 @@ import { BusinessConfigurationForm } from '../../../../components/tenant/busines
 import { ArrowLeft, Sliders } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Business settings — My Business by STACK37',
+  title: 'Business settings — Stackies',
   description: 'Manage legal entity identity, contact channels, operating currency, tax settings, and Headquarters branch.',
 };
 

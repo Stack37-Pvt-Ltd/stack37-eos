@@ -12,34 +12,34 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   // =========================================================================
   // 1. Central Portal Root Redirection
   // =========================================================================
-  it('redirects central mybusiness portal root (mybusiness.localhost:3000/) to /login', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/', {
-      headers: { host: 'mybusiness.localhost:3000' },
+  it('redirects central mybusiness portal root (stackies.localhost:3000/) to /login', async () => {
+    const req = new NextRequest('http://stackies.localhost:3000/', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/login');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/login');
   });
 
-  it('redirects central mybusiness portal root in production (mybusiness.stack37.com/) to /login', async () => {
-    const req = new NextRequest('https://mybusiness.stack37.com/', {
-      headers: { host: 'mybusiness.stack37.com' },
+  it('redirects central mybusiness portal root in production (stackies.stack37.com/) to /login', async () => {
+    const req = new NextRequest('https://stackies.stack37.com/', {
+      headers: { host: 'stackies.stack37.com' },
     });
     const res = await proxy(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('https://mybusiness.stack37.com/login');
+    expect(res.headers.get('location')).toBe('https://stackies.stack37.com/login');
   });
 
   it('preserves query parameters when redirecting central mybusiness portal root to /login', async () => {
-    const req = new NextRequest('https://mybusiness.stack37.com/?next=%2Fw%2Ftest', {
-      headers: { host: 'mybusiness.stack37.com' },
+    const req = new NextRequest('https://stackies.stack37.com/?next=%2Fw%2Ftest', {
+      headers: { host: 'stackies.stack37.com' },
     });
     const res = await proxy(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('https://mybusiness.stack37.com/login?next=%2Fw%2Ftest');
+    expect(res.headers.get('location')).toBe('https://stackies.stack37.com/login?next=%2Fw%2Ftest');
   });
 
   it('preserves Set-Cookie and applies private Cache-Control when session refreshes during root redirect', async () => {
@@ -59,14 +59,14 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
       };
     });
 
-    const req = new NextRequest('http://mybusiness.localhost:3000/', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/', {
+      headers: { host: 'stackies.localhost:3000' },
     });
 
     const res = await proxy(req);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/login');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/login');
     expect(res.cookies.get('sb-access-token')?.value).toBe('fresh-portal-jwt');
     expect(res.headers.get('Cache-Control')).toBe('private, no-cache, no-store, max-age=0, must-revalidate');
   });
@@ -76,18 +76,18 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   // =========================================================================
   it('redirects /w and /w/ on mybusiness to /select-organization', async () => {
     for (const p of ['/w', '/w/']) {
-      const req = new NextRequest(`http://mybusiness.localhost:3000${p}`, {
-        headers: { host: 'mybusiness.localhost:3000' },
+      const req = new NextRequest(`http://stackies.localhost:3000${p}`, {
+        headers: { host: 'stackies.localhost:3000' },
       });
       const res = await proxy(req);
       expect(res.status).toBe(307);
-      expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/select-organization');
+      expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/select-organization');
     }
   });
 
   it('rewrites /w/:tenantSlug to /tenant/:tenantSlug and sets x-pathname and x-tenant-slug headers', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/w/test', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/w/test', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
 
@@ -98,8 +98,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('rewrites /w/:tenantSlug/settings to /tenant/:tenantSlug/settings and sets x-pathname header', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/w/test/settings', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/w/test/settings', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
 
@@ -110,8 +110,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('normalizes trailing slash on /w/:tenantSlug/ to /tenant/:tenantSlug', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/w/test/', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/w/test/', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
 
@@ -120,20 +120,20 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('normalizes uppercase or mixed-case slug /w/TestOrg to /w/testorg with 308 redirect', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/w/TestOrg/settings', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/w/TestOrg/settings', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/w/testorg/settings');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/w/testorg/settings');
   });
 
   it('blocks invalid tenant slugs under /w/ with 404', async () => {
     const invalidSlugs = ['ab', '-leading-hyphen', 'trailing-hyphen-', 'double--hyphen', 'special$char', 'a'.repeat(64)];
     for (const slug of invalidSlugs) {
-      const req = new NextRequest(`http://mybusiness.localhost:3000/w/${slug}`, {
-        headers: { host: 'mybusiness.localhost:3000' },
+      const req = new NextRequest(`http://stackies.localhost:3000/w/${slug}`, {
+        headers: { host: 'stackies.localhost:3000' },
       });
       const res = await proxy(req);
       expect(res.status).toBe(404);
@@ -143,8 +143,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   it('blocks reserved slugs under /w/ with 404 (e.g. /w/admin, /w/billing)', async () => {
     const reservedSlugs = ['admin', 'api', 'app', 'auth', 'billing', 'support', 'www', 'mybusiness', 'portal', 'status'];
     for (const slug of reservedSlugs) {
-      const req = new NextRequest(`http://mybusiness.localhost:3000/w/${slug}`, {
-        headers: { host: 'mybusiness.localhost:3000' },
+      const req = new NextRequest(`http://stackies.localhost:3000/w/${slug}`, {
+        headers: { host: 'stackies.localhost:3000' },
       });
       const res = await proxy(req);
       expect(res.status).toBe(404);
@@ -167,8 +167,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
       '/registration',
     ];
     for (const p of authPaths) {
-      const req = new NextRequest(`http://mybusiness.localhost:3000${p}`, {
-        headers: { host: 'mybusiness.localhost:3000' },
+      const req = new NextRequest(`http://stackies.localhost:3000${p}`, {
+        headers: { host: 'stackies.localhost:3000' },
       });
       const res = await proxy(req);
       expect(res.status).toBe(200);
@@ -187,7 +187,7 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/w/acmecorp');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/w/acmecorp');
   });
 
   it('redirects legacy tenant subdomain deep link (acmecorp.localhost:3000/dashboard) to /w/acmecorp/dashboard on mybusiness', async () => {
@@ -197,17 +197,17 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/w/acmecorp/dashboard');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/w/acmecorp/dashboard');
   });
 
-  it('redirects legacy tenant subdomain in production (test.stack37.com/settings) to https://mybusiness.stack37.com/w/test/settings', async () => {
+  it('redirects legacy tenant subdomain in production (test.stack37.com/settings) to https://stackies.stack37.com/w/test/settings', async () => {
     const req = new NextRequest('https://test.stack37.com/settings', {
       headers: { host: 'test.stack37.com' },
     });
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('https://mybusiness.stack37.com/w/test/settings');
+    expect(res.headers.get('location')).toBe('https://stackies.stack37.com/w/test/settings');
   });
 
   it('neutralizes auth callback endpoints on legacy subdomain with 307 redirect without forwarding code or tokens', async () => {
@@ -218,7 +218,7 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
 
     expect(res.status).toBe(307);
     const location = res.headers.get('location') || '';
-    expect(location).toBe('http://mybusiness.localhost:3000/login?error=auth_callback_host_mismatch');
+    expect(location).toBe('http://stackies.localhost:3000/login?error=auth_callback_host_mismatch');
     expect(location).not.toContain('sensitive-pkce-code');
     expect(location).not.toContain('xyz');
   });
@@ -230,7 +230,7 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/login?next=/w/acmecorp');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/login?next=/w/acmecorp');
   });
 
   it('redirects shared auth paths (/registration) on legacy tenant subdomain to canonical portal domain', async () => {
@@ -240,7 +240,7 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/registration');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/registration');
   });
 
   it('strips sensitive tokens (code, token_hash, access_token) from query parameters when redirecting legacy subdomain', async () => {
@@ -267,7 +267,7 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
     const res = await proxy(req);
 
     expect(res.status).toBe(308);
-    expect(res.headers.get('location')).toBe('http://mybusiness.localhost:3000/w/acmecorp/settings?tab=security&mode=compact');
+    expect(res.headers.get('location')).toBe('http://stackies.localhost:3000/w/acmecorp/settings?tab=security&mode=compact');
   });
 
   // =========================================================================
@@ -285,8 +285,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('blocks direct access to internal /tenant routes with 404', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/tenant/acmecorp', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/tenant/acmecorp', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
     expect(res.status).toBe(404);
@@ -301,8 +301,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('passes Next.js internal static assets through without rewriting', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/_next/static/test.js', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/_next/static/test.js', {
+      headers: { host: 'stackies.localhost:3000' },
     });
     const res = await proxy(req);
     expect(res.status).toBe(200);
@@ -310,9 +310,9 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
   });
 
   it('sanitizes client-supplied x-tenant-slug header to prevent spoofing', async () => {
-    const req = new NextRequest('http://mybusiness.localhost:3000/login', {
+    const req = new NextRequest('http://stackies.localhost:3000/login', {
       headers: {
-        host: 'mybusiness.localhost:3000',
+        host: 'stackies.localhost:3000',
         'x-tenant-slug': 'attacker-spoofed-slug',
       },
     });
@@ -338,8 +338,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
       };
     });
 
-    const req = new NextRequest('http://mybusiness.localhost:3000/login', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/login', {
+      headers: { host: 'stackies.localhost:3000' },
     });
 
     const res = await proxy(req);
@@ -357,8 +357,8 @@ describe('Next.js 16 Routing Proxy & Security Controls', () => {
       hasCookiesSet: false,
     });
 
-    const req = new NextRequest('http://mybusiness.localhost:3000/', {
-      headers: { host: 'mybusiness.localhost:3000' },
+    const req = new NextRequest('http://stackies.localhost:3000/', {
+      headers: { host: 'stackies.localhost:3000' },
     });
 
     const res = await proxy(req);

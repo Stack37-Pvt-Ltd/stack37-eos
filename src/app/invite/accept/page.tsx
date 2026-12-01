@@ -6,7 +6,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { acceptInvitationAction, getInvitationDetailsAction } from '../../../lib/actions/team';
 
 export const metadata: Metadata = {
-  title: 'Accept invitation — My Business by STACK37',
+  title: 'Accept invitation — Stackies',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };

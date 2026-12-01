@@ -120,7 +120,7 @@ export function LoginForm() {
 
         <CardFooter className="justify-center">
           <p className="text-slate-500 text-xs">
-            New to My Business?{' '}
+            New to Stackies?{' '}
             <Link href="/register" className="text-blue-600 font-semibold hover:underline">
               Create an account
             </Link>

@@ -12,7 +12,7 @@ import {
 import { TeamManagement } from '../../../../../components/tenant/team-management';
 
 export const metadata: Metadata = {
-  title: 'Team — My Business by STACK37',
+  title: 'Team — Stackies',
   description: 'Manage employee access to your business workspace.',
 };
 export const dynamic = 'force-dynamic';

@@ -9,7 +9,7 @@ import { logoutAction } from '../../lib/actions/auth';
 import { getUserOrganizations } from '../../lib/auth/tenant-guard';
 
 export const metadata: Metadata = {
-  title: 'Select Organization — My Business by STACK37',
+  title: 'Select Organization — Stackies',
   description: 'Choose your active organization workspace.',
 };
 

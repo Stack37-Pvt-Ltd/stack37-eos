@@ -9,6 +9,8 @@ const RESERVED_SUBDOMAINS = new Set([
   'app',
   'auth',
   'mybusiness',
+  'stackies',
+  'stackie',
 ]);
 
 const RESERVED_SLUGS = new Set([
@@ -20,6 +22,8 @@ const RESERVED_SLUGS = new Set([
   'support',
   'www',
   'mybusiness',
+  'stackies',
+  'stackie',
   'portal',
   'status',
   'mail',
@@ -77,7 +81,7 @@ export default async function proxy(request: NextRequest) {
   let subdomain = '';
   if (isExactVercelPreview) {
     // Treat any Vercel Preview hostname as the portal host.
-    subdomain = 'mybusiness';
+    subdomain = 'stackies';
   } else if (hostname.endsWith(`.${baseDomain}`)) {
     subdomain = hostname.replace(`.${baseDomain}`, '');
   }
@@ -86,7 +90,8 @@ export default async function proxy(request: NextRequest) {
   if (
     url.pathname.startsWith('/_next') ||
     url.pathname.startsWith('/api') ||
-    url.pathname.includes('.')
+    url.pathname.includes('.') ||
+    (process.env.NODE_ENV === 'development' && url.pathname.startsWith('/ui-preview'))
   ) {
     return NextResponse.next();
   }
@@ -96,8 +101,9 @@ export default async function proxy(request: NextRequest) {
     return new NextResponse('Not Found', { status: 404 });
   }
 
-  // 3. Reserved subdomains (other than mybusiness) -> block with 404
-  if (RESERVED_SUBDOMAINS.has(subdomain) && subdomain !== 'mybusiness') {
+  // 3. Reserved subdomains (other than canonical/legacy portal hosts) -> block with 404
+  const isLegacyPortalAlias = subdomain === 'mybusiness' || subdomain === 'stackie';
+  if (RESERVED_SUBDOMAINS.has(subdomain) && subdomain !== 'stackies' && !isLegacyPortalAlias) {
     return new NextResponse('Not Found', { status: 404 });
   }
 
@@ -109,21 +115,33 @@ export default async function proxy(request: NextRequest) {
   const isValidSubdomain =
     isExactVercelPreview ||
     (subdomain && subdomain !== baseDomain && !RESERVED_SUBDOMAINS.has(subdomain)) ||
-    subdomain === 'mybusiness';
+    subdomain === 'stackies' ||
+    isLegacyPortalAlias;
 
   if (!isValidSubdomain) {
-    return new NextResponse('Not Found (STACK37 EOS requires a valid subdomain)', { status: 404 });
+    return new NextResponse('Not Found (Stackies requires a valid subdomain)', { status: 404 });
   }
 
   const portSuffix = port ? `:${port}` : '';
   const canonicalPortalOrigin = isExactVercelPreview
     ? `https://${host}`
     : isLocalhost
-      ? `http://mybusiness.localhost${portSuffix}`
-      : 'https://mybusiness.stack37.com';
+      ? `http://stackies.localhost${portSuffix}`
+      : 'https://stackies.stack37.com';
+
+  // 5b. Redirect legacy mybusiness.* or typo stackie.* cleanly to canonical stackies.*
+  if (isLegacyPortalAlias) {
+    const redirectUrl = new URL(url.pathname === '/' ? '/' : url.pathname, canonicalPortalOrigin);
+    url.searchParams.forEach((val, key) => {
+      if (!SENSITIVE_QUERY_PARAMS.has(key.toLowerCase())) {
+        redirectUrl.searchParams.set(key, val);
+      }
+    });
+    return NextResponse.redirect(redirectUrl, 308);
+  }
 
   // 6. Handle legacy tenant subdomains (*.stack37.com or *.localhost:3000)
-  if (subdomain !== 'mybusiness') {
+  if (subdomain !== 'stackies') {
     // 6a. Auth callback/confirm endpoints: redirect to portal login with error, NEVER echoing credentials
     if (url.pathname.startsWith('/auth')) {
       const redirectUrl = new URL('/login?error=auth_callback_host_mismatch', canonicalPortalOrigin);

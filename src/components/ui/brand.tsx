@@ -3,9 +3,15 @@ import Link from 'next/link';
 
 export function Brand({ href = '/', compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} aria-label="My Business by STACK37" className="inline-flex shrink-0 py-2">
-      <Image src="/stack37-logo.webp" alt="STACK37" width={584} height={110} priority
-        className={`h-auto ${compact ? 'w-[128px] sm:w-[154px]' : 'w-[166px] sm:w-[190px]'}`} />
+    <Link href={href} aria-label="Stackies" className="inline-flex shrink-0 py-1.5">
+      <Image
+        src="/stackies-logo.jpg"
+        alt="Stackies"
+        width={480}
+        height={140}
+        priority
+        className={`w-auto object-contain ${compact ? 'h-10 sm:h-11' : 'h-12 sm:h-14'}`}
+      />
     </Link>
   );
 }

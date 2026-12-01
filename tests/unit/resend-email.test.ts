@@ -20,7 +20,7 @@ describe('sendInvitationEmail - Resend.com & Mailpit integration', () => {
     inviterName: 'Store Owner',
     roleName: 'Cashier',
     branchName: 'Headquarters',
-    actionUrl: 'https://mybusiness.stack37.com/invite/accept?token=sampletoken12345678901234567890',
+    actionUrl: 'https://stackies.stack37.com/invite/accept?token=sampletoken12345678901234567890',
   };
 
   it('omits real email delivery when NODE_ENV is test and no override is present', async () => {

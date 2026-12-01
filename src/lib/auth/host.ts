@@ -21,8 +21,8 @@ export function isApprovedCallbackHost(host: string): boolean {
     return true;
   }
 
-  // Production EOS hosts (mybusiness or tenant subdomains)
-  if (cleanHost === 'mybusiness.stack37.com' || cleanHost.endsWith('.stack37.com')) {
+  // Production Stackies hosts (stackies.stack37.com or tenant subdomains)
+  if (cleanHost === 'stackies.stack37.com' || cleanHost.endsWith('.stack37.com')) {
     // Specifically block corporate website apex and reserved external subdomains
     if (cleanHost === 'stack37.com' || cleanHost === 'www.stack37.com') {
       return false;

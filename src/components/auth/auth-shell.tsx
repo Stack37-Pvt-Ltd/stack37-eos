@@ -12,7 +12,7 @@ export function AuthShell({ children }: AuthShellProps) {
       </aside>
       <main id="main-content" className="auth-content">
         <div className="auth-form">
-          <p className="eyebrow mb-6">My Business by STACK37</p>
+          <p className="eyebrow mb-6">Stackies</p>
           {children}
         </div>
       </main>

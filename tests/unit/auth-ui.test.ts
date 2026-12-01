@@ -25,56 +25,56 @@ describe('Authentication UI Module Contracts & Architecture', () => {
   describe('Page Exports and Metadata Hierarchy', () => {
     it('exports valid metadata and default component for /login', () => {
       expect(LoginPage.metadata).toBeDefined();
-      expect(LoginPage.metadata.title).toBe('Sign In — My Business by STACK37');
+      expect(LoginPage.metadata.title).toBe('Sign In — Stackies');
       expect(LoginPage.metadata.description).toBeDefined();
       expect(typeof LoginPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /register', () => {
       expect(RegisterPage.metadata).toBeDefined();
-      expect(RegisterPage.metadata.title).toBe('Create Account — My Business by STACK37');
+      expect(RegisterPage.metadata.title).toBe('Create Account — Stackies');
       expect(RegisterPage.metadata.description).toBeDefined();
       expect(typeof RegisterPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /verify-email', () => {
       expect(VerifyEmailPage.metadata).toBeDefined();
-      expect(VerifyEmailPage.metadata.title).toBe('Verify Email — My Business by STACK37');
+      expect(VerifyEmailPage.metadata.title).toBe('Verify Email — Stackies');
       expect(VerifyEmailPage.metadata.description).toBeDefined();
       expect(typeof VerifyEmailPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /forgot-password', () => {
       expect(ForgotPasswordPage.metadata).toBeDefined();
-      expect(ForgotPasswordPage.metadata.title).toBe('Reset Password — My Business by STACK37');
+      expect(ForgotPasswordPage.metadata.title).toBe('Reset Password — Stackies');
       expect(ForgotPasswordPage.metadata.description).toBeDefined();
       expect(typeof ForgotPasswordPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /reset-password', () => {
       expect(ResetPasswordPage.metadata).toBeDefined();
-      expect(ResetPasswordPage.metadata.title).toBe('Set New Password — My Business by STACK37');
+      expect(ResetPasswordPage.metadata.title).toBe('Set New Password — Stackies');
       expect(ResetPasswordPage.metadata.description).toBeDefined();
       expect(typeof ResetPasswordPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /auth/confirm', () => {
       expect(ConfirmPage.metadata).toBeDefined();
-      expect(ConfirmPage.metadata.title).toBe('Confirm Verification — My Business by STACK37');
+      expect(ConfirmPage.metadata.title).toBe('Confirm Verification — Stackies');
       expect(ConfirmPage.metadata.description).toBeDefined();
       expect(typeof ConfirmPage.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /registration layout', () => {
       expect(RegistrationLayout.metadata).toBeDefined();
-      expect(RegistrationLayout.metadata.title).toBe('Register Business — My Business by STACK37');
+      expect(RegistrationLayout.metadata.title).toBe('Register Business — Stackies');
       expect(RegistrationLayout.metadata.description).toBeDefined();
       expect(typeof RegistrationLayout.default).toBe('function');
     });
 
     it('exports valid metadata and default component for /tenant/[tenantSlug] layout', () => {
       expect(TenantLayout.metadata).toBeDefined();
-      expect(TenantLayout.metadata.title).toBe('Workspace — My Business by STACK37');
+      expect(TenantLayout.metadata.title).toBe('Workspace — Stackies');
       expect(TenantLayout.metadata.description).toBeDefined();
       expect(typeof TenantLayout.default).toBe('function');
     });
