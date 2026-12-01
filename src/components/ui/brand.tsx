@@ -5,7 +5,7 @@ export function Brand({ href = '/', compact = false }: { href?: string; compact?
   return (
     <Link href={href} aria-label="Stackies" className="inline-flex shrink-0 py-1.5">
       <Image
-        src="/stackies-logo.jpg"
+        src="/stackies-logo.png"
         alt="Stackies"
         width={480}
         height={140}

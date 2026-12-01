@@ -53,7 +53,7 @@ export function renderInvitationEmailHtml(options: SendInvitationEmailOptions): 
   const branchName = escapeHtml(options.branchName);
   const toEmail = escapeHtml(options.to);
   const expiry = escapeHtml(options.expiryDays || '7 days');
-  const logo = sanitizeUrl(options.logoUrl || 'https://stackies.stack37.com/stackies-logo.jpg');
+  const logo = sanitizeUrl(options.logoUrl || 'https://stackies.stack37.com/stackies-logo.png');
   const actionUrl = sanitizeUrl(options.actionUrl);
 
   return `<!doctype html>

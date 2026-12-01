@@ -67,7 +67,7 @@ export function PreviewScreensAuthPublic({
       <div className="min-h-[660px] bg-[#F9FAFB] flex items-center justify-center p-4">
         <div className="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[12px] p-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
           <div className="flex justify-center mb-6">
-            <img src="/stackies-logo.jpg" alt="Stackies" className="h-14 w-auto object-contain" />
+            <img src="/stackies-logo.png" alt="Stackies" className="h-14 w-auto object-contain" />
           </div>
           <h1 className="text-[20px] font-semibold tracking-tight text-slate-900 text-center">
             Sign in to Stackies
@@ -144,7 +144,7 @@ export function PreviewScreensAuthPublic({
       <div className="min-h-[660px] bg-[#F9FAFB] flex items-center justify-center p-4">
         <div className="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[12px] p-7">
           <div className="flex justify-center mb-5">
-            <img src="/stackies-logo.jpg" alt="Stackies" className="h-14 w-auto object-contain" />
+            <img src="/stackies-logo.png" alt="Stackies" className="h-14 w-auto object-contain" />
           </div>
           <h1 className="text-[20px] font-semibold tracking-tight text-slate-900 text-center">Create your account</h1>
           <p className="text-[14px] text-slate-500 text-center mt-1 mb-5">
@@ -214,7 +214,7 @@ export function PreviewScreensAuthPublic({
       <div className="min-h-[660px] bg-[#F9FAFB] flex items-center justify-center p-4">
         <div className="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[12px] p-7 space-y-4">
           <div className="flex justify-center mb-2">
-            <img src="/stackies-logo.jpg" alt="Stackies" className="h-12 w-auto object-contain" />
+            <img src="/stackies-logo.png" alt="Stackies" className="h-12 w-auto object-contain" />
           </div>
           <h1 className="text-[19px] font-semibold text-slate-900 text-center">Set a new password</h1>
           <p className="text-[13px] text-slate-500 text-center">
@@ -242,7 +242,7 @@ export function PreviewScreensAuthPublic({
         <div className="w-full max-w-[880px] bg-white border border-[#E5E7EB] rounded-[12px] p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-4">
             <div className="flex items-center gap-3">
-              <img src="/stackies-logo.jpg" alt="Stackies" className="h-11 w-auto object-contain" />
+              <img src="/stackies-logo.png" alt="Stackies" className="h-11 w-auto object-contain" />
               <span className="text-[13px] text-slate-500">Quick 60-Second Store Setup</span>
             </div>
             <span className="text-[12px] px-3 py-1 rounded-[6px] font-medium" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent-text)" }}>

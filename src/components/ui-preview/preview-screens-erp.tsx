@@ -993,7 +993,7 @@ export function PreviewScreensErp({
 
         {settingsTab === "about" && (
           <div className="p-5 rounded-[10px] border border-[#E5E7EB] bg-[#F9FAFB] space-y-2 max-w-[480px]">
-            <img src="/stackies-logo.jpg" alt="Stackies" className="h-8 object-contain" />
+            <img src="/stackies-logo.png" alt="Stackies" className="h-8 object-contain" />
             <div className="text-[15px] font-semibold text-slate-900 pt-1">Stackies — A product by STACK37</div>
             <div className="text-[13px] text-slate-600">
               STACK37 (Pvt) Ltd · Displayed strictly inside Settings &rarr; About (never on main pages or customer receipts).

@@ -281,7 +281,7 @@ export function PreviewWorkbench() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between px-1">
                     {!isCollapsed ? (
-                      <img src="/stackies-logo.jpg" alt="Stackies" className="h-10 w-auto object-contain" />
+                      <img src="/stackies-logo.png" alt="Stackies" className="h-10 w-auto object-contain" />
                     ) : (
                       <span
                         className="w-7 h-7 rounded-[6px] flex items-center justify-center text-white font-semibold text-[13px]"
