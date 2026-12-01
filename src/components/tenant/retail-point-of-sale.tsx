@@ -139,6 +139,10 @@ export function RetailPointOfSale({
   const [scaleWeight, setScaleWeight] = React.useState(0);
   const [scaleTare, setScaleTare] = React.useState(0);
   const [numpadValue, setNumpadValue] = React.useState('');
+  const [counterMode, setCounterMode] = React.useState<'supermarket' | 'pharmacy' | 'liquor' | 'bookstore'>('supermarket');
+  const [depositCount, setDepositCount] = React.useState(0);
+  const [ageVerified, setAgeVerified] = React.useState(false);
+  const [doctorNote, setDoctorNote] = React.useState('');
   const [discountPercent, setDiscountPercent] = React.useState('0');
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [customerName, setCustomerName] = React.useState('');
@@ -156,6 +160,8 @@ export function RetailPointOfSale({
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
 
   const scanInput = React.useRef<HTMLInputElement>(null);
+  const customerPhoneInput = React.useRef<HTMLInputElement>(null);
+  const payButtonRef = React.useRef<HTMLButtonElement>(null);
   const printAfterSave = React.useRef(false);
 
   // Live Colombo Clock
@@ -308,9 +314,16 @@ export function RetailPointOfSale({
   // Zero-Mouse POS Hotkeys (TASK-4.1.3 / TASK-4.3.1)
   React.useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
       if (e.key === 'F1') {
         e.preventDefault();
         scanInput.current?.focus();
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        setIncludeCustomer(true);
+        setTimeout(() => customerPhoneInput.current?.focus(), 20);
       } else if (e.key === 'F4') {
         e.preventDefault();
         const keys = Object.keys(basketRef.current);
@@ -327,9 +340,18 @@ export function RetailPointOfSale({
       } else if (e.key === 'F9') {
         e.preventDefault();
         recallHeldCart();
+      } else if (e.key === 'F10') {
+        e.preventDefault();
+        setDepositCount((c) => c + 1);
       } else if (e.key === 'F11') {
         e.preventDefault();
         setTenders((prev) => [{ method: 'card', amount: prev[0]?.amount || '0.00' }]);
+      } else if (e.key === 'F12') {
+        e.preventDefault();
+        setTenders((prev) => [{ method: 'pickme', amount: prev[0]?.amount || '0.00' }]);
+      } else if (e.key === ' ' && !inField) {
+        e.preventDefault();
+        payButtonRef.current?.click();
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -627,7 +649,7 @@ export function RetailPointOfSale({
           </Alert>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,420px)]">
+        <div className="grid gap-4 lg:grid-cols-[62%_38%]">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 space-y-3">
             {/* Held Carts & Hotkeys Bar (TASK-4.3.1) */}
@@ -656,9 +678,26 @@ export function RetailPointOfSale({
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
+                <select
+                  aria-label="Counter mode"
+                  value={counterMode}
+                  onChange={(e) => {
+                    setCounterMode(e.target.value as any);
+                    setAgeVerified(false);
+                  }}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 font-sans text-[11px] font-semibold text-slate-700"
+                >
+                  <option value="supermarket">Supermarket</option>
+                  <option value="pharmacy">Pharmacy (FEFO)</option>
+                  <option value="liquor">Wine &amp; Liquor (18+)</option>
+                  <option value="bookstore">Bookstore (ISBN)</option>
+                </select>
                 <span>[F1] Scan</span>
-                <span>[F4] Void Last</span>
+                <span>[F2] Cust</span>
+                <span>[F4] Void</span>
+                <span>[F10] Deposit</span>
                 <span>[F11] Card</span>
+                <span>[F12] QR</span>
               </div>
             </div>
 
@@ -993,6 +1032,7 @@ export function RetailPointOfSale({
                     <label className="block space-y-1 text-xs font-medium text-slate-600">
                       Customer name
                       <input
+                        ref={customerPhoneInput}
                         required
                         minLength={1}
                         maxLength={160}
@@ -1005,6 +1045,7 @@ export function RetailPointOfSale({
                     <label className="block space-y-1 text-xs font-medium text-slate-600">
                       Phone number
                       <input
+                        ref={customerPhoneInput}
                         required
                         type="tel"
                         inputMode="tel"
@@ -1218,15 +1259,58 @@ export function RetailPointOfSale({
               </fieldset>
             </div>
 
+            {/* Industry-Adaptive Counter Controls & Deposit Return (TASK-4.3.1) */}
+            {(depositCount > 0 || counterMode === 'liquor' || counterMode === 'pharmacy') && (
+              <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                {depositCount > 0 && (
+                  <div className="flex items-center justify-between text-emerald-700 font-semibold">
+                    <span>Empty Bottle / Crate Deposit Return (×{depositCount})</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono">-{(depositCount * 50).toFixed(2)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setDepositCount(0)}
+                        className="text-[11px] text-rose-600 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {counterMode === 'pharmacy' && (
+                  <input
+                    type="text"
+                    value={doctorNote}
+                    onChange={(e) => setDoctorNote(e.target.value)}
+                    placeholder="Prescribing Doctor / Rx Note (optional)"
+                    className="min-h-8 w-full rounded border border-slate-300 bg-white px-2 text-xs"
+                  />
+                )}
+                {counterMode === 'liquor' && (
+                  <label className="flex items-center gap-2 font-semibold text-amber-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={ageVerified}
+                      onChange={(e) => setAgeVerified(e.target.checked)}
+                      className="h-4 w-4 accent-brand-blue"
+                    />
+                    <span>Customer Age Verified (18+ / 21+ Legal Gate)</span>
+                  </label>
+                )}
+              </div>
+            )}
+
             {/* Complete Sale Action */}
-            <div className="mt-4 pt-3 border-t border-brand-line">
+            <div className="mt-4 pt-3 border-t border-brand-line space-y-2">
               <Button
+                ref={payButtonRef}
                 type="submit"
                 className="w-full min-h-11 font-bold text-sm bg-brand-blue hover:bg-blue-700 shadow-md transition"
                 disabled={
                   !salesPermission ||
                   !branchId ||
                   !cartLines.length ||
+                  (counterMode === 'liquor' && !ageVerified) ||
                   (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
                   remaining !== 0 ||
                   missingProviderRate ||

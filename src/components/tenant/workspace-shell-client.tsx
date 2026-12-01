@@ -61,7 +61,7 @@ export function WorkspaceShellClient({
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden md:flex flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
-          collapsed ? 'w-[68px] p-2.5' : 'w-[244px] p-3.5'
+          collapsed ? 'w-[56px] p-2' : 'w-[244px] p-3.5'
         }`}
       >
         <div className="space-y-4">
