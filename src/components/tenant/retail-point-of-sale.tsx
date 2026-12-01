@@ -1130,7 +1130,7 @@ export function RetailPointOfSale({
           </footer>
         </section>
       )}
-      {shiftModalOpen && (
+      {shiftModalOpen && branchId && (
         <PosShiftDrawer
           organizationId={organizationId}
           branchId={branchId}
