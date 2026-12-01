@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Package, Settings, ShoppingCart, Users } from 'lucide-react';
+import { BookOpen, Briefcase, LayoutDashboard, Package, Settings, ShoppingCart, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
 export function WorkspaceNavigation({
@@ -22,19 +22,25 @@ export function WorkspaceNavigation({
   const teamHref = `${basePath}/settings/team`;
   const retailHref = `${basePath}/retail`;
   const inventoryHref = `${basePath}/inventory`;
+  const enginesHref = `${basePath}/engines`;
+  const financeHref = `${basePath}/finance`;
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
   const inInventory = pathname.endsWith('/inventory') || pathname.includes('/inventory/');
+  const inEngines = pathname.endsWith('/engines') || pathname.includes('/engines/');
+  const inFinance = pathname.endsWith('/finance') || pathname.includes('/finance/');
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
   const items = [
-    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inInventory },
+    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inInventory && !inEngines && !inFinance },
     ...(supportsRetailOperations(categoryName)
       ? [
           { href: retailHref, label: 'Workstation', icon: ShoppingCart, active: inRetail },
           { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
         ]
       : []),
+    { href: enginesHref, label: 'Operations', icon: Briefcase, active: inEngines },
+    { href: financeHref, label: 'Finance', icon: BookOpen, active: inFinance },
     { href: teamHref, label: 'Team', icon: Users, active: inTeam },
     { href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },
   ];
