@@ -105,7 +105,7 @@ export function ConfirmCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-none bg-blue-50 text-blue-600 border border-blue-100">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[10px] bg-blue-50 text-blue-600 border border-blue-100">
           {isRecovery ? <KeyRound className="h-6 w-6" /> : <MailCheck className="h-6 w-6" />}
         </div>
         <CardTitle as="h1" className="text-center">
@@ -126,7 +126,7 @@ export function ConfirmCard() {
         )}
 
         {isSuccess ? (
-          <div className="rounded-none bg-blue-50 border border-blue-200/60 p-4 text-center space-y-2">
+          <div className="rounded-[8px] bg-blue-50 border border-blue-200/60 p-4 text-center space-y-2">
             <ShieldCheck className="h-6 w-6 text-blue-600 mx-auto" />
             <p className="text-sm font-semibold text-blue-950">
               Confirmed
@@ -137,7 +137,7 @@ export function ConfirmCard() {
           </div>
         ) : (
           <>
-            <div className="rounded-none bg-slate-50 border border-slate-200/60 p-4 text-xs text-slate-600 space-y-2.5">
+            <div className="rounded-[8px] bg-slate-50 border border-slate-200/60 p-4 text-xs text-slate-600 space-y-2.5">
               <div className="flex items-start gap-2">
                 <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
                 <p className="font-medium text-slate-900">
