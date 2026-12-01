@@ -14,3 +14,6 @@
 - Prioritize real, working, test-verified software over theoretical taxonomy or semantic debates.
 - Build for reality: small-to-medium enterprises, multi-country localization, high transaction speed, and zero data corruption.
 - Every architectural decision must optimize for simplicity, maintainability, and fast, bug-free deployment.
+
+## 4. Mandatory Software Requirements Pre-Read
+- **Before starting any development**, you MUST read the relevant specification files inside `Software requirments/` (e.g., `2.2.1`, `2.4.3`, `4.4.1`, `ARCH-002`, etc.) to ensure full compliance with the approved architecture, business rules, and guardrails.
