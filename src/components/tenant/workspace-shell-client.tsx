@@ -41,9 +41,21 @@ export function WorkspaceShellClient({
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
   React.useEffect(() => {
+    let wasFsBeforePrint = false;
     const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onBeforePrint = () => {
+      wasFsBeforePrint = Boolean(document.fullscreenElement);
+    };
+    const onAfterPrint = () => {
+      if (wasFsBeforePrint && !document.fullscreenElement) {
+        void document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+      wasFsBeforePrint = false;
+    };
     syncFs();
     document.addEventListener('fullscreenchange', syncFs);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
 
     const alreadyPrompted = window.sessionStorage.getItem('stackies_fs_done') === '1';
     if (!alreadyPrompted) {
@@ -56,11 +68,17 @@ export function WorkspaceShellClient({
       window.addEventListener('click', handleFirstClick, { once: true, capture: true });
       return () => {
         document.removeEventListener('fullscreenchange', syncFs);
+        window.removeEventListener('beforeprint', onBeforePrint);
+        window.removeEventListener('afterprint', onAfterPrint);
         window.removeEventListener('click', handleFirstClick, { capture: true });
       };
     }
 
-    return () => document.removeEventListener('fullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
   }, []);
 
   async function toggleFullscreen() {
