@@ -157,11 +157,11 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     .map(
       (l) => `
       <tr>
-        <td style="padding:2px 0;vertical-align:top;">
-          <div style="font-weight:600;">${esc(l.name)}</div>
-          <div style="font-size:10px;color:#333;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
+        <td style="padding:3px 0;vertical-align:top;">
+          <div style="font-weight:700;font-size:12px;color:#000;">${esc(l.name)}</div>
+          <div style="font-size:11px;font-weight:600;color:#000;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
         </td>
-        <td style="padding:2px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:600;">
+        <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:700;font-size:12px;color:#000;">
           ${l.lineTotal.toFixed(2)}
         </td>
       </tr>`
@@ -185,31 +185,34 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <meta charset="utf-8" />
   <style>
     @page { size: 80mm auto; margin: 2mm 2mm 16mm 2mm; }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
       width: 74mm;
       margin: 0 auto;
       padding: 4px 2px 18mm 2px;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 11px;
+      font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
       color: #000;
       background: #fff;
     }
     .center { text-align: center; }
-    .hr { border-top: 1px dashed #000; margin: 6px 0; }
+    .hr { border-top: 1.5px dashed #000; margin: 6px 0; }
     table { width: 100%; border-collapse: collapse; }
-    .tot { font-size: 13px; font-weight: 700; }
+    .tot { font-size: 15px; font-weight: 800; }
   </style>
 </head>
 <body>
   <div class="center">
-    <img src="${esc(logoSrc)}" alt="Bella Italia" style="max-width:42mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(160%);" />
-    <div style="font-size:14px;font-weight:700;">${esc(payload.storeName)}</div>
-    <div>${esc(payload.branchName)}</div>
-    <div style="font-size:10px;">Tel: ${esc(storePhone)}</div>
-    <div style="margin-top:4px;font-weight:700;">${esc(invoiceNo)}</div>
-    <div style="font-size:10px;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
-    ${payload.customerName ? `<div style="margin-top:2px;font-size:10px;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
+    <img src="${esc(logoSrc)}" alt="Bella Italia" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />
+    <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>
+    <div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>
+    <div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>
+    <div style="margin-top:4px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
+    <div style="font-size:11px;font-weight:600;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
+    ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   </div>
   <div class="hr"></div>
   <table>${rowsHtml}</table>
@@ -222,13 +225,13 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    <tr><td style="font-size:10px;">Paid By</td><td style="text-align:right;font-size:10px;font-weight:700;">${esc(paidByLabel)}</td></tr>
-    <tr><td style="font-size:10px;">Given Money</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
-    <tr><td style="font-weight:700;">Balance</td><td style="text-align:right;font-weight:700;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-size:11px;">Paid By</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(paidByLabel)}</td></tr>
+    <tr><td style="font-size:11px;">Given Money</td><td style="text-align:right;font-size:11px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>
-  <div class="center" style="font-size:11px;font-weight:700;">Thank you for shopping with us!</div>
-  <div class="center" style="font-size:9px;margin-top:2px;">Powered by Stackies</div>
+  <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
+  <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Powered by Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
 </body>
 </html>`;
