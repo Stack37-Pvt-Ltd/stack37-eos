@@ -34,7 +34,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction } from '../../lib/
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { kickCashDrawerViaSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, kickCashDrawerViaSerial, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -149,6 +149,7 @@ export function RetailPointOfSale({
   const [isOnline, setIsOnline] = React.useState(true);
   const [pendingOfflineCount, setPendingOfflineCount] = React.useState(0);
   const [scaleConnected, setScaleConnected] = React.useState(false);
+  const [printPhysicalBill, setPrintPhysicalBill] = React.useState(true);
 
   React.useEffect(() => {
     void cacheEdgeCatalog(organizationId, products);
@@ -549,7 +550,7 @@ export function RetailPointOfSale({
       }
       const savedReceipt = result.data as Receipt;
       setReceipt(savedReceipt);
-      printAfterSave.current = true;
+      printAfterSave.current = printPhysicalBill;
       basketRef.current = {};
       setBasket({});
       setDiscountPercent('0');
@@ -1353,6 +1354,15 @@ export function RetailPointOfSale({
 
             {/* Complete Sale Action */}
             <div className="mt-4 pt-3 border-t border-brand-line space-y-2">
+              <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                <span className="font-medium">Print Physical Bill on Checkout</span>
+                <input
+                  type="checkbox"
+                  checked={printPhysicalBill}
+                  onChange={(e) => setPrintPhysicalBill(e.target.checked)}
+                  className="h-4 w-4 accent-brand-blue"
+                />
+              </label>
               <Button
                 ref={payButtonRef}
                 type="submit"
@@ -1369,8 +1379,38 @@ export function RetailPointOfSale({
                 }
                 isLoading={busy}
               >
-                Complete sale &amp; print receipt
+                {printPhysicalBill ? 'Complete Sale & Print Physical Bill [SPACE]' : 'Complete Sale (Paperless) [SPACE]'}
               </Button>
+              {receipt && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+                    <Printer className="h-3.5 w-3.5 mr-1" /> Physical Bill
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      const bytes = buildEscPosBytes({
+                        storeName: organizationName,
+                        branchName,
+                        receiptNumber: receipt.receiptNumber,
+                        createdAt: receipt.createdAt,
+                        currency,
+                        lines: receipt.lines,
+                        subtotal: receipt.subtotal,
+                        discountAmount: receipt.discountAmount,
+                        total: receipt.total,
+                        paperWidth: 80,
+                        openDrawer: true,
+                      });
+                      await sendBytesViaWebSerial(bytes);
+                    }}
+                  >
+                    <Printer className="h-3.5 w-3.5 mr-1" /> ESC/POS 80mm
+                  </Button>
+                </div>
+              )}
             </div>
           </form>
         </div>
