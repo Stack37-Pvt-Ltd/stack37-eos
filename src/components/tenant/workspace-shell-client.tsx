@@ -97,7 +97,7 @@ export function WorkspaceShellClient({
     <div className="min-h-screen bg-[#F9FAFB] flex">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
-        className={`hidden md:flex flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
+        className={`hidden md:flex print:hidden flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
           collapsed ? 'w-[56px] p-2' : 'w-[244px] p-3.5'
         }`}
       >
@@ -209,7 +209,7 @@ export function WorkspaceShellClient({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+        <header className="bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
