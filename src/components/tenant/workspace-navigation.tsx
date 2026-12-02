@@ -33,9 +33,9 @@ export function WorkspaceNavigation({
 
   const items = [
     { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inInventory && !inEngines && !inFinance },
+    { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
     ...(supportsRetailOperations(categoryName)
       ? [
-          { href: retailHref, label: 'Workstation', icon: ShoppingCart, active: inRetail },
           { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
         ]
       : []),

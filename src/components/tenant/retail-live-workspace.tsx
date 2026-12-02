@@ -176,7 +176,7 @@ export function RetailLiveWorkspace({
             </span>
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-navy">
-            {organizationName} Workstation
+            {organizationName} POS
           </h1>
           <p className="text-xs text-slate-500">
             Operating Branch: <strong className="text-slate-700">{activeBranchName}</strong>
