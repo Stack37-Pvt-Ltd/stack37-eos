@@ -8,7 +8,6 @@ import { normalizeBranchRelation } from '../../../../lib/retail/branch-assignmen
 import { RetailLiveWorkspace } from '../../../../components/tenant/retail-live-workspace';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export default async function RetailOperationsPage(props: {
   params: Promise<{ tenantSlug: string }>;

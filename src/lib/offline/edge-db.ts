@@ -62,6 +62,20 @@ export async function cacheEdgeCatalog(organizationId: string, products: unknown
   }
 }
 
+export async function loadCachedEdgeCatalog<T = unknown>(organizationId: string): Promise<T[]> {
+  try {
+    const db = await openEdgeDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_CATALOG, 'readonly');
+      const req = tx.objectStore(STORE_CATALOG).get(organizationId);
+      req.onsuccess = () => resolve((req.result?.products as T[]) || []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function enqueueOfflineSale(
   organizationId: string,
   branchId: string,
