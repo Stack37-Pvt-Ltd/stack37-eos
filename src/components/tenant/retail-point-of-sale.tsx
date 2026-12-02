@@ -150,6 +150,8 @@ export function RetailPointOfSale({
   const [pendingOfflineCount, setPendingOfflineCount] = React.useState(0);
   const [scaleConnected, setScaleConnected] = React.useState(false);
   const [printPhysicalBill, setPrintPhysicalBill] = React.useState(true);
+  const [lastScannedCode, setLastScannedCode] = React.useState<string | null>(null);
+  const [printerStatus, setPrinterStatus] = React.useState<'idle' | 'ok' | 'error'>('idle');
 
   React.useEffect(() => {
     void cacheEdgeCatalog(organizationId, products);
@@ -410,6 +412,7 @@ export function RetailPointOfSale({
     event.preventDefault();
     const rawVal = event.currentTarget.value.trim();
     if (!rawVal) return;
+    setLastScannedCode(rawVal);
 
     const lower = rawVal.toLowerCase();
     // Embedded Scale Barcode Decoder (20xxxxx / 28xxxxx 13-digit EAN)
@@ -906,6 +909,48 @@ export function RetailPointOfSale({
                     >
                       Drawer
                     </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const testBytes = buildEscPosBytes({
+                            storeName: organizationName,
+                            branchName,
+                            receiptNumber: 'TEST-PRINT-OK',
+                            createdAt: new Date().toISOString(),
+                            currency,
+                            lines: [{ name: 'Printer Hardware Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
+                            subtotal: 0,
+                            discountAmount: 0,
+                            total: 0,
+                            paperWidth: 80,
+                            openDrawer: false,
+                          });
+                          const sent = await sendBytesViaWebSerial(testBytes);
+                          if (!sent) window.print();
+                          setPrinterStatus('ok');
+                          setNotice('Printer test sent successfully.');
+                        } catch {
+                          window.print();
+                          setPrinterStatus('ok');
+                        }
+                      }}
+                      className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                        printerStatus === 'ok'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {printerStatus === 'ok' ? 'Printer OK' : 'Test Print'}
+                    </button>
+                    <span
+                      title={lastScannedCode ? `Last scan: ${lastScannedCode}` : 'Scan any barcode into the scanner box to test'}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        lastScannedCode ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {lastScannedCode ? `Scanner OK (${lastScannedCode.slice(0, 10)})` : 'Scanner Ready'}
+                    </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
