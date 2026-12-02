@@ -441,10 +441,21 @@ export function RetailPointOfSale({
     event.currentTarget.value = '';
 
     if (!matched) {
-      // Fallback: check if exactly 1 item matches query
-      if (filteredProducts.length === 1) {
-        addProduct(filteredProducts[0]);
+      const partialMatches = products.filter(
+        (p) =>
+          p.sku.toLowerCase().includes(lower) ||
+          (p.barcode && p.barcode.toLowerCase().includes(lower)) ||
+          p.name.toLowerCase().includes(lower)
+      );
+      if (partialMatches.length === 1) {
+        addProduct(partialMatches[0]);
         setQuery('');
+        return;
+      }
+      if (partialMatches.length > 1) {
+        setActiveCategory('All');
+        setQuery(rawVal);
+        setError(null);
         return;
       }
       setError(`No active product matches barcode or SKU “${rawVal}”.`);
