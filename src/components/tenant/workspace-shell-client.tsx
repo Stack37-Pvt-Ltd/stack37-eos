@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronsLeft, ChevronsRight, HelpCircle, Menu, X } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, X } from 'lucide-react';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
 
@@ -38,6 +38,43 @@ export function WorkspaceShellClient({
   const [manualCollapsed, setManualCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
+  const [isFullscreen, setIsFullscreen] = React.useState(false);
+
+  React.useEffect(() => {
+    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+
+    const alreadyPrompted = window.sessionStorage.getItem('stackies_fs_done') === '1';
+    if (!alreadyPrompted) {
+      const handleFirstClick = () => {
+        window.sessionStorage.setItem('stackies_fs_done', '1');
+        if (!document.fullscreenElement) {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+      };
+      window.addEventListener('click', handleFirstClick, { once: true, capture: true });
+      return () => {
+        document.removeEventListener('fullscreenchange', syncFs);
+        window.removeEventListener('click', handleFirstClick, { capture: true });
+      };
+    }
+
+    return () => document.removeEventListener('fullscreenchange', syncFs);
+  }, []);
+
+  async function toggleFullscreen() {
+    window.sessionStorage.setItem('stackies_fs_done', '1');
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Ignore browser permission errors
+    }
+  }
 
   React.useEffect(() => {
     const saved = window.localStorage.getItem('stackies_accent') as UiAccentColor | null;
@@ -186,14 +223,34 @@ export function WorkspaceShellClient({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">Exit Full Screen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">Full Screen</span>
+                </>
+              )}
+            </button>
             <Link
-              href={isPosRoute ? '../settings' : './settings'}
+              href={pathname.match(/^\/w\/([^/]+)/)?.[0] ? `${pathname.match(/^\/w\/([^/]+)/)?.[0]}/settings` : '/select-organization'}
               className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
             >
               <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Help</span>
             </Link>
-            {accountActions}
+            <div onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}>
+              {accountActions}
+            </div>
           </div>
         </header>
 
