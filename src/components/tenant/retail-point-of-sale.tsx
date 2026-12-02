@@ -400,6 +400,9 @@ export function RetailPointOfSale({
       subtotal: receipt.subtotal,
       discountAmount: receipt.discountAmount,
       total: receipt.total,
+      customerName: receipt.customer?.name || null,
+      customerPhone: receipt.customer?.phone || null,
+      tenders: receipt.tenders,
       paperWidth: 80,
     });
   }, [receipt, organizationName, branchName, currency]);
@@ -1167,13 +1170,44 @@ export function RetailPointOfSale({
                   </span>
                 </div>
                 {cartLines.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearBill}
-                    className="flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-800 transition cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" /> Clear Bill
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printThermalReceiptIframe({
+                          storeName: organizationName,
+                          branchName,
+                          receiptNumber: 'BILL-PREVIEW',
+                          createdAt: new Date().toISOString(),
+                          currency,
+                          lines: cartLines.map(({ product, quantity }) => ({
+                            name: product.name,
+                            quantity,
+                            unitPrice: product.selling_price,
+                            lineTotal: Math.round(product.selling_price * quantity * 100) / 100,
+                          })),
+                          subtotal,
+                          discountAmount: discount.discountAmount,
+                          total: discount.total,
+                          customerName: includeCustomer ? customerName || null : null,
+                          customerPhone: includeCustomer ? customerPhone || null : null,
+                          cashTendered: cashTendered ? Number(cashTendered) : null,
+                          changeDue,
+                          paperWidth: 80,
+                        })
+                      }
+                      className="flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Print Bill
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearBill}
+                      className="flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-800 transition cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" /> Clear Bill
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1585,6 +1619,9 @@ export function RetailPointOfSale({
                         subtotal: receipt.subtotal,
                         discountAmount: receipt.discountAmount,
                         total: receipt.total,
+                        customerName: receipt.customer?.name || null,
+                        customerPhone: receipt.customer?.phone || null,
+                        tenders: receipt.tenders,
                         paperWidth: 80,
                       })
                     }

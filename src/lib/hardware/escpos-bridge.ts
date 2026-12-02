@@ -10,6 +10,11 @@ export type EscPosReceiptPayload = {
   subtotal: number;
   discountAmount: number;
   total: number;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  tenders?: Array<{ method: string; amount: number }>;
+  cashTendered?: number | null;
+  changeDue?: number | null;
   paperWidth?: 80 | 58;
   openDrawer?: boolean;
 };
@@ -152,6 +157,7 @@ export function printThermalReceiptIframe(payload: EscPosReceiptPayload): void {
     <div>${esc(payload.branchName)}</div>
     <div style="margin-top:4px;">Receipt: ${esc(payload.receiptNumber)}</div>
     <div style="font-size:10px;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
+    ${payload.customerName ? `<div style="margin-top:2px;font-size:10px;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   </div>
   <div class="hr"></div>
   <table>${rowsHtml}</table>
@@ -164,6 +170,22 @@ export function printThermalReceiptIframe(payload: EscPosReceiptPayload): void {
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
+    ${(payload.tenders || [])
+      .map(
+        (t) =>
+          `<tr><td style="text-transform:uppercase;font-size:10px;">Paid (${esc(t.method)})</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${t.amount.toFixed(2)}</td></tr>`
+      )
+      .join('')}
+    ${
+      payload.cashTendered != null && payload.cashTendered > 0
+        ? `<tr><td style="font-size:10px;">Cash Tendered</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${payload.cashTendered.toFixed(2)}</td></tr>`
+        : ''
+    }
+    ${
+      payload.changeDue != null && payload.changeDue > 0
+        ? `<tr><td style="font-weight:700;">Change</td><td style="text-align:right;font-weight:700;">${esc(payload.currency)} ${payload.changeDue.toFixed(2)}</td></tr>`
+        : ''
+    }
   </table>
   <div class="hr"></div>
   <div class="center" style="font-size:10px;">Thank you! Powered by Stackies</div>
