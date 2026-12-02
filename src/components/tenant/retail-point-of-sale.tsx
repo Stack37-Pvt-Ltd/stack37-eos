@@ -34,7 +34,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProdu
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, kickCashDrawerViaSerial, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -390,8 +390,19 @@ export function RetailPointOfSale({
   React.useEffect(() => {
     if (!receipt || !printAfterSave.current) return;
     printAfterSave.current = false;
-    window.print();
-  }, [receipt]);
+    printThermalReceiptIframe({
+      storeName: organizationName,
+      branchName,
+      receiptNumber: receipt.receiptNumber,
+      createdAt: receipt.createdAt,
+      currency,
+      lines: receipt.lines,
+      subtotal: receipt.subtotal,
+      discountAmount: receipt.discountAmount,
+      total: receipt.total,
+      paperWidth: 80,
+    });
+  }, [receipt, organizationName, branchName, currency]);
 
   function triggerAddFeedback(productId: string) {
     setJustAddedId(productId);
@@ -1027,11 +1038,35 @@ export function RetailPointOfSale({
                             openDrawer: false,
                           });
                           const sent = await sendBytesViaWebSerial(testBytes);
-                          if (!sent) window.print();
+                          if (!sent) {
+                            printThermalReceiptIframe({
+                              storeName: organizationName,
+                              branchName,
+                              receiptNumber: 'TEST-PRINT-OK',
+                              createdAt: new Date().toISOString(),
+                              currency,
+                              lines: [{ name: 'XP-365B Printer Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
+                              subtotal: 0,
+                              discountAmount: 0,
+                              total: 0,
+                              paperWidth: 80,
+                            });
+                          }
                           setPrinterStatus('ok');
                           setNotice('Printer test sent successfully.');
                         } catch {
-                          window.print();
+                          printThermalReceiptIframe({
+                            storeName: organizationName,
+                            branchName,
+                            receiptNumber: 'TEST-PRINT-OK',
+                            createdAt: new Date().toISOString(),
+                            currency,
+                            lines: [{ name: 'XP-365B Printer Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
+                            subtotal: 0,
+                            discountAmount: 0,
+                            total: 0,
+                            paperWidth: 80,
+                          });
                           setPrinterStatus('ok');
                         }
                       }}
@@ -1535,7 +1570,25 @@ export function RetailPointOfSale({
               </Button>
               {receipt && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      printThermalReceiptIframe({
+                        storeName: organizationName,
+                        branchName,
+                        receiptNumber: receipt.receiptNumber,
+                        createdAt: receipt.createdAt,
+                        currency,
+                        lines: receipt.lines,
+                        subtotal: receipt.subtotal,
+                        discountAmount: receipt.discountAmount,
+                        total: receipt.total,
+                        paperWidth: 80,
+                      })
+                    }
+                  >
                     <Printer className="h-3.5 w-3.5 mr-1" /> Physical Bill
                   </Button>
                   <Button

@@ -101,3 +101,101 @@ export async function sendBytesViaWebSerial(bytes: Uint8Array, baudRate = 9600):
 export async function kickCashDrawerViaSerial(): Promise<boolean> {
   return sendBytesViaWebSerial(new Uint8Array([ESC, 0x70, 0x00, 0x19, 0xfa]));
 }
+
+// Permanent 80mm Thermal Receipt Iframe Printer (bypasses Next.js layout/CSS issues on XP-365B & Windows USB printers)
+export function printThermalReceiptIframe(payload: EscPosReceiptPayload): void {
+  if (typeof document === 'undefined') return;
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const rowsHtml = payload.lines
+    .map(
+      (l) => `
+      <tr>
+        <td style="padding:2px 0;vertical-align:top;">
+          <div style="font-weight:600;">${esc(l.name)}</div>
+          <div style="font-size:10px;color:#333;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
+        </td>
+        <td style="padding:2px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:600;">
+          ${l.lineTotal.toFixed(2)}
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page { size: 80mm auto; margin: 2mm; }
+    * { box-sizing: border-box; }
+    body {
+      width: 74mm;
+      margin: 0 auto;
+      padding: 4px 2px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11px;
+      color: #000;
+      background: #fff;
+    }
+    .center { text-align: center; }
+    .hr { border-top: 1px dashed #000; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    .tot { font-size: 13px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div style="font-size:14px;font-weight:700;">${esc(payload.storeName)}</div>
+    <div>${esc(payload.branchName)}</div>
+    <div style="margin-top:4px;">Receipt: ${esc(payload.receiptNumber)}</div>
+    <div style="font-size:10px;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
+  </div>
+  <div class="hr"></div>
+  <table>${rowsHtml}</table>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
+    ${
+      payload.discountAmount > 0
+        ? `<tr><td>Discount</td><td style="text-align:right;">-${esc(payload.currency)} ${payload.discountAmount.toFixed(2)}</td></tr>`
+        : ''
+    }
+    <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
+  </table>
+  <div class="hr"></div>
+  <div class="center" style="font-size:10px;">Thank you! Powered by Stackies</div>
+</body>
+</html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc || !iframe.contentWindow) {
+    iframe.remove();
+    window.print();
+    return;
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  setTimeout(() => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      setTimeout(() => iframe.remove(), 2000);
+    }
+  }, 150);
+}
