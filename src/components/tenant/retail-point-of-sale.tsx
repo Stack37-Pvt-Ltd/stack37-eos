@@ -1192,7 +1192,7 @@ export function RetailPointOfSale({
                           customerName: includeCustomer ? customerName || null : null,
                           customerPhone: includeCustomer ? customerPhone || null : null,
                           cashTendered: cashTendered ? Number(cashTendered) : null,
-                          changeDue,
+                          changeDue: cashChangeDue,
                           paperWidth: 80,
                         })
                       }
