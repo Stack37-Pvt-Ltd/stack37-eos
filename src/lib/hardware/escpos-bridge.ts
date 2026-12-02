@@ -1,8 +1,18 @@
 // ESC/POS Thermal Receipt & RJ11 Cash Drawer Bridge (Plane 5: TASK-5.1.1 & TASK-5.2.3)
 
+export function formatInvoiceNumber(raw: string): string {
+  const m = raw.match(/^[A-Za-z]+-(\d{8})-0*(\d+)$/);
+  if (m) {
+    return `Inv-${m[1]}-${m[2].padStart(4, '0')}`;
+  }
+  return raw.replace(/^UKS-/i, 'Inv-');
+}
+
 export type EscPosReceiptPayload = {
   storeName: string;
   branchName: string;
+  storePhone?: string;
+  logoUrl?: string;
   receiptNumber: string;
   createdAt: string;
   currency: string;
@@ -158,17 +168,28 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     )
     .join('');
 
+  const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
+  const storePhone = payload.storePhone || '076 996 1564';
+  const logoSrc = payload.logoUrl || (typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : '/bella-italia-bw.png');
+  const paidByLabel = (payload.tenders || []).map((t) => t.method.toUpperCase()).join(' + ') || 'CASH';
+  const givenAmount = payload.cashTendered != null && payload.cashTendered > 0
+    ? payload.cashTendered
+    : (payload.tenders || []).reduce((s, t) => s + t.amount, 0) || payload.total;
+  const balanceAmount = payload.changeDue != null && payload.changeDue >= 0
+    ? payload.changeDue
+    : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
+
   const html = `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
   <style>
-    @page { size: 80mm auto; margin: 2mm; }
+    @page { size: 80mm auto; margin: 2mm 2mm 16mm 2mm; }
     * { box-sizing: border-box; }
     body {
       width: 74mm;
       margin: 0 auto;
-      padding: 4px 2px;
+      padding: 4px 2px 18mm 2px;
       font-family: 'Courier New', Courier, monospace;
       font-size: 11px;
       color: #000;
@@ -182,9 +203,11 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 </head>
 <body>
   <div class="center">
+    <img src="${esc(logoSrc)}" alt="Bella Italia" style="max-width:42mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(160%);" />
     <div style="font-size:14px;font-weight:700;">${esc(payload.storeName)}</div>
     <div>${esc(payload.branchName)}</div>
-    <div style="margin-top:4px;">Receipt: ${esc(payload.receiptNumber)}</div>
+    <div style="font-size:10px;">Tel: ${esc(storePhone)}</div>
+    <div style="margin-top:4px;font-weight:700;">${esc(invoiceNo)}</div>
     <div style="font-size:10px;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
     ${payload.customerName ? `<div style="margin-top:2px;font-size:10px;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   </div>
@@ -199,25 +222,14 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    ${(payload.tenders || [])
-      .map(
-        (t) =>
-          `<tr><td style="text-transform:uppercase;font-size:10px;">Paid (${esc(t.method)})</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${t.amount.toFixed(2)}</td></tr>`
-      )
-      .join('')}
-    ${
-      payload.cashTendered != null && payload.cashTendered > 0
-        ? `<tr><td style="font-size:10px;">Cash Tendered</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${payload.cashTendered.toFixed(2)}</td></tr>`
-        : ''
-    }
-    ${
-      payload.changeDue != null && payload.changeDue > 0
-        ? `<tr><td style="font-weight:700;">Change</td><td style="text-align:right;font-weight:700;">${esc(payload.currency)} ${payload.changeDue.toFixed(2)}</td></tr>`
-        : ''
-    }
+    <tr><td style="font-size:10px;">Paid By</td><td style="text-align:right;font-size:10px;font-weight:700;">${esc(paidByLabel)}</td></tr>
+    <tr><td style="font-size:10px;">Given Money</td><td style="text-align:right;font-size:10px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-weight:700;">Balance</td><td style="text-align:right;font-weight:700;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>
-  <div class="center" style="font-size:10px;">Thank you! Powered by Stackies</div>
+  <div class="center" style="font-size:11px;font-weight:700;">Thank you for shopping with us!</div>
+  <div class="center" style="font-size:9px;margin-top:2px;">Powered by Stackies</div>
+  <div style="height:14mm;">&nbsp;</div>
 </body>
 </html>`;
 

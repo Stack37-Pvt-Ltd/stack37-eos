@@ -34,7 +34,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProdu
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, formatInvoiceNumber, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -151,6 +151,7 @@ export function RetailPointOfSale({
   const [scaleConnected, setScaleConnected] = React.useState(false);
   const [printPhysicalBill, setPrintPhysicalBill] = React.useState(true);
   const [billPreviewOpen, setBillPreviewOpen] = React.useState(false);
+  const [lastReceiptCash, setLastReceiptCash] = React.useState<{ given: number; balance: number } | null>(null);
   const [lastScannedCode, setLastScannedCode] = React.useState<string | null>(null);
   const [printerStatus, setPrinterStatus] = React.useState<'idle' | 'ok' | 'error'>('idle');
   const [unmatchedBarcode, setUnmatchedBarcode] = React.useState<string | null>(null);
@@ -394,6 +395,7 @@ export function RetailPointOfSale({
     printThermalReceiptIframe({
       storeName: organizationName,
       branchName,
+      storePhone: '076 996 1564',
       receiptNumber: receipt.receiptNumber,
       createdAt: receipt.createdAt,
       currency,
@@ -404,9 +406,11 @@ export function RetailPointOfSale({
       customerName: receipt.customer?.name || null,
       customerPhone: receipt.customer?.phone || null,
       tenders: receipt.tenders,
+      cashTendered: lastReceiptCash?.given ?? null,
+      changeDue: lastReceiptCash?.balance ?? null,
       paperWidth: 80,
     });
-  }, [receipt, organizationName, branchName, currency]);
+  }, [receipt, organizationName, branchName, currency, lastReceiptCash]);
 
   function triggerAddFeedback(productId: string) {
     setJustAddedId(productId);
@@ -585,6 +589,9 @@ export function RetailPointOfSale({
         return;
       }
       const savedReceipt = result.data as Receipt;
+      const givenVal = cashTendered ? Number(cashTendered) : savedReceipt.total;
+      const balanceVal = cashChangeDue != null ? cashChangeDue : Math.max(0, Math.round((givenVal - savedReceipt.total) * 100) / 100);
+      setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
       setBillPreviewOpen(true);
       printAfterSave.current = printPhysicalBill;
@@ -1676,9 +1683,15 @@ export function RetailPointOfSale({
             </div>
             <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-4 font-mono text-xs text-slate-900 space-y-2">
               <div className="text-center">
+                <img
+                  src="/bella-italia-bw.png"
+                  alt="Bella Italia"
+                  className="mx-auto mb-1.5 max-h-14 w-auto grayscale contrast-150"
+                />
                 <p className="text-sm font-bold">{organizationName}</p>
                 <p className="text-[11px] text-slate-600">{branchName}</p>
-                <p className="mt-1 font-semibold">{receipt.receiptNumber}</p>
+                <p className="text-[11px] text-slate-600">Tel: 076 996 1564</p>
+                <p className="mt-1 font-bold">{formatInvoiceNumber(receipt.receiptNumber)}</p>
                 <p className="text-[10px] text-slate-500">{formatReceiptTime(receipt.createdAt)}</p>
                 {receipt.customer && (
                   <p className="mt-1 text-[11px]">
@@ -1711,12 +1724,23 @@ export function RetailPointOfSale({
                   <span>TOTAL</span>
                   <span>{currency} {receipt.total.toFixed(2)}</span>
                 </div>
-                {receipt.tenders.map((t) => (
-                  <div key={t.method} className="flex justify-between text-[11px] text-slate-600 uppercase">
-                    <span>Paid ({t.method})</span>
-                    <span>{currency} {t.amount.toFixed(2)}</span>
-                  </div>
-                ))}
+                <div className="flex justify-between text-[11px] text-slate-700">
+                  <span>Paid By</span>
+                  <span className="font-bold uppercase">
+                    {receipt.tenders.map((t) => t.method).join(' + ')}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-slate-700">
+                  <span>Given Money</span>
+                  <span>{currency} {(lastReceiptCash?.given ?? receipt.total).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-xs font-bold text-slate-900">
+                  <span>Balance</span>
+                  <span>{currency} {(lastReceiptCash?.balance ?? 0).toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[11px] font-bold">
+                Thank you for shopping with us!
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1726,6 +1750,7 @@ export function RetailPointOfSale({
                   void printThermalReceiptIframe({
                     storeName: organizationName,
                     branchName,
+                    storePhone: '076 996 1564',
                     receiptNumber: receipt.receiptNumber,
                     createdAt: receipt.createdAt,
                     currency,
@@ -1736,6 +1761,8 @@ export function RetailPointOfSale({
                     customerName: receipt.customer?.name || null,
                     customerPhone: receipt.customer?.phone || null,
                     tenders: receipt.tenders,
+                    cashTendered: lastReceiptCash?.given ?? null,
+                    changeDue: lastReceiptCash?.balance ?? null,
                     paperWidth: 80,
                   })
                 }
