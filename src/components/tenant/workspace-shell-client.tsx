@@ -56,6 +56,8 @@ export function WorkspaceShellClient({
     document.addEventListener('fullscreenchange', syncFs);
     window.addEventListener('beforeprint', onBeforePrint);
     window.addEventListener('afterprint', onAfterPrint);
+    window.addEventListener('stackies-before-print', onBeforePrint);
+    window.addEventListener('stackies-after-print', onAfterPrint);
 
     const alreadyPrompted = window.sessionStorage.getItem('stackies_fs_done') === '1';
     if (!alreadyPrompted) {
@@ -70,6 +72,8 @@ export function WorkspaceShellClient({
         document.removeEventListener('fullscreenchange', syncFs);
         window.removeEventListener('beforeprint', onBeforePrint);
         window.removeEventListener('afterprint', onAfterPrint);
+        window.removeEventListener('stackies-before-print', onBeforePrint);
+        window.removeEventListener('stackies-after-print', onAfterPrint);
         window.removeEventListener('click', handleFirstClick, { capture: true });
       };
     }
@@ -78,6 +82,8 @@ export function WorkspaceShellClient({
       document.removeEventListener('fullscreenchange', syncFs);
       window.removeEventListener('beforeprint', onBeforePrint);
       window.removeEventListener('afterprint', onAfterPrint);
+      window.removeEventListener('stackies-before-print', onBeforePrint);
+      window.removeEventListener('stackies-after-print', onAfterPrint);
     };
   }, []);
 

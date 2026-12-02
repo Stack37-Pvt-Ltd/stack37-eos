@@ -11,6 +11,7 @@ export function formatInvoiceNumber(raw: string): string {
 export type EscPosReceiptPayload = {
   storeName: string;
   branchName: string;
+  storeAddress?: string;
   storePhone?: string;
   logoUrl?: string;
   receiptNumber: string;
@@ -169,6 +170,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     .join('');
 
   const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
+  const storeAddress = payload.storeAddress || 'No 47 Pagoda Road, Nugegoda';
   const storePhone = payload.storePhone || '076 996 1564';
   const logoSrc = payload.logoUrl || (typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : '/bella-italia-bw.png');
   const paidByLabel = (payload.tenders || []).map((t) => t.method.toUpperCase()).join(' + ') || 'CASH';
@@ -209,6 +211,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     <img src="${esc(logoSrc)}" alt="Bella Italia" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />
     <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>
     <div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>
+    <div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>
     <div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>
     <div style="margin-top:4px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
     <div style="font-size:11px;font-weight:600;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
@@ -236,6 +239,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 </body>
 </html>`;
 
+  window.dispatchEvent(new Event('stackies-before-print'));
   const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
   if (!printWin) {
     window.print();
@@ -250,6 +254,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     printWin.print();
     setTimeout(() => {
       try { printWin.close(); } catch {}
+      window.dispatchEvent(new Event('stackies-after-print'));
     }, 500);
   }, 200);
 }

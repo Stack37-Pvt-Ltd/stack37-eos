@@ -34,7 +34,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProdu
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, formatInvoiceNumber, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -150,7 +150,6 @@ export function RetailPointOfSale({
   const [pendingOfflineCount, setPendingOfflineCount] = React.useState(0);
   const [scaleConnected, setScaleConnected] = React.useState(false);
   const [printPhysicalBill, setPrintPhysicalBill] = React.useState(true);
-  const [billPreviewOpen, setBillPreviewOpen] = React.useState(false);
   const [lastReceiptCash, setLastReceiptCash] = React.useState<{ given: number; balance: number } | null>(null);
   const [lastScannedCode, setLastScannedCode] = React.useState<string | null>(null);
   const [printerStatus, setPrinterStatus] = React.useState<'idle' | 'ok' | 'error'>('idle');
@@ -593,7 +592,6 @@ export function RetailPointOfSale({
       const balanceVal = cashChangeDue != null ? cashChangeDue : Math.max(0, Math.round((givenVal - savedReceipt.total) * 100) / 100);
       setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
-      setBillPreviewOpen(true);
       printAfterSave.current = printPhysicalBill;
       basketRef.current = {};
       setBasket({});
@@ -1666,116 +1664,6 @@ export function RetailPointOfSale({
           </form>
         </div>
       </section>
-
-      {/* On-Screen Bill Preview Modal */}
-      {receipt && billPreviewOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4 print:hidden">
-          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-sm font-bold text-brand-navy">Bill Preview</h3>
-              <button
-                type="button"
-                onClick={() => setBillPreviewOpen(false)}
-                className="text-xs font-medium text-slate-500 hover:text-slate-800"
-              >
-                Close
-              </button>
-            </div>
-            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-4 font-mono text-xs text-slate-900 space-y-2">
-              <div className="text-center">
-                <img
-                  src="/bella-italia-bw.png"
-                  alt="Bella Italia"
-                  className="mx-auto mb-1.5 max-h-14 w-auto grayscale contrast-150"
-                />
-                <p className="text-sm font-bold">{organizationName}</p>
-                <p className="text-[11px] text-slate-600">{branchName}</p>
-                <p className="text-[11px] text-slate-600">Tel: 076 996 1564</p>
-                <p className="mt-1 font-bold">{formatInvoiceNumber(receipt.receiptNumber)}</p>
-                <p className="text-[10px] text-slate-500">{formatReceiptTime(receipt.createdAt)}</p>
-                {receipt.customer && (
-                  <p className="mt-1 text-[11px]">
-                    Customer: {receipt.customer.name} ({maskCustomerPhone(receipt.customer.phone)})
-                  </p>
-                )}
-              </div>
-              <div className="border-t border-dashed border-slate-300 pt-2 space-y-1">
-                {receipt.lines.map((l) => (
-                  <div key={l.productId} className="flex justify-between gap-2">
-                    <span className="truncate">
-                      {l.name} ({l.quantity}×{l.unitPrice.toFixed(2)})
-                    </span>
-                    <span className="shrink-0 font-semibold">{l.lineTotal.toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t border-dashed border-slate-300 pt-2 space-y-1">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span>{currency} {receipt.subtotal.toFixed(2)}</span>
-                </div>
-                {receipt.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount</span>
-                    <span>-{currency} {receipt.discountAmount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-sm font-bold border-t border-slate-300 pt-1">
-                  <span>TOTAL</span>
-                  <span>{currency} {receipt.total.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-[11px] text-slate-700">
-                  <span>Paid By</span>
-                  <span className="font-bold uppercase">
-                    {receipt.tenders.map((t) => t.method).join(' + ')}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px] text-slate-700">
-                  <span>Given Money</span>
-                  <span>{currency} {(lastReceiptCash?.given ?? receipt.total).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-xs font-bold text-slate-900">
-                  <span>Balance</span>
-                  <span>{currency} {(lastReceiptCash?.balance ?? 0).toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[11px] font-bold">
-                Thank you for shopping with us!
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                onClick={() =>
-                  void printThermalReceiptIframe({
-                    storeName: organizationName,
-                    branchName,
-                    storePhone: '076 996 1564',
-                    receiptNumber: receipt.receiptNumber,
-                    createdAt: receipt.createdAt,
-                    currency,
-                    lines: receipt.lines,
-                    subtotal: receipt.subtotal,
-                    discountAmount: receipt.discountAmount,
-                    total: receipt.total,
-                    customerName: receipt.customer?.name || null,
-                    customerPhone: receipt.customer?.phone || null,
-                    tenders: receipt.tenders,
-                    cashTendered: lastReceiptCash?.given ?? null,
-                    changeDue: lastReceiptCash?.balance ?? null,
-                    paperWidth: 80,
-                  })
-                }
-              >
-                <Printer className="h-3.5 w-3.5 mr-1" /> Print Physical Bill
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setBillPreviewOpen(false)}>
-                Done
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Printable Receipt */}
       {receipt && (
