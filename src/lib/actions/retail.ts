@@ -112,7 +112,12 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     p_tenders: tenders,
     p_lines: lines.map(({ productId, quantity }) => ({ product_id: productId, quantity })),
   });
-  if (error || !data) return { success: false, error: 'The sale could not be completed. Check the customer, payment amounts and stock, then try again.' };
+  if (error || !data) {
+    return {
+      success: false,
+      error: error?.message || 'The sale could not be completed. Check the customer, payment amounts and stock, then try again.',
+    };
+  }
 
   await revalidateRetailPaths(supabase, organizationId);
   return { success: true, data: data as RetailActionResult['data'] & {

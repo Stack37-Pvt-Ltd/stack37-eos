@@ -205,7 +205,7 @@ BEGIN
     IF v_allow_negative THEN
       INSERT INTO public.inventory_balances (organization_id, branch_id, product_id, quantity)
       VALUES (p_organization_id, p_branch_id, v_product_id, -v_qty)
-      ON CONFLICT (branch_id, product_id)
+      ON CONFLICT (organization_id, branch_id, product_id)
       DO UPDATE SET quantity = public.inventory_balances.quantity - v_qty, updated_at = now();
     ELSE
       UPDATE public.inventory_balances SET quantity = quantity - v_qty, updated_at = now()
