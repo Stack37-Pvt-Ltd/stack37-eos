@@ -10,7 +10,7 @@ export function Brand({ href = '/', compact = false }: { href?: string; compact?
         width={480}
         height={140}
         priority
-        className={`w-auto object-contain ${compact ? 'h-10 sm:h-11' : 'h-12 sm:h-14'}`}
+        className={`w-auto object-contain ${compact ? 'h-8 max-w-[160px]' : 'h-12 sm:h-14'}`}
       />
     </Link>
   );

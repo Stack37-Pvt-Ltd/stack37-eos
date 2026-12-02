@@ -70,7 +70,7 @@ export function FinanceCrmClient({
         <div>
           <h1 className="text-xl font-bold text-brand-navy">Finance, Accounting &amp; Customer Credit</h1>
           <p className="text-xs text-slate-500">
-            Dual-Mode Chart of Accounts (`TASK-2.4.1`), Fiscal Period Lock (`TASK-2.3.4`), and 3-Order Credit Guardrails (`TASK-2.1.2`) for {organizationName}.
+            Dual-Mode Chart of Accounts, Fiscal Period Lock, and 3-Order Credit Guardrails for {organizationName}.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -176,7 +176,7 @@ export function FinanceCrmClient({
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-brand-blue" />
             <div>
-              <h2 className="text-sm font-bold text-brand-navy">Fiscal Period Lock (`TASK-2.3.4`)</h2>
+              <h2 className="text-sm font-bold text-brand-navy">Fiscal Period Lock</h2>
               <p className="text-xs text-slate-500">
                 Blocks any journal posting, invoice, or reversal on or before the locked date.
               </p>
@@ -200,7 +200,7 @@ export function FinanceCrmClient({
       <section className="rounded-xl border border-brand-line bg-white p-4 space-y-3">
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-brand-blue" />
-          <h2 className="text-sm font-bold text-brand-navy">Customer Credit &amp; 3-Order Eligibility (`TASK-2.1.2`)</h2>
+          <h2 className="text-sm font-bold text-brand-navy">Customer Credit &amp; 3-Order Eligibility</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

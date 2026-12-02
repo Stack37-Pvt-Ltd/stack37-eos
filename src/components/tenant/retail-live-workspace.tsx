@@ -430,7 +430,7 @@ export function RetailLiveWorkspace({
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`inline-flex whitespace-nowrap items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                             qty <= 0
                               ? 'bg-rose-100 text-rose-700'
                               : qty <= 5
