@@ -107,7 +107,7 @@ BEGIN
       SELECT 1 FROM pg_policies WHERE tablename = t AND policyname = t || '_org_isolation'
     ) THEN
       EXECUTE format(
-        'CREATE POLICY %I ON public.%I USING (organization_id IN (SELECT organization_id FROM public.organization_memberships WHERE user_id = auth.uid() AND status = ''active''))',
+        'CREATE POLICY %I ON public.%I USING (organization_id IN (SELECT organization_id FROM public.organization_members WHERE user_id = auth.uid() AND status = ''active''))',
         t || '_org_isolation',
         t
       );

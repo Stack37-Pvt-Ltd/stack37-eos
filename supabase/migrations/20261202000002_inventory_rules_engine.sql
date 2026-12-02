@@ -47,7 +47,7 @@ BEGIN
     CREATE POLICY uom_org_isolation ON public.product_uom_conversions
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -79,7 +79,7 @@ BEGIN
     CREATE POLICY batches_org_isolation ON public.inventory_batches
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -109,7 +109,7 @@ BEGIN
     CREATE POLICY serials_org_isolation ON public.serialized_assets
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -138,7 +138,7 @@ BEGIN
     CREATE POLICY bom_org_isolation ON public.product_bom_items
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -169,7 +169,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.organization_memberships
+    SELECT 1 FROM public.organization_members
     WHERE organization_id = p_organization_id
       AND user_id = v_user_id
       AND status = 'active'

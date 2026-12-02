@@ -29,7 +29,7 @@ BEGIN
     CREATE POLICY coa_org_isolation ON public.chart_of_accounts
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -112,7 +112,7 @@ BEGIN
     CREATE POLICY je_org_isolation ON public.journal_entries
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -125,7 +125,7 @@ BEGIN
         journal_entry_id IN (
           SELECT id FROM public.journal_entries
           WHERE organization_id IN (
-            SELECT organization_id FROM public.organization_memberships
+            SELECT organization_id FROM public.organization_members
             WHERE user_id = auth.uid() AND status = 'active'
           )
         )
@@ -163,7 +163,7 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.organization_memberships
+    SELECT 1 FROM public.organization_members
     WHERE organization_id = p_organization_id AND user_id = v_user_id AND status = 'active'
   ) THEN
     RAISE EXCEPTION 'Unauthorized organization access.';
@@ -253,7 +253,7 @@ BEGIN
     CREATE POLICY deposits_org_isolation ON public.customer_deposits
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -296,7 +296,7 @@ BEGIN
     CREATE POLICY price_lists_org_isolation ON public.price_lists
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
@@ -307,7 +307,7 @@ BEGIN
     CREATE POLICY promo_coupons_org_isolation ON public.promo_coupons
       USING (
         organization_id IN (
-          SELECT organization_id FROM public.organization_memberships
+          SELECT organization_id FROM public.organization_members
           WHERE user_id = auth.uid() AND status = 'active'
         )
       );
