@@ -221,32 +221,20 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 </body>
 </html>`;
 
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (!doc || !iframe.contentWindow) {
-    iframe.remove();
+  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
+  if (!printWin) {
     window.print();
     return;
   }
 
-  doc.open();
-  doc.write(html);
-  doc.close();
-
+  printWin.document.open();
+  printWin.document.write(html);
+  printWin.document.close();
+  printWin.focus();
   setTimeout(() => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } finally {
-      setTimeout(() => iframe.remove(), 2000);
-    }
-  }, 150);
+    printWin.print();
+    setTimeout(() => {
+      try { printWin.close(); } catch {}
+    }, 500);
+  }, 200);
 }
