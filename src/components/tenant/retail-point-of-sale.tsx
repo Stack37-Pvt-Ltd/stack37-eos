@@ -33,6 +33,9 @@ import type { RetailTenderMethod } from '../../lib/retail/checkout';
 import { recordRetailSaleAction, getCashierSalesMetricsAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
+import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
+import { kickCashDrawerViaSerial } from '../../lib/hardware/escpos-bridge';
+import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
   id: string;
@@ -143,6 +146,22 @@ export function RetailPointOfSale({
   const [depositCount, setDepositCount] = React.useState(0);
   const [ageVerified, setAgeVerified] = React.useState(false);
   const [doctorNote, setDoctorNote] = React.useState('');
+  const [isOnline, setIsOnline] = React.useState(true);
+  const [pendingOfflineCount, setPendingOfflineCount] = React.useState(0);
+  const [scaleConnected, setScaleConnected] = React.useState(false);
+
+  React.useEffect(() => {
+    void cacheEdgeCatalog(organizationId, products);
+    void listPendingOfflineSales().then((rows) => setPendingOfflineCount(rows.length));
+    const syncNet = () => setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    syncNet();
+    window.addEventListener('online', syncNet);
+    window.addEventListener('offline', syncNet);
+    return () => {
+      window.removeEventListener('online', syncNet);
+      window.removeEventListener('offline', syncNet);
+    };
+  }, [organizationId, products]);
   const [discountPercent, setDiscountPercent] = React.useState('0');
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [customerName, setCustomerName] = React.useState('');
@@ -854,6 +873,38 @@ export function RetailPointOfSale({
                     >
                       Tare
                     </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await connectWebSerialScale((r) => setScaleWeight(r.weightKg));
+                          setScaleConnected(true);
+                        } catch (err: any) {
+                          setError(err?.message || 'Scale connection cancelled.');
+                        }
+                      }}
+                      className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                        scaleConnected
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {scaleConnected ? 'Scale Live' : 'Scale'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void kickCashDrawerViaSerial()}
+                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Drawer
+                    </button>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {isOnline ? 'Edge Online' : `Offline (${pendingOfflineCount})`}
+                    </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
