@@ -103,13 +103,42 @@ export async function sendBytesViaWebSerial(bytes: Uint8Array, baudRate = 9600):
   }
 }
 
-export async function kickCashDrawerViaSerial(): Promise<boolean> {
-  return sendBytesViaWebSerial(new Uint8Array([ESC, 0x70, 0x00, 0x19, 0xfa]));
+export async function sendToLocalPrintBridge(bytes: Uint8Array): Promise<boolean> {
+  if (typeof fetch === 'undefined') return false;
+  try {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    const base64Bytes = btoa(binary);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 500);
+    const res = await fetch('http://127.0.0.1:18181/print', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base64Bytes }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
-// Permanent 80mm Thermal Receipt Iframe Printer (bypasses Next.js layout/CSS issues on XP-365B & Windows USB printers)
-export function printThermalReceiptIframe(payload: EscPosReceiptPayload): void {
+export async function kickCashDrawerViaSerial(): Promise<boolean> {
+  const drawerBytes = new Uint8Array([ESC, 0x70, 0x00, 0x19, 0xfa]);
+  const bridged = await sendToLocalPrintBridge(drawerBytes);
+  if (bridged) return true;
+  return sendBytesViaWebSerial(drawerBytes);
+}
+
+// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge first (zero shake), then iframe fallback
+export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): Promise<void> {
   if (typeof document === 'undefined') return;
+
+  const sentToBridge = await sendToLocalPrintBridge(buildEscPosBytes(payload));
+  if (sentToBridge) return;
 
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
