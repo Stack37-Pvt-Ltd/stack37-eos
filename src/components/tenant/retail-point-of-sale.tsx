@@ -30,7 +30,7 @@ import {
   toMinorUnits,
 } from '../../lib/retail/checkout';
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
-import { recordRetailSaleAction, getCashierSalesMetricsAction } from '../../lib/actions/retail';
+import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
@@ -152,6 +152,13 @@ export function RetailPointOfSale({
   const [printPhysicalBill, setPrintPhysicalBill] = React.useState(true);
   const [lastScannedCode, setLastScannedCode] = React.useState<string | null>(null);
   const [printerStatus, setPrinterStatus] = React.useState<'idle' | 'ok' | 'error'>('idle');
+  const [unmatchedBarcode, setUnmatchedBarcode] = React.useState<string | null>(null);
+  const [quickName, setQuickName] = React.useState('');
+  const [quickPrice, setQuickPrice] = React.useState('');
+  const [quickStock, setQuickStock] = React.useState('0');
+  const [quickBusy, setQuickBusy] = React.useState(false);
+  const [extraProducts, setExtraProducts] = React.useState<Product[]>([]);
+  const allProducts = React.useMemo(() => [...extraProducts, ...products], [extraProducts, products]);
 
   React.useEffect(() => {
     void cacheEdgeCatalog(organizationId, products);
@@ -233,31 +240,31 @@ export function RetailPointOfSale({
   const productIndex = React.useMemo(() => {
     const byBarcode = new Map<string, Product>();
     const bySku = new Map<string, Product>();
-    for (const p of products) {
+    for (const p of allProducts) {
       if (p.barcode) byBarcode.set(p.barcode.trim().toLowerCase(), p);
       if (p.sku) bySku.set(p.sku.trim().toLowerCase(), p);
     }
     return { byBarcode, bySku };
-  }, [products]);
+  }, [allProducts]);
 
   // Extract distinct categories
   const categories = React.useMemo(() => {
     const set = new Set<string>();
-    for (const p of products) {
+    for (const p of allProducts) {
       if (p.category_name && p.category_name.trim()) {
         set.add(p.category_name.trim());
       }
     }
     return ['All', ...Array.from(set).sort()];
-  }, [products]);
+  }, [allProducts]);
 
   // Cart Lines calculation
   const cartLines = React.useMemo(
     () =>
-      products
+      allProducts
         .filter((product) => (basket[product.id] || 0) > 0)
         .map((product) => ({ product, quantity: basket[product.id] })),
-    [basket, products]
+    [basket, allProducts]
   );
 
   const subtotal =
@@ -461,7 +468,11 @@ export function RetailPointOfSale({
         setError(null);
         return;
       }
-      setError(`No active product matches barcode or SKU “${rawVal}”.`);
+      setUnmatchedBarcode(rawVal);
+      setQuickName('');
+      setQuickPrice('');
+      setQuickStock('0');
+      setError(`No active product matches barcode or SKU “${rawVal}”. Quick-add it below.`);
       return;
     }
     addProduct(matched);
@@ -668,6 +679,95 @@ export function RetailPointOfSale({
         )}
         {!branchId && <Alert variant="warning">Choose an assigned branch before checkout.</Alert>}
         {error && <Alert variant="error" title="Checkout needs attention">{error}</Alert>}
+        {unmatchedBarcode && branchId && (
+          <div className="rounded-xl border border-brand-blue/40 bg-blue-50/60 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-brand-navy">
+                Quick Import Scanned Barcode: <span className="font-mono text-brand-blue">{unmatchedBarcode}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnmatchedBarcode(null);
+                  setError(null);
+                }}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Dismiss
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_130px_100px_auto]">
+              <input
+                type="text"
+                autoFocus
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                placeholder="Product Name (e.g. Anchor Milk 400g)"
+                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-brand-blue"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={quickPrice}
+                onChange={(e) => setQuickPrice(e.target.value)}
+                placeholder={`Price (${currency})`}
+                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-mono outline-none focus:border-brand-blue"
+              />
+              <input
+                type="number"
+                step="1"
+                min="0"
+                value={quickStock}
+                onChange={(e) => setQuickStock(e.target.value)}
+                placeholder="Stock"
+                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-mono outline-none focus:border-brand-blue"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={quickBusy || !quickName.trim() || !quickPrice}
+                onClick={async () => {
+                  const parsedPrice = Number(quickPrice);
+                  if (!quickName.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) return;
+                  setQuickBusy(true);
+                  const res = await createCustomProductAction({
+                    organizationId,
+                    branchId,
+                    name: quickName.trim(),
+                    sellingPrice: parsedPrice,
+                    costPrice: 0,
+                    barcode: unmatchedBarcode,
+                    sku: null,
+                    categoryName: null,
+                    initialStock: Number(quickStock) || 0,
+                  });
+                  setQuickBusy(false);
+                  if (res.success && res.data) {
+                    const created: Product = {
+                      id: String(res.data.id),
+                      name: String(res.data.name || quickName.trim()),
+                      sku: String(res.data.sku || unmatchedBarcode),
+                      barcode: unmatchedBarcode,
+                      selling_price: parsedPrice,
+                      quantity: Number(quickStock) || 0,
+                    };
+                    setExtraProducts((prev) => [created, ...prev]);
+                    addProduct(created);
+                    setUnmatchedBarcode(null);
+                    setError(null);
+                    setNotice(`Imported “${created.name}” and added to bill.`);
+                    router.refresh();
+                  } else {
+                    setError(res.error || 'Could not import product.');
+                  }
+                }}
+              >
+                {quickBusy ? 'Saving…' : 'Save & Add to Bill'}
+              </Button>
+            </div>
+          </div>
+        )}
         {notice && (
           <Alert variant="success" title="Sale completed">
             {notice}
