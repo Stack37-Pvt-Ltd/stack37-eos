@@ -466,10 +466,6 @@ export function RetailPointOfSale({
 
   function changeQuantity(product: Product, delta: number) {
     const next = (basketRef.current[product.id] || 0) + delta;
-    if (next > product.quantity) {
-      setError(`Only ${product.quantity} unit(s) of ${product.name} are available.`);
-      return;
-    }
     const updated = { ...basketRef.current };
     if (next <= 0) delete updated[product.id];
     else updated[product.id] = next;
@@ -803,11 +799,11 @@ export function RetailPointOfSale({
                     <button
                       key={product.id}
                       type="button"
-                      disabled={!salesPermission || isOutOfStock || isMaxInCart}
+                      disabled={!salesPermission}
                       onClick={() => addProduct(product)}
                       className={`relative flex flex-col justify-between rounded-xl border bg-white p-3 text-left transition-all cursor-pointer active:scale-[0.98] min-h-[96px] ${
                         isOutOfStock
-                          ? 'opacity-50 cursor-not-allowed border-slate-200'
+                          ? 'border-amber-200 hover:border-brand-blue hover:shadow-xs'
                           : 'border-slate-200 hover:border-brand-blue hover:shadow-xs'
                       } ${isPulsing ? 'ring-2 ring-emerald-500 scale-[0.97]' : ''}`}
                     >

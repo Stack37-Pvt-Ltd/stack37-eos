@@ -17,9 +17,10 @@ export function findProductByBarcode<T extends BarcodeProduct>(products: readonl
 export function addScannedProduct<T extends BarcodeProduct>(
   basket: Record<string, number>,
   product: T,
+  allowNegativeStock = true,
 ): { basket: Record<string, number>; added: boolean; reason?: 'unavailable' | 'out_of_stock' } {
-  if (product.quantity <= 0) return { basket, added: false, reason: 'out_of_stock' };
-  if ((basket[product.id] || 0) + 1 > product.quantity) return { basket, added: false, reason: 'unavailable' };
+  if (!allowNegativeStock && product.quantity <= 0) return { basket, added: false, reason: 'out_of_stock' };
+  if (!allowNegativeStock && (basket[product.id] || 0) + 1 > product.quantity) return { basket, added: false, reason: 'unavailable' };
   return { basket: { ...basket, [product.id]: (basket[product.id] || 0) + 1 }, added: true };
 }
 
