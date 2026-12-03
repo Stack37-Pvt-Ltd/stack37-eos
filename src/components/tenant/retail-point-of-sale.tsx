@@ -746,49 +746,6 @@ export function RetailPointOfSale({
         <div className="grid gap-4 lg:grid-cols-[62%_38%] lg:h-[calc(100vh-92px)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
-            {/* Held Carts & Hotkeys Bar (TASK-4.3.1) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-md bg-brand-blue px-2.5 py-1 font-semibold text-white">
-                  Cart #01
-                </span>
-                {heldCarts.map((h) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => recallHeldCart(h.id)}
-                    className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 hover:bg-amber-100"
-                  >
-                    {h.label} ({Object.keys(h.basket).length})
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={holdCurrentCart}
-                  disabled={Object.keys(basket).length === 0}
-                  className="rounded-md border border-slate-300 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  Hold [F8]
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
-                <select
-                  aria-label="Counter mode"
-                  value={counterMode}
-                  onChange={(e) => {
-                    setCounterMode(e.target.value as any);
-                    setAgeVerified(false);
-                  }}
-                  className="rounded border border-slate-300 bg-white px-2 py-0.5 font-sans text-[11px] font-semibold text-slate-700"
-                >
-                  <option value="supermarket">Supermarket</option>
-                  <option value="pharmacy">Pharmacy (FEFO)</option>
-                  <option value="liquor">Wine &amp; Liquor (18+)</option>
-                  <option value="bookstore">Bookstore (ISBN)</option>
-                </select>
-              </div>
-            </div>
-
             {/* High-speed Barcode Scanner Box */}
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
               <label htmlFor="pos-barcode-scanner" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-blue">
