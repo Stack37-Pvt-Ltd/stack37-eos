@@ -203,13 +203,66 @@ export function TeamManagement({ organizationName, roster, rosterError, actions,
   </div>;
 }
 
-function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: TeamRole[]; branches: TeamBranch[]; busy: boolean; onClose: () => void; onSubmit: (input: { email: string; roleId: string; branchId: string }) => Promise<{ success: boolean; error?: string }> }) {
+const FEATURE_TOGGLES = [
+  { id: 'pos_checkout', label: 'POS Checkout' },
+  { id: 'inventory_edit', label: 'Inventory & Stock' },
+  { id: 'customers_read', label: 'View Customers' },
+  { id: 'customers_manage', label: 'Manage Customers & Credit' },
+  { id: 'finance_view', label: 'Finance & Accounting' },
+  { id: 'void_override_pin', label: 'Void & Override PIN' },
+];
+
+const ROLE_DEFAULT_FEATURES: Record<string, string[]> = {
+  'co-owner': ['pos_checkout', 'inventory_edit', 'customers_read', 'customers_manage', 'finance_view', 'void_override_pin'],
+  'branch manager': ['pos_checkout', 'inventory_edit', 'customers_read', 'customers_manage', 'void_override_pin'],
+  'accountant': ['finance_view', 'customers_read'],
+  'cashier': ['pos_checkout'],
+  'inventory clerk': ['inventory_edit'],
+};
+
+function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: TeamRole[]; branches: TeamBranch[]; busy: boolean; onClose: () => void; onSubmit: (input: { email: string; roleId: string; branchId: string; features?: string[] }) => Promise<{ success: boolean; error?: string }> }) {
   const [error, setError] = React.useState('');
   const [email, setEmail] = React.useState(''); const [roleId, setRoleId] = React.useState(roles[0]?.id || ''); const [branchId, setBranchId] = React.useState(branches[0]?.id || '');
-  return <Modal title="Invite employee" onClose={onClose}><p className="mb-5 text-sm text-slate-600">Choose a role and branch for their access.</p><form className="space-y-4" onSubmit={async (event) => { event.preventDefault(); if (busy) return; setError(''); if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid work email.'); return; } if (!roleId || !branchId) { setError('Choose an available role and branch.'); return; } const result = await onSubmit({ email: email.trim().toLowerCase(), roleId, branchId }); if (!result.success) setError(result.error || 'The invitation could not be sent.'); }}>
+  const [selectedFeatures, setSelectedFeatures] = React.useState<string[]>(() => {
+    const rName = (roles[0]?.name || '').toLowerCase();
+    return ROLE_DEFAULT_FEATURES[rName] || ['pos_checkout'];
+  });
+
+  function handleRoleChange(nextRoleId: string) {
+    setRoleId(nextRoleId);
+    const rName = (roles.find((r) => r.id === nextRoleId)?.name || '').toLowerCase();
+    if (ROLE_DEFAULT_FEATURES[rName]) {
+      setSelectedFeatures(ROLE_DEFAULT_FEATURES[rName]);
+    }
+  }
+
+  return <Modal title="Invite employee" onClose={onClose}><p className="mb-5 text-sm text-slate-600">Choose a role, branch, and feature permissions for their access.</p><form className="space-y-4" onSubmit={async (event) => { event.preventDefault(); if (busy) return; setError(''); if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid work email.'); return; } if (!roleId || !branchId) { setError('Choose an available role and branch.'); return; } const result = await onSubmit({ email: email.trim().toLowerCase(), roleId, branchId, features: selectedFeatures }); if (!result.success) setError(result.error || 'The invitation could not be sent.'); }}>
     <Input label="Work email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" />
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => setRoleId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => handleRoleChange(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+    <div className="space-y-2">
+      <span className="block text-sm font-medium text-slate-700">Feature Access (Tick On / Off)</span>
+      <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        {FEATURE_TOGGLES.map((f) => {
+          const checked = selectedFeatures.includes(f.id);
+          return (
+            <label key={f.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(e) =>
+                  setSelectedFeatures((prev) =>
+                    e.target.checked ? [...prev, f.id] : prev.filter((x) => x !== f.id)
+                  )
+                }
+                className="h-4 w-4 accent-brand-blue"
+              />
+              <span>{f.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
     {!roles.length || !branches.length ? <Alert variant="warning">Available roles and branches have not loaded.</Alert> : null}
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     <div className="flex flex-col-reverse gap-2 border-t border-brand-line pt-4 sm:flex-row sm:justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" isLoading={busy} disabled={!roles.length || !branches.length}><MailPlus className="h-4 w-4" />Send invitation</Button></div>
