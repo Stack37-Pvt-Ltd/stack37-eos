@@ -405,6 +405,36 @@ export function RetailPointOfSale({
 
   const missingProviderRate = providerSettlements.some((row) => row.rate === null);
 
+  // Broadcast live cart to dual-screen Customer Display
+  React.useEffect(() => {
+    const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
+    const displaySlug = slugMatch?.[1] || organizationId;
+    const key = `stackies_customer_display_${displaySlug}`;
+    const payload = {
+      storeName: organizationName,
+      currency,
+      lines: cartLines.map(({ product, quantity }) => ({
+        name: product.name,
+        quantity,
+        unitPrice: Number(product.selling_price),
+        lineTotal: Math.round(Number(product.selling_price) * quantity * 100) / 100,
+      })),
+      subtotal,
+      discountAmount: discount.discountAmount,
+      total: discount.total,
+      status: cartLines.length > 0 ? 'scanning' : receipt ? 'completed' : 'idle',
+      receiptNumber: receipt?.receiptNumber,
+    };
+    try {
+      window.localStorage.setItem(key, JSON.stringify(payload));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel(key);
+        ch.postMessage(payload);
+        ch.close();
+      }
+    } catch {}
+  }, [organizationId, organizationName, currency, cartLines, subtotal, discount.discountAmount, discount.total, receipt]);
+
   // Fast filtered catalog search
   const filteredProducts = React.useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
