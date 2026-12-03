@@ -253,7 +253,14 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
     ${
       payload.discountAmount > 0
-        ? `<tr><td>Discount</td><td style="text-align:right;">-${esc(payload.currency)} ${payload.discountAmount.toFixed(2)}</td></tr>`
+        ? (() => {
+            const pct =
+              payload.subtotal > 0
+                ? Math.round((payload.discountAmount / payload.subtotal) * 1000) / 10
+                : 0;
+            const pctLabel = pct > 0 ? ` (${pct}%)` : '';
+            return `<tr><td>Discount${pctLabel}</td><td style="text-align:right;">-${esc(payload.currency)} ${payload.discountAmount.toFixed(2)}</td></tr>`;
+          })()
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
