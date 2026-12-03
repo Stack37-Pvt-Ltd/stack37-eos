@@ -81,12 +81,23 @@ export function WorkspaceShellClient({
       };
     }
 
+    const restoreIfKeepFs = () => {
+      try {
+        if (window.localStorage.getItem('stackies_keep_fs') === '1' && !document.fullscreenElement) {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+      } catch {}
+    };
+    window.addEventListener('pointerdown', restoreIfKeepFs, { capture: true });
+
     return () => {
       document.removeEventListener('fullscreenchange', syncFs);
       window.removeEventListener('beforeprint', onBeforePrint);
       window.removeEventListener('afterprint', onAfterPrint);
       window.removeEventListener('stackies-before-print', onBeforePrint);
       window.removeEventListener('stackies-after-print', onAfterPrint);
+      window.removeEventListener('focus', onAfterPrint);
+      window.removeEventListener('pointerdown', restoreIfKeepFs, { capture: true });
     };
   }, []);
 
@@ -94,8 +105,10 @@ export function WorkspaceShellClient({
     window.sessionStorage.setItem('stackies_fs_done', '1');
     try {
       if (document.fullscreenElement) {
+        window.localStorage.setItem('stackies_keep_fs', '0');
         await document.exitFullscreen();
       } else {
+        window.localStorage.setItem('stackies_keep_fs', '1');
         await document.documentElement.requestFullscreen();
       }
     } catch {
