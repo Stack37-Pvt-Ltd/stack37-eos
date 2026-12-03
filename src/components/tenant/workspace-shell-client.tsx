@@ -258,17 +258,24 @@ export function WorkspaceShellClient({
           </div>
 
           <div className="flex items-center gap-2.5">
-            {!isFullscreen && (
-              <button
-                type="button"
-                onClick={() => void toggleFullscreen()}
-                title="Enter full screen"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
-              >
-                <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span className="hidden sm:inline">Full Screen</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">Exit Full Screen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">Full Screen</span>
+                </>
+              )}
+            </button>
             <a
               href="mailto:support@stack37.com"
               className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
