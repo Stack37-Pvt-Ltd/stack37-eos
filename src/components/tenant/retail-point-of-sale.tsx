@@ -1010,9 +1010,9 @@ export function RetailPointOfSale({
           {/* Right Column: Bill & Checkout Form */}
           <form
             onSubmit={checkout}
-            className="flex min-h-0 flex-col justify-between overflow-y-auto rounded-xl border border-brand-line bg-white p-3.5 shadow-xs"
+            className="flex min-h-0 flex-col justify-between overflow-hidden rounded-xl border border-brand-line bg-white p-3.5 shadow-xs"
           >
-            <div className="space-y-3">
+            <div className="flex flex-1 min-h-0 flex-col space-y-3">
 
               {/* Bill Header */}
               <div className="flex items-center justify-between border-b border-brand-line pb-3">
@@ -1367,7 +1367,11 @@ export function RetailPointOfSale({
                 {tenders.map((tender, index) => (
                   <div
                     key={tender.method}
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto] items-end gap-2"
+                    className={
+                      tenders.length > 1
+                        ? 'grid grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto] items-end gap-2'
+                        : 'grid grid-cols-1 items-end gap-2'
+                    }
                   >
                     <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
                       <span>{tenders.length > 1 ? `Payment ${index + 1}` : 'Payment method'}</span>
@@ -1392,19 +1396,20 @@ export function RetailPointOfSale({
                       </select>
                     </label>
 
-                    <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
-                      <span>Amount</span>
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        required
-                        disabled={tenders.length === 1}
-                        value={tenders.length === 1 ? discount.total.toFixed(2) : tender.amount}
-                        onChange={(event) => updateTender(index, { amount: event.target.value })}
-                        className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs disabled:bg-slate-100"
-                      />
-                    </label>
+                    {tenders.length > 1 && (
+                      <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
+                        <span>Amount</span>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          required
+                          value={tender.amount}
+                          onChange={(event) => updateTender(index, { amount: event.target.value })}
+                          className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
+                        />
+                      </label>
+                    )}
 
                     {tenders.length > 1 && (
                       <Button
