@@ -118,7 +118,7 @@ export function WorkspaceShellClient({
   const collapsed = isPosRoute || manualCollapsed;
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex">
+    <div className={`${isPosRoute ? 'h-dvh overflow-hidden' : 'min-h-screen'} bg-[#F9FAFB] flex`}>
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden md:flex print:hidden flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
