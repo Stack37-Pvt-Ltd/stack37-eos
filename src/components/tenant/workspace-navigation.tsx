@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Briefcase, LayoutDashboard, Package, Settings, ShoppingCart, Users } from 'lucide-react';
+import { BookOpen, Briefcase, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, UserCheck, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
 export function WorkspaceNavigation({
@@ -21,10 +21,14 @@ export function WorkspaceNavigation({
   const settingsHref = `${basePath}/settings`;
   const teamHref = `${basePath}/settings/team`;
   const retailHref = `${basePath}/retail`;
+  const salesHref = `${basePath}/sales`;
+  const customersHref = `${basePath}/customers`;
   const inventoryHref = `${basePath}/inventory`;
   const enginesHref = `${basePath}/engines`;
   const financeHref = `${basePath}/finance`;
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
+  const inSales = pathname.endsWith('/sales') || pathname.includes('/sales/');
+  const inCustomers = pathname.endsWith('/customers') || pathname.includes('/customers/');
   const inInventory = pathname.endsWith('/inventory') || pathname.includes('/inventory/');
   const inEngines = pathname.endsWith('/engines') || pathname.includes('/engines/');
   const inFinance = pathname.endsWith('/finance') || pathname.includes('/finance/');
@@ -32,8 +36,10 @@ export function WorkspaceNavigation({
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
   const items = [
-    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inInventory && !inEngines && !inFinance },
+    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inSales && !inCustomers && !inInventory && !inEngines && !inFinance },
     { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
+    { href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
+    { href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
     ...(supportsRetailOperations(categoryName)
       ? [
           { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
