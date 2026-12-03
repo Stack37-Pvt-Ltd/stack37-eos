@@ -48,7 +48,7 @@ export default async function SalesPage(props: {
   let query = supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, payment_method, subtotal, discount_amount, tax_total, total, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(item_name, sku, qty, unit_price, line_total), retail_sale_tenders(tender_type, amount)'
+      'id, receipt_number, payment_method, subtotal, discount_amount, tax_total, total, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organization.id)
     .gte('created_at', startOfDay)
@@ -93,17 +93,17 @@ export default async function SalesPage(props: {
     const customerLabel = customerName || (walkinNum != null ? `Walk-in-${String(walkinNum).padStart(3, '0')}` : 'Walk-in-001');
 
     const rawItems = Array.isArray(row.retail_sale_items) ? row.retail_sale_items : [];
-    const items = rawItems.map((item: { item_name: string; sku: string | null; qty: number; unit_price: number; line_total: number }) => ({
-      name: item.item_name,
+    const items = rawItems.map((item: { product_name: string; sku: string | null; quantity: number; unit_price: number; line_total: number }) => ({
+      name: item.product_name,
       sku: item.sku || undefined,
-      qty: Number(item.qty || 0),
+      qty: Number(item.quantity || 0),
       unitPrice: Number(item.unit_price || 0),
       lineTotal: Number(item.line_total || 0),
     }));
 
     const rawTenders = Array.isArray(row.retail_sale_tenders) ? row.retail_sale_tenders : [];
-    const tenders = rawTenders.map((t: { tender_type: string; amount: number }) => ({
-      tender_type: t.tender_type,
+    const tenders = rawTenders.map((t: { payment_method: string; amount: number }) => ({
+      tender_type: t.payment_method,
       amount: Number(t.amount || 0),
     }));
 
