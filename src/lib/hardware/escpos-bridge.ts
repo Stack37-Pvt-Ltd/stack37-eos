@@ -58,19 +58,51 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     return `${left.slice(0, Math.max(0, cols - right.length - 1))}${' '.repeat(space)}${right}`;
   };
 
+  const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
+  const dateObj = new Date(payload.createdAt);
+  const dateStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(dateObj)
+    .replace(/-/g, '/');
+  const timeStr = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Colombo',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(dateObj);
+
   // Initialize printer
   pushBytes(ESC, 0x40);
   // Center align header
   pushBytes(ESC, 0x61, 0x01);
   pushBytes(ESC, 0x45, 0x01); // Bold on
-  pushLine(payload.storeName);
+  pushLine(payload.storeName.toUpperCase());
   pushBytes(ESC, 0x45, 0x00); // Bold off
-  pushLine(payload.branchName);
-  pushLine(`Receipt: ${payload.receiptNumber}`);
-  pushLine(new Date(payload.createdAt).toLocaleString());
+  if (payload.branchName && payload.branchName.toLowerCase() !== 'headquarters') {
+    pushLine(payload.branchName);
+  }
+  if (payload.storeAddress?.trim()) {
+    pushLine(payload.storeAddress.trim());
+  }
+  if (payload.storePhone?.trim()) {
+    pushLine(`Tel: ${payload.storePhone.trim()}`);
+  }
+  pushLine('');
 
-  // Left align items
+  // Left align invoice, date, customer & items
   pushBytes(ESC, 0x61, 0x00);
+  pushBytes(ESC, 0x45, 0x01);
+  pushLine(invoiceNo);
+  pushBytes(ESC, 0x45, 0x00);
+  pushLine(`${dateStr}, ${timeStr}`);
+  if (payload.customerName) {
+    pushLine(`Customer: ${payload.customerName}${payload.customerPhone ? ` (${payload.customerPhone})` : ''}`);
+  }
   pushLine(divider);
 
   for (const line of payload.lines) {
@@ -81,14 +113,45 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine(divider);
   pushLine(padLR('Subtotal', `${payload.currency} ${payload.subtotal.toFixed(2)}`));
   if (payload.discountAmount > 0) {
-    pushLine(padLR('Discount', `-${payload.currency} ${payload.discountAmount.toFixed(2)}`));
+    const pct = payload.subtotal > 0 ? Math.round((payload.discountAmount / payload.subtotal) * 1000) / 10 : 0;
+    const pctLabel = pct > 0 ? ` (${pct}%)` : '';
+    pushLine(padLR(`Discount${pctLabel}`, `-${payload.currency} ${payload.discountAmount.toFixed(2)}`));
   }
   pushBytes(ESC, 0x45, 0x01);
   pushLine(padLR('TOTAL', `${payload.currency} ${payload.total.toFixed(2)}`));
   pushBytes(ESC, 0x45, 0x00);
+
+  const paidByLabel =
+    payload.tenders && payload.tenders.length > 0
+      ? payload.tenders.map((t) => t.method.toUpperCase()).join(' + ')
+      : 'CASH';
+  const givenAmount =
+    payload.cashTendered !== undefined && payload.cashTendered !== null && payload.cashTendered > 0
+      ? payload.cashTendered
+      : payload.total;
+  const balanceAmount =
+    payload.changeDue !== undefined && payload.changeDue !== null
+      ? payload.changeDue
+      : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
+
+  pushLine(padLR('Paid By', paidByLabel));
+  pushLine(padLR('Given Money', `${payload.currency} ${givenAmount.toFixed(2)}`));
+  pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   pushLine(divider);
+
+  // Center align native ESC/POS Code 128 barcode + footer
   pushBytes(ESC, 0x61, 0x01);
-  pushLine('Thank you! Billed with Stackies');
+  pushBytes(GS, 0x48, 0x02); // HRI below barcode
+  pushBytes(GS, 0x68, 56);   // Barcode height
+  pushBytes(GS, 0x77, 2);    // Barcode width
+  const code128Data = `{B${invoiceNo}`;
+  pushBytes(GS, 0x6b, 73, code128Data.length);
+  for (let i = 0; i < code128Data.length; i++) {
+    pushBytes(code128Data.charCodeAt(i));
+  }
+  pushLine('');
+  pushLine('Thank you for shopping with us!');
+  pushLine('Billed with Stackies');
   pushLine('');
   pushLine('');
 
