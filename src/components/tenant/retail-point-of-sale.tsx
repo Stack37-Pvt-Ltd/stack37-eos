@@ -1424,6 +1424,32 @@ export function RetailPointOfSale({
                         className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-right font-mono text-xs"
                       />
                     </div>
+                    {(() => {
+                      const total = discount.total;
+                      if (total > 10000) return null;
+                      const denoms = (total < 500
+                        ? [500, 1000, 2000, 5000]
+                        : [500, 1000, 2000, 5000, 10000].filter((d) => d > total));
+                      if (denoms.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {denoms.map((amt) => (
+                            <button
+                              key={amt}
+                              type="button"
+                              onClick={() => setCashTendered(String(amt))}
+                              className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                                cashTendered === String(amt)
+                                  ? 'border-brand-blue bg-brand-blue text-white'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              {amt.toLocaleString()}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     {cashChangeDue !== null && (
                       <div className="flex items-center justify-between font-bold text-emerald-800 pt-1 border-t border-slate-200">
                         <span>Change to Return:</span>
