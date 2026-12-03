@@ -94,7 +94,11 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     pushLine(payload.storeAddress.trim());
   }
   if (payload.storePhone?.trim()) {
-    pushLine(`Tel: ${payload.storePhone.trim()}`);
+    const phones = payload.storePhone.split('/').map((p) => p.trim()).filter(Boolean);
+    if (phones[0]) pushLine(`Tel: ${phones[0]}`);
+    for (let i = 1; i < phones.length; i++) {
+      pushLine(phones[i]);
+    }
   }
   if (payload.storeName.toLowerCase().includes('uk')) {
     pushLine('Open: 10 AM - 11 PM');
@@ -113,8 +117,10 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine(divider);
 
   for (const line of payload.lines) {
+    pushBytes(ESC, 0x45, 0x01);
     pushLine(line.name.slice(0, cols));
     pushLine(padLR(`  ${line.quantity} x ${line.unitPrice.toFixed(2)}`, `${payload.currency} ${line.lineTotal.toFixed(2)}`));
+    pushBytes(ESC, 0x45, 0x00);
   }
 
   pushLine(divider);
@@ -157,7 +163,9 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     pushBytes(code128Data.charCodeAt(i));
   }
   pushLine('');
+  pushBytes(ESC, 0x45, 0x01);
   pushLine('Thank you for shopping with us!');
+  pushBytes(ESC, 0x45, 0x00);
   pushLine('Billed with Stackies');
   pushLine('');
   pushLine('');
@@ -484,7 +492,16 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>`}
     ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
     ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
-    ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
+    ${
+      storePhone
+        ? storePhone
+            .split('/')
+            .map((p) => p.trim())
+            .filter(Boolean)
+            .map((p, idx) => `<div style="font-size:12px;font-weight:700;">${idx === 0 ? `Tel: ${esc(p)}` : esc(p)}</div>`)
+            .join('')
+        : ''
+    }
     ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:700;">Open: 10 AM - 11 PM</div>` : ''}
   </div>
   <div style="margin-top:34px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
