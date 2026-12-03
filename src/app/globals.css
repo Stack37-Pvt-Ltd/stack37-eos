@@ -194,7 +194,7 @@ summary { min-height: 40px; }
 }
 
 html.dark {
-  filter: invert(0.92) hue-rotate(180deg);
+  filter: invert(0.95) contrast(1.08) hue-rotate(180deg);
 }
 html.dark img,
 html.dark video {

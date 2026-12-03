@@ -187,10 +187,10 @@ export function WorkspaceShellClient({
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                 title="Toggle Light / Dark Mode"
               >
-                <Sun className="h-3.5 w-3.5 dark:hidden" />
-                <Moon className="hidden h-3.5 w-3.5 dark:block" />
-                <span className="dark:hidden">Light</span>
-                <span className="hidden dark:inline">Dark</span>
+                <Moon className="h-3.5 w-3.5 dark:hidden" />
+                <Sun className="hidden h-3.5 w-3.5 dark:block" />
+                <span className="dark:hidden">Dark Mode</span>
+                <span className="hidden dark:inline">White Mode</span>
               </button>
             </div>
           )}
