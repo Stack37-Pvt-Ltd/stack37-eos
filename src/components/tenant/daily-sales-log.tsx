@@ -2,19 +2,34 @@
 
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Receipt } from 'lucide-react';
-import { formatInvoiceNumber } from '../../lib/hardware/escpos-bridge';
+import { Printer, Receipt } from 'lucide-react';
+import { formatInvoiceNumber, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 
 export type DailySaleEntry = {
   id: string;
   receipt_number: string;
   customer_label: string;
+  customer_phone?: string | null;
   payment_method: string;
   subtotal: number;
+  discount_total?: number;
   tax_total: number;
   total: number;
+  cash_tendered?: number | null;
+  change_due?: number | null;
   created_at: string;
   branch_name: string | null;
+  items: Array<{
+    name: string;
+    sku?: string;
+    qty: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+  tenders: Array<{
+    tender_type: string;
+    amount: number;
+  }>;
 };
 
 function formatCurrency(amount: number, currency: string) {
@@ -50,15 +65,59 @@ export function DailySalesLog({
   selectedBranchId,
   branches,
   currency,
+  storeName,
+  storeAddress,
+  storePhone,
+  logoUrl,
 }: {
   sales: DailySaleEntry[];
   selectedDate: string;
   selectedBranchId: string;
   branches: Array<{ id: string; name: string }>;
   currency: string;
+  storeName: string;
+  storeAddress?: string | null;
+  storePhone?: string | null;
+  logoUrl?: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [printingId, setPrintingId] = React.useState<string | null>(null);
+
+  async function handleReprint(sale: DailySaleEntry) {
+    setPrintingId(sale.id);
+    try {
+      await printThermalReceiptIframe({
+        storeName,
+        branchName: sale.branch_name || storeName,
+        storeAddress: storeAddress || undefined,
+        storePhone: storePhone || undefined,
+        logoUrl: logoUrl || undefined,
+        receiptNumber: sale.receipt_number,
+        createdAt: sale.created_at,
+        currency,
+        lines: sale.items.map((item) => ({
+          name: item.name,
+          quantity: item.qty,
+          unitPrice: item.unitPrice,
+          lineTotal: item.lineTotal,
+        })),
+        subtotal: Number(sale.subtotal || 0),
+        discountAmount: Number(sale.discount_total || 0),
+        total: Number(sale.total || 0),
+        customerName: sale.customer_label,
+        customerPhone: sale.customer_phone || undefined,
+        tenders: sale.tenders.map((t) => ({
+          method: t.tender_type,
+          amount: t.amount,
+        })),
+        cashTendered: sale.cash_tendered ?? undefined,
+        changeDue: sale.change_due ?? undefined,
+      });
+    } finally {
+      setPrintingId(null);
+    }
+  }
 
   const totalRevenue = sales.reduce((sum, s) => sum + Number(s.total || 0), 0);
   const transactionCount = sales.length;
@@ -144,6 +203,7 @@ export function DailySalesLog({
                   <th className="px-4 py-3 text-right">Subtotal</th>
                   <th className="px-4 py-3 text-right">Tax</th>
                   <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -168,6 +228,17 @@ export function DailySalesLog({
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-900">
                       {formatCurrency(Number(sale.total || 0), currency)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleReprint(sale)}
+                        disabled={printingId === sale.id}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                      >
+                        <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        {printingId === sale.id ? 'Printing...' : 'Reprint'}
+                      </button>
                     </td>
                   </tr>
                 ))}
