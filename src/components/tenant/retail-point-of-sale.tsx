@@ -940,11 +940,9 @@ export function RetailPointOfSale({
                       type="button"
                       disabled={!salesPermission}
                       onClick={() => addProduct(product)}
-                      className={`relative flex min-w-0 w-full flex-col justify-between overflow-hidden rounded-xl border bg-white p-3 text-left transition-all cursor-pointer active:scale-[0.98] min-h-[96px] ${
-                        isOutOfStock
-                          ? 'border-amber-200 hover:border-brand-blue hover:shadow-xs'
-                          : 'border-slate-200 hover:border-brand-blue hover:shadow-xs'
-                      } ${isPulsing ? 'ring-2 ring-emerald-500 scale-[0.97]' : ''}`}
+                      className={`relative flex min-w-0 w-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-left transition-all cursor-pointer hover:border-brand-blue hover:shadow-xs active:scale-[0.98] min-h-[96px] ${
+                        isPulsing ? 'ring-2 ring-emerald-500 scale-[0.97]' : ''
+                      }`}
                     >
                       {qtyInCart > 0 && (
                         <span className="absolute right-2 top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-blue px-1.5 text-[11px] font-bold text-white shadow-xs">
@@ -956,12 +954,8 @@ export function RetailPointOfSale({
                           {product.name}
                         </h4>
                         <p
-                          className={`mt-1 text-[11px] font-semibold ${
-                            isOutOfStock
-                              ? 'text-rose-600'
-                              : product.quantity <= 5
-                              ? 'text-amber-600'
-                              : 'text-slate-500'
+                          className={`mt-1 text-[11px] font-medium ${
+                            isOutOfStock ? 'text-slate-400' : 'text-slate-500'
                           }`}
                         >
                           {isOutOfStock ? 'Out of stock' : `${product.quantity} in stock`}
