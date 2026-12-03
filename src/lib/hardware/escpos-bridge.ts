@@ -88,7 +88,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushBytes(ESC, 0x45, 0x00);
   pushLine(divider);
   pushBytes(ESC, 0x61, 0x01);
-  pushLine('Thank you! Powered by Stackies');
+  pushLine('Thank you! Billed with Stackies');
   pushLine('');
   pushLine('');
 
@@ -243,7 +243,10 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   </table>
   <div class="hr"></div>
   <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
-  <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Powered by Stackies</div>
+  <div class="center" style="font-size:10px;font-weight:700;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px;">
+    <span>Billed with</span>
+    <img src="/stackies-logo.png" alt="Stackies" style="height:14px;width:auto;filter:grayscale(100%) brightness(0%) contrast(200%);display:inline-block;" />
+  </div>
   <div style="height:14mm;">&nbsp;</div>
 </body>
 </html>`;
