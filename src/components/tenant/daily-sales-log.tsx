@@ -93,7 +93,7 @@ export function DailySalesLog({
       (isBellaItalia
         ? 'No 47 Pagoda Road, Nugegoda'
         : isUkSuper
-        ? '272 Kotte Rd, Nugegoda 10100'
+        ? '272 Kotte Rd, Nugegoda'
         : undefined);
     const resolvedPhone =
       storePhone || (isBellaItalia ? '074 255 1725' : isUkSuper ? '077 166 6661' : undefined);
