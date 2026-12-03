@@ -405,7 +405,22 @@ export function RetailPointOfSale({
 
   const missingProviderRate = providerSettlements.some((row) => row.rate === null);
 
-  // Broadcast live cart to dual-screen Customer Display
+  // Broadcast live cart to dual-screen Customer Display (local + Supabase Realtime)
+  const displayChannelRef = React.useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+
+  React.useEffect(() => {
+    const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
+    const displaySlug = slugMatch?.[1] || organizationId;
+    const sb = createClient();
+    const ch = sb.channel(`customer_display_${displaySlug}`);
+    ch.subscribe();
+    displayChannelRef.current = ch;
+    return () => {
+      void sb.removeChannel(ch);
+      displayChannelRef.current = null;
+    };
+  }, [organizationId]);
+
   React.useEffect(() => {
     const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
     const displaySlug = slugMatch?.[1] || organizationId;
@@ -433,6 +448,13 @@ export function RetailPointOfSale({
         ch.close();
       }
     } catch {}
+    if (displayChannelRef.current) {
+      void displayChannelRef.current.send({
+        type: 'broadcast',
+        event: 'cart',
+        payload,
+      });
+    }
   }, [organizationId, organizationName, currency, cartLines, subtotal, discount.discountAmount, discount.total, receipt]);
 
   // Fast filtered catalog search
