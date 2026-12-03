@@ -9,13 +9,13 @@ AS $$
 DECLARE
   v_count INT := 0;
 BEGIN
-  INSERT INTO public.roles (organization_id, name, description, is_system)
+  INSERT INTO public.roles (organization_id, name, is_system)
   VALUES
-    (p_organization_id, 'Co-Owner', 'Full workspace access across all branches, finance, and settings', false),
-    (p_organization_id, 'Branch Manager', 'Branch POS, inventory, stocktake approvals, and void/override PINs', false),
-    (p_organization_id, 'Accountant', 'Finance, Chart of Accounts, double-entry journals, and tax reports', false),
-    (p_organization_id, 'Cashier', 'POS checkout and shift cash count only', false),
-    (p_organization_id, 'Inventory Clerk', 'Product catalog, GRN receiving, and stock counts', false)
+    (p_organization_id, 'Co-Owner', false),
+    (p_organization_id, 'Branch Manager', false),
+    (p_organization_id, 'Accountant', false),
+    (p_organization_id, 'Cashier', false),
+    (p_organization_id, 'Inventory Clerk', false)
   ON CONFLICT DO NOTHING;
 
   GET DIAGNOSTICS v_count = ROW_COUNT;
