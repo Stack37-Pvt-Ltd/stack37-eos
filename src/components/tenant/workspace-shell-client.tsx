@@ -60,6 +60,7 @@ export function WorkspaceShellClient({
     window.addEventListener('afterprint', onAfterPrint);
     window.addEventListener('stackies-before-print', onBeforePrint);
     window.addEventListener('stackies-after-print', onAfterPrint);
+    window.addEventListener('focus', onAfterPrint);
 
     const alreadyPrompted = window.sessionStorage.getItem('stackies_fs_done') === '1';
     if (!alreadyPrompted) {
