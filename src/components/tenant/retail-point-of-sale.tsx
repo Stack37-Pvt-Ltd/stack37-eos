@@ -214,20 +214,21 @@ export function RetailPointOfSale({
     if (!showCustomerModal) return;
     let active = true;
     const term = customerSearchQuery.trim();
+    if (term.length < 7) {
+      setCustomerSearchResults([]);
+      setCustomerSearchBusy(false);
+      return;
+    }
     const timer = setTimeout(async () => {
       setCustomerSearchBusy(true);
       try {
         const sb = createClient();
-        let q = sb
+        const { data } = await sb
           .from('customers')
           .select('id, name, phone')
           .eq('organization_id', organizationId)
-          .order('name', { ascending: true })
-          .limit(15);
-        if (term) {
-          q = q.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
-        }
-        const { data } = await q;
+          .eq('phone', term)
+          .limit(5);
         if (active) setCustomerSearchResults(data || []);
       } finally {
         if (active) setCustomerSearchBusy(false);
@@ -1162,37 +1163,43 @@ export function RetailPointOfSale({
                         <input
                           type="search"
                           autoFocus
-                          placeholder="Search by phone number or name..."
+                          placeholder="Enter full phone number to verify..."
                           value={customerSearchQuery}
                           onChange={(e) => setCustomerSearchQuery(e.target.value)}
                           className="min-h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
                         />
                       </div>
 
-                      <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
-                        {customerSearchBusy ? (
-                          <p className="p-3 text-xs text-slate-500">Searching...</p>
-                        ) : customerSearchResults.length === 0 ? (
-                          <p className="p-3 text-xs text-slate-500">No matching customers found.</p>
-                        ) : (
-                          customerSearchResults.map((c) => (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => {
-                                setCustomerName(c.name);
-                                setCustomerPhone(c.phone || '');
-                                setIncludeCustomer(true);
-                                setShowCustomerModal(false);
-                              }}
-                              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
-                            >
-                              <span className="font-semibold text-slate-900">{c.name}</span>
-                              <span className="text-slate-500">{c.phone || '—'}</span>
-                            </button>
-                          ))
-                        )}
-                      </div>
+                      {customerSearchQuery.trim().length > 0 && (
+                        <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+                          {customerSearchBusy ? (
+                            <p className="p-3 text-xs text-slate-500">Verifying...</p>
+                          ) : customerSearchResults.length === 0 ? (
+                            <p className="p-3 text-xs text-slate-500">
+                              {customerSearchQuery.trim().length < 7
+                                ? 'Type the full phone number to verify customer.'
+                                : 'No customer found with this phone number.'}
+                            </p>
+                          ) : (
+                            customerSearchResults.map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => {
+                                  setCustomerName(c.name);
+                                  setCustomerPhone(c.phone || '');
+                                  setIncludeCustomer(true);
+                                  setShowCustomerModal(false);
+                                }}
+                                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                              >
+                                <span className="font-semibold text-slate-900">{c.name}</span>
+                                <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-3 border-t border-slate-200 pt-3">
