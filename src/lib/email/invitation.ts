@@ -167,7 +167,35 @@ export async function sendInvitationEmail(
     }
   }
 
-  // 2. Local Mailpit fallback
+  // 2. Supabase Auth Admin inviteUserByEmail fallback (uses working Supabase SMTP)
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supabaseUrl && serviceRoleKey) {
+    try {
+      const { createClient } = await import('@supabase/supabase-js');
+      const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(options.to, {
+        redirectTo: options.inviteUrl,
+        data: {
+          organization_name: options.organizationName,
+          role_name: options.roleName,
+        },
+      });
+      if (!inviteErr) {
+        return {
+          delivered: true,
+          provider: 'supabase',
+        };
+      }
+      console.error('[invitation.ts] Supabase inviteUserByEmail failed:', inviteErr.message);
+    } catch (err) {
+      console.error('[invitation.ts] Supabase inviteUserByEmail exception:', err);
+    }
+  }
+
+  // 3. Local Mailpit fallback
   const mailpitBaseUrl = process.env.MAILPIT_URL || 'http://127.0.0.1:54324';
   try {
     const res = await fetch(`${mailpitBaseUrl}/api/v1/send`, {
