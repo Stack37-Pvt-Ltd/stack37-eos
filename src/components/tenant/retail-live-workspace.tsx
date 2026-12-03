@@ -1054,7 +1054,8 @@ function AddProductModal({
   const [costPrice, setCostPrice] = React.useState('');
   const [barcode, setBarcode] = React.useState('');
   const [sku, setSku] = React.useState('');
-  const [initialStock, setInitialStock] = React.useState('0');
+  const [initialStock, setInitialStock] = React.useState('');
+  const [expiryDate, setExpiryDate] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -1202,9 +1203,10 @@ function AddProductModal({
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">
-                Initial Stock Count
+                Initial Stock Count *
               </label>
               <input
+                required
                 type="number"
                 min="0"
                 step="0.001"
@@ -1214,6 +1216,19 @@ function AddProductModal({
                 className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
               />
             </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase text-slate-700">
+              Expiry Date *
+            </label>
+            <input
+              required
+              type="date"
+              value={expiryDate}
+              onChange={(e) => setExpiryDate(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-brand-line">
