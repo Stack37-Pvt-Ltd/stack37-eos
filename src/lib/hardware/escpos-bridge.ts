@@ -219,12 +219,12 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <div class="center">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>
-    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:10.5px;font-weight:500;margin-top:1px;">${esc(payload.branchName)}</div>` : ''}
-    ${storeAddress ? `<div style="font-size:10.5px;font-weight:500;margin-top:1px;">${esc(storeAddress)}</div>` : ''}
-    ${storePhone ? `<div style="font-size:10.5px;font-weight:500;margin-top:1px;">Tel: ${esc(storePhone)}</div>` : ''}
-    <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:0.2px;">${esc(invoiceNo)}</div>
-    <div style="font-size:10px;font-weight:500;margin-top:1px;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
-    ${payload.customerName ? `<div style="margin-top:2px;font-size:10.5px;font-weight:500;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
+    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
+    ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
+    ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
+    <div style="margin-top:4px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
+    <div style="font-size:11px;font-weight:600;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
+    ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   </div>
   <div class="hr"></div>
   <table>${rowsHtml}</table>
@@ -243,10 +243,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   </table>
   <div class="hr"></div>
   <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
-  <div class="center" style="font-size:10px;font-weight:700;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px;">
-    <span>Billed with</span>
-    <img src="/stackies-logo.png" alt="Stackies" style="height:14px;width:auto;filter:grayscale(100%) brightness(0%) contrast(200%);display:inline-block;" />
-  </div>
+  <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
 </body>
 </html>`;
