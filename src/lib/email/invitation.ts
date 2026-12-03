@@ -177,17 +177,14 @@ export async function sendInvitationEmail(
         auth: { autoRefreshToken: false, persistSession: false },
       });
       const { error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(options.to, {
-        redirectTo: options.inviteUrl,
+        redirectTo: options.acceptUrl,
         data: {
           organization_name: options.organizationName,
           role_name: options.roleName,
         },
       });
       if (!inviteErr) {
-        return {
-          delivered: true,
-          provider: 'supabase',
-        };
+        return { delivered: true };
       }
       console.error('[invitation.ts] Supabase inviteUserByEmail failed:', inviteErr.message);
     } catch (err) {
