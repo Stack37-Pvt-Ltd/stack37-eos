@@ -243,7 +243,9 @@ export function WorkspaceShellClient({
             >
               <Menu className="w-4 h-4" strokeWidth={1.5} />
             </button>
-            <div className="text-sm font-medium text-slate-900 truncate">{orgName}</div>
+            <div className="text-sm font-medium text-slate-900 truncate">
+              {isPosRoute ? 'POS Counter' : orgName}
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5">

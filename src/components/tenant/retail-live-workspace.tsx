@@ -1110,7 +1110,7 @@ function AddProductModal({
             Add New Product
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Create a custom product in UK Super catalog and assign initial branch stock.
+            Create a custom product in your store catalog and assign initial branch stock.
           </p>
         </div>
 
