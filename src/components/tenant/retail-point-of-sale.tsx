@@ -854,7 +854,7 @@ export function RetailPointOfSale({
           </Alert>
         )}
 
-        <div className="grid gap-3 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_380px] lg:h-[calc(100dvh-84px)] lg:overflow-hidden">
+        <div className="-mx-2 sm:-mx-4 lg:-mx-6 grid gap-3 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_330px] lg:h-[calc(100dvh-84px)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
             {/* High-speed Barcode Scanner & Search Box */}
@@ -1046,7 +1046,7 @@ export function RetailPointOfSale({
                       </p>
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] text-slate-500">
-                          {formatter.format(Number(product.selling_price))} ea
+                          {formatter.format(Number(product.selling_price))}
                         </p>
 
                         {/* Quantity Stepper + Line Total + Remove */}
