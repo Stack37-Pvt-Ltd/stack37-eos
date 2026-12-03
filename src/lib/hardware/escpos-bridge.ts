@@ -210,7 +210,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <div class="center">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>
-    <div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>
+    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
     ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
     ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
     <div style="margin-top:4px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
