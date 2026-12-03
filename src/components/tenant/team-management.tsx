@@ -270,21 +270,53 @@ function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: Tea
 
 function AssignmentDialog({ member, roles, branches, busy, onClose, onSave }: {
   member: TeamMember; roles: TeamRole[]; branches: TeamBranch[]; busy: boolean; onClose: () => void;
-  onSave: (input: { roleId: string; branchId: string }) => Promise<{ success: boolean; error?: string }>;
+  onSave: (input: { roleId: string; branchId: string; features?: string[] }) => Promise<{ success: boolean; error?: string }>;
 }) {
   const [roleId, setRoleId] = React.useState(member.roles[0]?.id || '');
   const [branchId, setBranchId] = React.useState(member.branches[0]?.id || '');
+  const initialRoleName = (roles.find((r) => r.id === (member.roles[0]?.id || ''))?.name || '').toLowerCase();
+  const [selectedFeatures, setSelectedFeatures] = React.useState<string[]>(
+    ROLE_DEFAULT_FEATURES[initialRoleName] || ['pos']
+  );
   const [error, setError] = React.useState('');
   return <Modal title="Assign role and branch" onClose={onClose}>
     <p className="mb-5 break-all text-sm text-slate-600">Update access for <strong className="text-brand-navy">{member.fullName || member.email}</strong>.</p>
     <form className="space-y-4" onSubmit={async (event) => {
       event.preventDefault(); setError('');
       if (!roleId || !branchId) { setError('Choose a role and operating branch.'); return; }
-      const result = await onSave({ roleId, branchId });
+      const result = await onSave({ roleId, branchId, features: selectedFeatures });
       if (!result.success) setError(result.error || 'The assignment could not be saved.');
     }}>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => setRoleId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => {
+        const nextRoleId = event.target.value;
+        setRoleId(nextRoleId);
+        const rName = (roles.find((r) => r.id === nextRoleId)?.name || '').toLowerCase();
+        if (ROLE_DEFAULT_FEATURES[rName]) setSelectedFeatures(ROLE_DEFAULT_FEATURES[rName]);
+      }} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+      <div className="space-y-2">
+        <span className="block text-sm font-medium text-slate-700">Feature Access (Tick On / Off)</span>
+        <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+          {FEATURE_TOGGLES.map((f) => {
+            const checked = selectedFeatures.includes(f.id);
+            return (
+              <label key={f.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() =>
+                    setSelectedFeatures((prev) =>
+                      prev.includes(f.id) ? prev.filter((x) => x !== f.id) : [...prev, f.id]
+                    )
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                />
+                <span>{f.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       {!roles.length || !branches.length ? <Alert variant="warning">Available roles and branches have not loaded.</Alert> : null}
       <div className="flex flex-col-reverse gap-2 border-t border-brand-line pt-4 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" isLoading={busy} disabled={!roles.length || !branches.length}>Save assignment</Button></div>
