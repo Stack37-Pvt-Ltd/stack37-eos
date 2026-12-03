@@ -513,7 +513,7 @@ export function RetailPointOfSale({
         : isUkSuper
         ? '272 Kotte Rd, Nugegoda'
         : undefined,
-      storePhone: isBellaItalia ? '074 255 1725' : isUkSuper ? '077 166 6661' : undefined,
+      storePhone: isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined,
       logoUrl:
         typeof window !== 'undefined'
           ? isBellaItalia
