@@ -239,8 +239,7 @@ export function RetailPointOfSale({
     };
   }, [showCustomerModal, customerSearchQuery, organizationId]);
 
-  async function handleSaveNewCustomer(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSaveNewCustomer() {
     const name = customerName.trim();
     const phone = customerPhone.trim();
     if (!name || !phone) {
@@ -1196,7 +1195,7 @@ export function RetailPointOfSale({
                       </div>
                     </div>
 
-                    <form onSubmit={handleSaveNewCustomer} className="space-y-3 border-t border-slate-200 pt-3">
+                    <div className="space-y-3 border-t border-slate-200 pt-3">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                         New Customer
                       </p>
@@ -1237,14 +1236,15 @@ export function RetailPointOfSale({
                           </button>
                         )}
                         <button
-                          type="submit"
+                          type="button"
                           disabled={newCustomerBusy}
+                          onClick={() => void handleSaveNewCustomer()}
                           className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-50"
                         >
                           {newCustomerBusy ? 'Saving...' : 'Save & Select'}
                         </button>
                       </div>
-                    </form>
+                    </div>
                   </div>
                 </div>
               )}

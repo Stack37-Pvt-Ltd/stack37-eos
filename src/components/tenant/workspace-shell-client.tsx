@@ -106,6 +106,9 @@ export function WorkspaceShellClient({
       setAccent(saved);
       document.documentElement.setAttribute('data-accent', saved);
     }
+    if (window.localStorage.getItem('stackies_dark_mode') === '1') {
+      document.documentElement.classList.add('dark');
+    }
   }, []);
 
   function changeAccent(next: UiAccentColor) {
