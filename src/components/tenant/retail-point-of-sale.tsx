@@ -482,13 +482,25 @@ export function RetailPointOfSale({
   }, [holdCurrentCart, recallHeldCart]);
 
   const isBellaItalia = organizationName.toLowerCase().includes('bella');
+  const isUkSuper = organizationName.toLowerCase().includes('uk');
   const receiptBranding = React.useMemo(
     () => ({
-      storeAddress: isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : undefined,
-      storePhone: isBellaItalia ? '074 255 172' : undefined,
-      logoUrl: isBellaItalia && typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : undefined,
+      storeAddress: isBellaItalia
+        ? 'No 47 Pagoda Road, Nugegoda'
+        : isUkSuper
+        ? '272 Kotte Rd, Nugegoda 10100'
+        : undefined,
+      storePhone: isBellaItalia ? '074 255 1725' : isUkSuper ? '077 166 6661' : undefined,
+      logoUrl:
+        typeof window !== 'undefined'
+          ? isBellaItalia
+            ? `${window.location.origin}/bella-italia-bw.png`
+            : isUkSuper
+            ? `${window.location.origin}/logos/uk-super-receipt.png`
+            : undefined
+          : undefined,
     }),
-    [isBellaItalia]
+    [isBellaItalia, isUkSuper]
   );
 
   React.useEffect(() => {

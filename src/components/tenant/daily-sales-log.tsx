@@ -87,12 +87,24 @@ export function DailySalesLog({
   async function handleReprint(sale: DailySaleEntry) {
     setPrintingId(sale.id);
     const isBellaItalia = storeName.toLowerCase().includes('bella');
-    const resolvedAddress = storeAddress || (isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : undefined);
-    const resolvedPhone = storePhone || (isBellaItalia ? '074 255 172' : undefined);
+    const isUkSuper = storeName.toLowerCase().includes('uk');
+    const resolvedAddress =
+      storeAddress ||
+      (isBellaItalia
+        ? 'No 47 Pagoda Road, Nugegoda'
+        : isUkSuper
+        ? '272 Kotte Rd, Nugegoda 10100'
+        : undefined);
+    const resolvedPhone =
+      storePhone || (isBellaItalia ? '074 255 1725' : isUkSuper ? '077 166 6661' : undefined);
     const resolvedLogo =
       logoUrl ||
-      (isBellaItalia && typeof window !== 'undefined'
-        ? `${window.location.origin}/bella-italia-bw.png`
+      (typeof window !== 'undefined'
+        ? isBellaItalia
+          ? `${window.location.origin}/bella-italia-bw.png`
+          : isUkSuper
+          ? `${window.location.origin}/logos/uk-super-receipt.png`
+          : undefined
         : undefined);
     try {
       await printThermalReceiptIframe({
