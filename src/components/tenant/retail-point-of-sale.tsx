@@ -1710,58 +1710,6 @@ export function RetailPointOfSale({
               >
                 {printPhysicalBill ? 'Complete Sale & Print Physical Bill [SPACE]' : 'Complete Sale (Paperless) [SPACE]'}
               </Button>
-              {receipt && (
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      printThermalReceiptIframe({
-                        storeName: organizationName,
-                        branchName,
-                        ...receiptBranding,
-                        receiptNumber: receipt.receiptNumber,
-                        createdAt: receipt.createdAt,
-                        currency,
-                        lines: receipt.lines,
-                        subtotal: receipt.subtotal,
-                        discountAmount: receipt.discountAmount,
-                        total: receipt.total,
-                        customerName: receipt.customer?.name || null,
-                        customerPhone: receipt.customer?.phone || null,
-                        tenders: receipt.tenders,
-                        paperWidth: 80,
-                      })
-                    }
-                  >
-                    <Printer className="h-3.5 w-3.5 mr-1" /> Physical Bill
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      const bytes = buildEscPosBytes({
-                        storeName: organizationName,
-                        branchName,
-                        receiptNumber: receipt.receiptNumber,
-                        createdAt: receipt.createdAt,
-                        currency,
-                        lines: receipt.lines,
-                        subtotal: receipt.subtotal,
-                        discountAmount: receipt.discountAmount,
-                        total: receipt.total,
-                        paperWidth: 80,
-                        openDrawer: true,
-                      });
-                      await sendBytesViaWebSerial(bytes);
-                    }}
-                  >
-                    <Printer className="h-3.5 w-3.5 mr-1" /> ESC/POS 80mm
-                  </Button>
-                </div>
-              )}
             </div>
           </form>
         </div>
