@@ -332,15 +332,6 @@ export function RetailLiveWorkspace({
                 <Plus className="h-3.5 w-3.5 mr-1" /> New Product
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setStocktakeOpen(true)}
-                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
-              >
-                <Layers className="h-3.5 w-3.5 mr-1" /> Bulk Stocktake
-              </Button>
             </div>
           </div>
 
