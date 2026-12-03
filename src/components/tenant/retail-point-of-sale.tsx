@@ -398,7 +398,7 @@ export function RetailPointOfSale({
 
   const providerSettlements = tenderRows.flatMap((tender) => {
     if (tender.method !== 'uber' && tender.method !== 'pickme') return [];
-    const rate = tender.method === 'uber' ? uberCommissionRate : pickmeCommissionRate;
+    const rate = (tender.method === 'uber' ? uberCommissionRate : pickmeCommissionRate) ?? 11;
     const settlement = calculateProviderCommission(tender.amount, rate);
     return [{ provider: tender.method, rate, amount: Number(tender.amount) || 0, settlement }];
   });
