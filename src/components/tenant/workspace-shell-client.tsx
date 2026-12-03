@@ -50,7 +50,7 @@ export function WorkspaceShellClient({
     const onPosInteract = (e: Event) => {
       if (!isPosRoute) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest?.('[data-fs-toggle]')) return;
+      if (target?.closest?.('[data-fs-toggle], select, option')) return;
       if (!document.fullscreenElement) {
         void document.documentElement.requestFullscreen?.().catch(() => {});
       }
