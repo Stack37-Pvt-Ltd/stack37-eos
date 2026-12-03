@@ -3,7 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Sun, X } from 'lucide-react';
+import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
+import { connectWebUsbPrinter } from '../../lib/hardware/escpos-bridge';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
 
@@ -231,6 +232,17 @@ export function WorkspaceShellClient({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {isPosRoute && (
+              <button
+                type="button"
+                onClick={() => void connectWebUsbPrinter()}
+                title="Connect USB Thermal Printer (Xprinter M804)"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB] cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Connect Printer</span>
+              </button>
+            )}
             <button
               type="button"
               data-fs-toggle="true"

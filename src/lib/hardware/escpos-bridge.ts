@@ -219,12 +219,63 @@ async function resolveLogoDataUrl(url: string): Promise<string> {
   }
 }
 
-// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge first (zero shake), then iframe fallback
+let webUsbDevice: any = null;
+
+export async function connectWebUsbPrinter(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
+  try {
+    const device = await (navigator as any).usb.requestDevice({ filters: [] });
+    if (!device) return false;
+    await device.open();
+    if (device.configuration === null) {
+      await device.selectConfiguration(1);
+    }
+    await device.claimInterface(0);
+    webUsbDevice = device;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
+  try {
+    let device = webUsbDevice;
+    if (!device) {
+      const devices = await (navigator as any).usb.getDevices();
+      if (!devices || devices.length === 0) return false;
+      device = devices[0];
+    }
+    if (!device.opened) {
+      await device.open();
+    }
+    if (device.configuration === null) {
+      await device.selectConfiguration(1);
+    }
+    await device.claimInterface(0);
+    const iface = device.configuration.interfaces[0].alternate;
+    const outEndpoint = iface.endpoints.find((ep: any) => ep.direction === 'out');
+    if (!outEndpoint) return false;
+    await device.transferOut(outEndpoint.endpointNumber, bytes);
+    webUsbDevice = device;
+    return true;
+  } catch {
+    webUsbDevice = null;
+    return false;
+  }
+}
+
+// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then iframe fallback
 export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): Promise<void> {
   if (typeof document === 'undefined') return;
 
-  const sentToBridge = await sendToLocalPrintBridge(buildEscPosBytes(payload));
+  const escPosBytes = buildEscPosBytes(payload);
+  const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
   if (sentToBridge) return;
+
+  const sentToUsb = await sendViaWebUSB(escPosBytes);
+  if (sentToUsb) return;
 
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
