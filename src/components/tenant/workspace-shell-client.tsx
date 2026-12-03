@@ -166,7 +166,7 @@ export function WorkspaceShellClient({
 
           {!collapsed && <div className="pt-1">{switcher}</div>}
 
-          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} />
+          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} />
         </div>
 
         <div className="pt-3 border-t border-[#E5E7EB] space-y-2">

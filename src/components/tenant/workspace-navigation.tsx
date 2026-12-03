@@ -8,10 +8,12 @@ import { supportsRetailOperations } from '../../lib/industry/category-features';
 export function WorkspaceNavigation({
   categoryName,
   collapsed = false,
+  isOwner = true,
   onNavigate,
 }: {
   categoryName?: string | null;
   collapsed?: boolean;
+  isOwner?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname() || '';
@@ -44,7 +46,7 @@ export function WorkspaceNavigation({
           { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
         ]
       : []),
-    { href: teamHref, label: 'Team', icon: Users, active: inTeam },
+    ...(isOwner ? [{ href: teamHref, label: 'Team', icon: Users, active: inTeam }] : []),
   ];
 
   return (

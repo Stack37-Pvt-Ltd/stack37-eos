@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { createClient } from '../supabase/server';
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 import {
   InviteStaffSchema,
   AcceptInvitationSchema,
@@ -240,6 +241,25 @@ export async function inviteStaffAction(
     expiryDays: '7 days',
   });
 
+  let delivered = emailResult.delivered;
+  let deliveryError = emailResult.error;
+
+  if (!delivered && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const adminClient = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+    const { error: supaInviteErr } = await adminClient.auth.admin.inviteUserByEmail(email, {
+      redirectTo: inviteUrl,
+    });
+    if (!supaInviteErr) {
+      delivered = true;
+      deliveryError = undefined;
+    } else {
+      deliveryError = `${deliveryError || 'Email failed'} (Supabase fallback: ${supaInviteErr.message})`;
+    }
+  }
+
   revalidatePath(`/tenant/${orgSlug}/settings/team`);
 
   return {
@@ -247,8 +267,8 @@ export async function inviteStaffAction(
     invitationId,
     email,
     inviteUrl,
-    emailDelivered: emailResult.delivered,
-    emailDeliveryError: emailResult.delivered ? undefined : (emailResult.error || 'Failed to dispatch email.'),
+    emailDelivered: delivered,
+    emailDeliveryError: delivered ? undefined : (deliveryError || 'Failed to dispatch email.'),
   };
 }
 
