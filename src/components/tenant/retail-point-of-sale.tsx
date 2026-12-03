@@ -461,6 +461,8 @@ export function RetailPointOfSale({
         products.find((p) => p.sku.endsWith(plu) || p.barcode === rawVal);
       if (scaleMatch) {
         event.currentTarget.value = '';
+    setQuery('');
+        setQuery('');
         setScaleWeight(weightKg);
         const nextQty = (basketRef.current[scaleMatch.id] || 0) + weightKg;
         const updated = { ...basketRef.current, [scaleMatch.id]: Math.round(nextQty * 1000) / 1000 };
@@ -478,6 +480,7 @@ export function RetailPointOfSale({
       findProductByBarcode(products, rawVal);
 
     event.currentTarget.value = '';
+    setQuery('');
 
     if (!matched) {
       const partialMatches = products.filter(
@@ -770,10 +773,10 @@ export function RetailPointOfSale({
         <div className="grid gap-4 lg:grid-cols-[62%_38%] lg:h-[calc(100dvh-84px)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
-            {/* High-speed Barcode Scanner Box */}
+            {/* High-speed Barcode Scanner & Search Box */}
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
               <label htmlFor="pos-barcode-scanner" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-blue">
-                <Barcode className="h-4 w-4" /> Scan barcode or SKU
+                <Barcode className="h-4 w-4" /> Scan barcode, SKU or search product
               </label>
               <div className="relative mt-1">
                 <input
@@ -781,28 +784,53 @@ export function RetailPointOfSale({
                   ref={scanInput}
                   autoFocus
                   type="text"
-                  aria-label="Scan barcode"
-                  placeholder="Scan a product barcode and press Enter"
+                  aria-label="Scan barcode or search product"
+                  placeholder="Scan barcode (auto-adds) or type to search..."
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
                   onKeyDown={scanBarcode}
-                  className="min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 pr-10 text-base font-mono outline-none focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/20"
+                  className="min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 pr-16 text-base font-mono outline-none focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/20"
                 />
                 <span className="pointer-events-none absolute right-3 top-3 text-xs font-semibold text-slate-400">
                   ↵ Enter
                 </span>
-              </div>
-            </div>
 
-            {/* Search Input */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-              <input
-                type="search"
-                aria-label="Search name, SKU or barcode"
-                placeholder="Search products by name, SKU or barcode..."
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
-              />
+                {query.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100">
+                    {filteredProducts.length === 0 ? (
+                      <div className="px-3 py-3 text-xs text-slate-500">
+                        No matching products for &ldquo;{query.trim()}&rdquo;
+                      </div>
+                    ) : (
+                      filteredProducts.slice(0, 12).map((product) => (
+                        <button
+                          key={product.id}
+                          type="button"
+                          disabled={!salesPermission}
+                          onClick={() => {
+                            addProduct(product);
+                            setQuery('');
+                            scanInput.current?.focus();
+                          }}
+                          className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{product.name}</p>
+                            <p className="truncate text-xs text-slate-500">
+                              {product.sku}
+                              {product.barcode ? ` · ${product.barcode}` : ''}
+                              {` · Stock: ${product.quantity}`}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold text-brand-blue">
+                            {formatter.format(Number(product.selling_price))}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Category Filter Strip */}
