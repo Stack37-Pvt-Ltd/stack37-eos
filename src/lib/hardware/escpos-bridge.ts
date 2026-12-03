@@ -224,7 +224,27 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
   </div>
   <div style="margin-top:34px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
-  <div style="font-size:11px;font-weight:600;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
+  <div style="font-size:11px;font-weight:600;">${esc(
+    (() => {
+      const d = new Date(payload.createdAt);
+      const dateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Colombo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+        .format(d)
+        .replace(/-/g, '/');
+      const timeStr = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Colombo',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      }).format(d);
+      return `${dateStr}, ${timeStr}`;
+    })()
+  )}</div>
   ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   <div class="hr"></div>
   <table>${rowsHtml}</table>

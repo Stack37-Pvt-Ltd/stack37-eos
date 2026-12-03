@@ -839,41 +839,6 @@ export function RetailPointOfSale({
             </div>
           </div>
         )}
-        {notice && (
-          <Alert variant="success" title="Sale completed">
-            {notice}
-            {receipt && (
-              <Button
-                type="button"
-                variant="outline"
-                className="ml-3"
-                onClick={() =>
-                  void printThermalReceiptIframe({
-                    storeName: organizationName,
-                    branchName,
-                    ...receiptBranding,
-                    receiptNumber: receipt.receiptNumber,
-                    createdAt: receipt.createdAt,
-                    currency,
-                    lines: receipt.lines,
-                    subtotal: receipt.subtotal,
-                    discountAmount: receipt.discountAmount,
-                    total: receipt.total,
-                    customerName: receipt.customer?.name || null,
-                    customerPhone: receipt.customer?.phone || null,
-                    tenders: receipt.tenders,
-                    cashTendered: lastReceiptCash?.given ?? null,
-                    changeDue: lastReceiptCash?.balance ?? null,
-                    paperWidth: 80,
-                  })
-                }
-              >
-                Print receipt again
-              </Button>
-            )}
-          </Alert>
-        )}
-
         <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_330px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
