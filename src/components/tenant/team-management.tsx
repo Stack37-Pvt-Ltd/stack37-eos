@@ -204,20 +204,19 @@ export function TeamManagement({ organizationName, roster, rosterError, actions,
 }
 
 const FEATURE_TOGGLES = [
-  { id: 'pos_checkout', label: 'POS Checkout' },
-  { id: 'inventory_edit', label: 'Inventory & Stock' },
-  { id: 'customers_read', label: 'View Customers' },
-  { id: 'customers_manage', label: 'Manage Customers & Credit' },
-  { id: 'finance_view', label: 'Finance & Accounting' },
-  { id: 'void_override_pin', label: 'Void & Override PIN' },
+  { id: 'pos', label: 'POS' },
+  { id: 'sales', label: 'Sales' },
+  { id: 'customers', label: 'Customers' },
+  { id: 'inventory', label: 'Inventory' },
+  { id: 'team', label: 'Team' },
 ];
 
 const ROLE_DEFAULT_FEATURES: Record<string, string[]> = {
-  'co-owner': ['pos_checkout', 'inventory_edit', 'customers_read', 'customers_manage', 'finance_view', 'void_override_pin'],
-  'branch manager': ['pos_checkout', 'inventory_edit', 'customers_read', 'customers_manage', 'void_override_pin'],
-  'accountant': ['finance_view', 'customers_read'],
-  'cashier': ['pos_checkout'],
-  'inventory clerk': ['inventory_edit'],
+  'co-owner': ['pos', 'sales', 'customers', 'inventory', 'team'],
+  'branch manager': ['pos', 'sales', 'customers', 'inventory'],
+  'accountant': ['sales', 'customers'],
+  'cashier': ['pos'],
+  'inventory clerk': ['inventory'],
 };
 
 function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: TeamRole[]; branches: TeamBranch[]; busy: boolean; onClose: () => void; onSubmit: (input: { email: string; roleId: string; branchId: string; features?: string[] }) => Promise<{ success: boolean; error?: string }> }) {
