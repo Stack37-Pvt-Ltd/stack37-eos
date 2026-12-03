@@ -1070,6 +1070,10 @@ function AddProductModal({
       setError('Enter a valid selling price.');
       return;
     }
+    if (costPrice && Number(costPrice) > parsedSelling) {
+      setError('Cost price cannot be higher than selling price.');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -1168,6 +1172,9 @@ function AddProductModal({
               <input
                 value={barcode}
                 onChange={(e) => setBarcode(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
                 placeholder="e.g. 4791234567890"
                 className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
               />
@@ -1270,6 +1277,10 @@ function EditProductModal({
     }
     if (!Number.isFinite(parsedSelling) || parsedSelling < 0) {
       setError('Enter a valid selling price.');
+      return;
+    }
+    if (costPrice && Number(costPrice) > parsedSelling) {
+      setError('Cost price cannot be higher than selling price.');
       return;
     }
 

@@ -90,7 +90,7 @@ export type SalesMetrics = {
 
 const tenderMethods: Array<{ id: RetailTenderMethod; label: string }> = [
   { id: 'cash', label: 'Cash' },
-  { id: 'card', label: 'Card (processed externally)' },
+  { id: 'card', label: 'Card' },
   { id: 'uber', label: 'Uber' },
   { id: 'pickme', label: 'PickMe' },
 ];
