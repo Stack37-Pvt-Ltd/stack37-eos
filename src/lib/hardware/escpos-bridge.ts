@@ -153,6 +153,31 @@ export async function kickCashDrawerViaSerial(): Promise<boolean> {
   return sendBytesViaWebSerial(drawerBytes);
 }
 
+const logoDataUrlCache = new Map<string, string>();
+
+async function resolveLogoDataUrl(url: string): Promise<string> {
+  if (!url || url.startsWith('data:')) return url;
+  const cached = logoDataUrlCache.get(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+    if (dataUrl.startsWith('data:')) {
+      logoDataUrlCache.set(url, dataUrl);
+    }
+    return dataUrl;
+  } catch {
+    return url;
+  }
+}
+
 // Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge first (zero shake), then iframe fallback
 export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): Promise<void> {
   if (typeof document === 'undefined') return;
@@ -181,7 +206,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
   const storeAddress = payload.storeAddress || '';
   const storePhone = payload.storePhone || '';
-  const logoSrc = payload.logoUrl || '';
+  const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';
   const paidByLabel = (payload.tenders || []).map((t) => t.method.toUpperCase()).join(' + ') || 'CASH';
   const givenAmount = payload.cashTendered != null && payload.cashTendered > 0
     ? payload.cashTendered
