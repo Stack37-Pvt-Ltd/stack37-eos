@@ -743,7 +743,7 @@ export function RetailPointOfSale({
           </Alert>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[62%_38%] lg:h-[calc(100vh-116px)] lg:overflow-hidden">
+        <div className="grid gap-4 lg:grid-cols-[62%_38%] lg:h-[calc(100dvh-84px)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
             {/* High-speed Barcode Scanner Box */}
