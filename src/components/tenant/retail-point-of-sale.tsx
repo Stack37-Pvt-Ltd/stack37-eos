@@ -182,6 +182,11 @@ export function RetailPointOfSale({
   const [managerPinInput, setManagerPinInput] = React.useState('');
   const [managerPinError, setManagerPinError] = React.useState<string | null>(null);
 
+  const [showSplitModal, setShowSplitModal] = React.useState(false);
+  const [splitCashAmount, setSplitCashAmount] = React.useState('');
+  const [splitCardAmount, setSplitCardAmount] = React.useState('');
+  const [splitError, setSplitError] = React.useState<string | null>(null);
+
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [showCustomerModal, setShowCustomerModal] = React.useState(false);
   const [customerSearchQuery, setCustomerSearchQuery] = React.useState('');
@@ -1377,9 +1382,19 @@ export function RetailPointOfSale({
                       <span>{tenders.length > 1 ? `Payment ${index + 1}` : 'Payment method'}</span>
                       <select
                         value={tender.method}
-                        onChange={(event) =>
-                          updateTender(index, { method: event.target.value as RetailTenderMethod })
-                        }
+                        onChange={(event) => {
+                          const val = event.target.value;
+                          if (val === 'split') {
+                            const half = (discount.total / 2).toFixed(2);
+                            const rest = (discount.total - Number(half)).toFixed(2);
+                            setSplitCashAmount(half);
+                            setSplitCardAmount(rest);
+                            setSplitError(null);
+                            setShowSplitModal(true);
+                            return;
+                          }
+                          updateTender(index, { method: val as RetailTenderMethod });
+                        }}
                         className="min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
                       >
                         {tenderMethods
@@ -1393,6 +1408,9 @@ export function RetailPointOfSale({
                               {label}
                             </option>
                           ))}
+                        {tenders.length === 1 && (
+                          <option value="split">Split Payment (Cash + Card)</option>
+                        )}
                       </select>
                     </label>
 
@@ -1449,10 +1467,94 @@ export function RetailPointOfSale({
                   </div>
                 )}
 
-                {tenders.length < tenderMethods.length && (
-                  <Button type="button" variant="outline" size="sm" onClick={addTender}>
-                    Add split payment
-                  </Button>
+                {showSplitModal && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                    <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-bold text-slate-900">Split Payment</h3>
+                        <button
+                          type="button"
+                          onClick={() => setShowSplitModal(false)}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Total due: <span className="font-bold text-slate-900">{formatter.format(discount.total)}</span>
+                      </p>
+                      <div className="space-y-3">
+                        <label className="block space-y-1 text-xs font-medium text-slate-700">
+                          Cash Amount
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            autoFocus
+                            value={splitCashAmount}
+                            onChange={(e) => {
+                              const cash = e.target.value;
+                              setSplitCashAmount(cash);
+                              const cashNum = Number(cash);
+                              if (Number.isFinite(cashNum) && cashNum >= 0 && cashNum <= discount.total) {
+                                setSplitCardAmount((discount.total - cashNum).toFixed(2));
+                              }
+                              setSplitError(null);
+                            }}
+                            className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono"
+                          />
+                        </label>
+                        <label className="block space-y-1 text-xs font-medium text-slate-700">
+                          Card Amount
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={splitCardAmount}
+                            onChange={(e) => {
+                              setSplitCardAmount(e.target.value);
+                              setSplitError(null);
+                            }}
+                            className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono"
+                          />
+                        </label>
+                        {splitError && <p className="text-xs text-rose-600">{splitError}</p>}
+                      </div>
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowSplitModal(false)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cashNum = Number(splitCashAmount || 0);
+                            const cardNum = Number(splitCardAmount || 0);
+                            if (cashNum <= 0 || cardNum <= 0) {
+                              setSplitError('Both Cash and Card amounts must be greater than 0.');
+                              return;
+                            }
+                            if (Math.abs(cashNum + cardNum - discount.total) > 0.01) {
+                              setSplitError(`Cash + Card must equal ${formatter.format(discount.total)}.`);
+                              return;
+                            }
+                            setCashTendered('');
+                            setTenders([
+                              { method: 'cash', amount: cashNum.toFixed(2) },
+                              { method: 'card', amount: cardNum.toFixed(2) },
+                            ]);
+                            setShowSplitModal(false);
+                          }}
+                          className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90"
+                        >
+                          Save Split Payment
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {tenders.length > 1 && (
