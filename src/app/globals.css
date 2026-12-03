@@ -192,3 +192,11 @@ summary { min-height: 40px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+html.dark {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+html.dark img,
+html.dark video {
+  filter: invert(1) hue-rotate(180deg);
+}
