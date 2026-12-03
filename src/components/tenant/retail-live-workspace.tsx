@@ -109,6 +109,7 @@ export function RetailLiveWorkspace({
 
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
+  const [showAllInventory, setShowAllInventory] = React.useState(false);
   const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'out' | 'negative' | 'errors'>('all');
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
@@ -390,7 +391,7 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.map((product) => {
+                {(showAllInventory ? filteredInventoryProducts : filteredInventoryProducts.slice(0, 50)).map((product) => {
                   const qty = product.quantity ?? 0;
                   const validationErrors = getProductValidationErrors(product);
                   return (
@@ -494,6 +495,18 @@ export function RetailLiveWorkspace({
                 })}
               </tbody>
             </table>
+            {!showAllInventory && filteredInventoryProducts.length > 50 && (
+              <div className="flex justify-center border-t border-slate-200 bg-slate-50/70 p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAllInventory(true)}
+                >
+                  Show All ({filteredInventoryProducts.length} products)
+                </Button>
+              </div>
+            )}
 
             {filteredInventoryProducts.length === 0 && (
               <p className="p-8 text-center text-sm text-slate-500">
