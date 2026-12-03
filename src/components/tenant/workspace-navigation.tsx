@@ -37,17 +37,17 @@ export function WorkspaceNavigation({
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
-  const items = [
-    { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
-    { href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
-    { href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
-    ...(supportsRetailOperations(categoryName)
-      ? [
-          { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
-        ]
-      : []),
-    ...(isOwner ? [{ href: teamHref, label: 'Team', icon: Users, active: inTeam }] : []),
-  ];
+  const items = isOwner
+    ? [
+        { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
+        { href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
+        { href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
+        ...(supportsRetailOperations(categoryName)
+          ? [{ href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory }]
+          : []),
+        { href: teamHref, label: 'Team', icon: Users, active: inTeam },
+      ]
+    : [{ href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail }];
 
   return (
     <nav aria-label="Workspace" className="workspace-nav">
