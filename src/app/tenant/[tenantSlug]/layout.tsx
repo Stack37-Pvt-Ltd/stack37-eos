@@ -57,6 +57,20 @@ export default async function TenantLayout(props: {
   const businessConfiguration = await getBusinessConfiguration(organization.id, membership.id);
   const currentHost = headerList.get('host') || '';
 
+  let featureAccess: string[] | null = null;
+  if (!membership.is_owner && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const { createClient: createAdmin } = await import('@supabase/supabase-js');
+    const admin = createAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { data: memberRow } = await admin
+      .from('organization_members')
+      .select('feature_access')
+      .eq('id', membership.id)
+      .maybeSingle();
+    if (Array.isArray(memberRow?.feature_access)) {
+      featureAccess = memberRow.feature_access;
+    }
+  }
+
   async function handleSignOut() {
     'use server';
     await logoutAction({ scope: 'local' });
@@ -64,7 +78,7 @@ export default async function TenantLayout(props: {
   }
 
   return (
-    <WorkspaceFrame organization={organization} organizations={userOrganizations} host={currentHost} email={user.email} isOwner={membership.is_owner} categoryName={businessConfiguration?.organization.categoryName}
+    <WorkspaceFrame organization={organization} organizations={userOrganizations} host={currentHost} email={user.email} isOwner={membership.is_owner} featureAccess={featureAccess} categoryName={businessConfiguration?.organization.categoryName}
       accountActions={<form action={handleSignOut}><Button variant="outline" size="sm" type="submit"><LogOut className="h-4 w-4" /><span>Sign out</span></Button></form>}>
       {props.children}
     </WorkspaceFrame>

@@ -11,6 +11,7 @@ export function WorkspaceFrame({
   host,
   email,
   isOwner,
+  featureAccess,
   categoryName,
   accountActions,
 }: {
@@ -20,6 +21,7 @@ export function WorkspaceFrame({
   host: string;
   email?: string;
   isOwner: boolean;
+  featureAccess?: string[] | null;
   categoryName?: string | null;
   accountActions: ReactNode;
 }) {
@@ -40,6 +42,7 @@ export function WorkspaceFrame({
         }
         email={email}
         isOwner={isOwner}
+        featureAccess={featureAccess}
         categoryName={categoryName}
         accountActions={accountActions}
         orgName={organization.name}

@@ -20,6 +20,7 @@ export function WorkspaceShellClient({
   switcher,
   email,
   isOwner,
+  featureAccess,
   categoryName,
   accountActions,
   orgName,
@@ -29,6 +30,7 @@ export function WorkspaceShellClient({
   switcher: React.ReactNode;
   email?: string;
   isOwner: boolean;
+  featureAccess?: string[] | null;
   categoryName?: string | null;
   accountActions: React.ReactNode;
   orgName: string;
@@ -169,7 +171,7 @@ export function WorkspaceShellClient({
 
           {!collapsed && <div className="pt-1">{switcher}</div>}
 
-          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} />
+          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} featureAccess={featureAccess} />
         </div>
 
         <div className="pt-3 border-t border-[#E5E7EB] space-y-2">

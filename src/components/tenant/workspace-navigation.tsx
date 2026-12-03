@@ -9,11 +9,13 @@ export function WorkspaceNavigation({
   categoryName,
   collapsed = false,
   isOwner = true,
+  featureAccess,
   onNavigate,
 }: {
   categoryName?: string | null;
   collapsed?: boolean;
   isOwner?: boolean;
+  featureAccess?: string[] | null;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname() || '';
@@ -37,17 +39,18 @@ export function WorkspaceNavigation({
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
-  const items = isOwner
-    ? [
-        { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
-        { href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
-        { href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
-        ...(supportsRetailOperations(categoryName)
-          ? [{ href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory }]
-          : []),
-        { href: teamHref, label: 'Team', icon: Users, active: inTeam },
-      ]
-    : [{ href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail }];
+  const allItems = [
+    { key: 'pos', href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
+    { key: 'sales', href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
+    { key: 'customers', href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
+    ...(supportsRetailOperations(categoryName)
+      ? [{ key: 'inventory', href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory }]
+      : []),
+    { key: 'team', href: teamHref, label: 'Team', icon: Users, active: inTeam },
+  ];
+
+  const allowed = Array.isArray(featureAccess) ? featureAccess : ['pos'];
+  const items = isOwner ? allItems : allItems.filter((item) => allowed.includes(item.key));
 
   return (
     <nav aria-label="Workspace" className="workspace-nav">
