@@ -48,9 +48,17 @@ export default function PublicCustomerDisplayPage() {
     };
     window.addEventListener('storage', onStorage);
 
+    const onDisplayClick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    };
+    document.addEventListener('click', onDisplayClick);
+
     return () => {
       channel?.close();
       window.removeEventListener('storage', onStorage);
+      document.removeEventListener('click', onDisplayClick);
     };
   }, [slug]);
 
