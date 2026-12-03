@@ -1129,6 +1129,7 @@ export async function getTeamRoster(
     status: 'active' | 'suspended';
     roles: Array<{ id: string; name: string; isSystem: boolean }>;
     branches: Array<{ id: string; name: string }>;
+    featureAccess?: string[] | null;
     joinedAt: string;
   }>;
   pendingInvitations: Array<{
@@ -1269,10 +1270,28 @@ export async function getTeamRoster(
     .eq('organization_id', organizationId)
     .order('name');
 
+  let featureAccessByMemberId = new Map<string, string[] | null>();
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const adminClient = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+    const { data: faRows } = await adminClient
+      .from('organization_members')
+      .select('id, feature_access')
+      .eq('organization_id', organizationId);
+    for (const row of faRows || []) {
+      featureAccessByMemberId.set(row.id, Array.isArray(row.feature_access) ? row.feature_access : null);
+    }
+  }
+
   return {
     success: true,
     canManageTeam: authCheck.authorized,
-    members,
+    members: members.map((m) => ({
+      ...m,
+      featureAccess: featureAccessByMemberId.get(m.membershipId) ?? null,
+    })),
     pendingInvitations,
     availableRoles: (rolesData || []).map((r) => ({
       id: r.id,

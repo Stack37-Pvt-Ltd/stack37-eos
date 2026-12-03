@@ -276,7 +276,9 @@ function AssignmentDialog({ member, roles, branches, busy, onClose, onSave }: {
   const [branchId, setBranchId] = React.useState(member.branches[0]?.id || '');
   const initialRoleName = (roles.find((r) => r.id === (member.roles[0]?.id || ''))?.name || '').toLowerCase();
   const [selectedFeatures, setSelectedFeatures] = React.useState<string[]>(
-    ROLE_DEFAULT_FEATURES[initialRoleName] || ['pos']
+    Array.isArray((member as TeamMember & { featureAccess?: string[] | null }).featureAccess)
+      ? ((member as TeamMember & { featureAccess?: string[] | null }).featureAccess as string[])
+      : ROLE_DEFAULT_FEATURES[initialRoleName] || ['pos']
   );
   const [error, setError] = React.useState('');
   return <Modal title="Assign role and branch" onClose={onClose}>
