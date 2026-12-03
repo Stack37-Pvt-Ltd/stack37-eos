@@ -83,6 +83,7 @@ export function DailySalesLog({
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
+  const [invoiceSearch, setInvoiceSearch] = React.useState('');
   const [showCloseShift, setShowCloseShift] = React.useState(false);
   const [openingCash, setOpeningCash] = React.useState<number>(0);
 
@@ -189,6 +190,20 @@ export function DailySalesLog({
               value={selectedDate}
               onChange={(e) => updateFilters(e.target.value, selectedBranchId)}
               className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="sales-log-invoice" className="block text-xs font-medium text-slate-600">
+              Scan Receipt Barcode / Invoice #
+            </label>
+            <input
+              id="sales-log-invoice"
+              type="search"
+              placeholder="Scan INV-261203-001..."
+              value={invoiceSearch}
+              onChange={(e) => setInvoiceSearch(e.target.value)}
+              className="h-10 w-56 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 focus:border-brand-blue focus:outline-none"
             />
           </div>
 
@@ -326,7 +341,17 @@ export function DailySalesLog({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {sales.map((sale) => (
+                {sales
+                  .filter((sale) => {
+                    const q = invoiceSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      formatInvoiceNumber(sale.receipt_number).toLowerCase().includes(q) ||
+                      sale.receipt_number.toLowerCase().includes(q) ||
+                      sale.customer_label.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((sale) => (
                   <tr key={sale.id} className="hover:bg-slate-50/70">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at)}</td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">

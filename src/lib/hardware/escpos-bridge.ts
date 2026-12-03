@@ -80,11 +80,13 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushBytes(ESC, 0x40);
   // Center align header
   pushBytes(ESC, 0x61, 0x01);
-  pushBytes(ESC, 0x45, 0x01); // Bold on
-  pushBytes(GS, 0x21, 0x11);  // Double width & height
-  pushLine(payload.storeName.toUpperCase());
-  pushBytes(GS, 0x21, 0x00);  // Normal size
-  pushBytes(ESC, 0x45, 0x00); // Bold off
+  if (!(payload.logoUrl && payload.storeName.toLowerCase().includes('uk'))) {
+    pushBytes(ESC, 0x45, 0x01); // Bold on
+    pushBytes(GS, 0x21, 0x11);  // Double width & height
+    pushLine(payload.storeName.toUpperCase());
+    pushBytes(GS, 0x21, 0x00);  // Normal size
+    pushBytes(ESC, 0x45, 0x00); // Bold off
+  }
   if (payload.branchName && payload.branchName.toLowerCase() !== 'headquarters') {
     pushLine(payload.branchName);
   }
