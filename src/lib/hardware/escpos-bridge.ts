@@ -331,6 +331,66 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
   }
 }
 
+async function imageToEscPosRaster(url: string, maxWidthPx = 360): Promise<Uint8Array | null> {
+  if (typeof document === 'undefined' || !url) return null;
+  try {
+    const dataUrl = await resolveLogoDataUrl(url);
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = () => resolve(null);
+      el.src = dataUrl;
+    });
+    if (!img || img.width === 0 || img.height === 0) return null;
+
+    const scale = Math.min(1, maxWidthPx / img.width);
+    const w = Math.max(8, Math.floor((img.width * scale) / 8) * 8);
+    const h = Math.max(8, Math.floor(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+
+    const bytesPerRow = w / 8;
+    const raster = new Uint8Array(8 + bytesPerRow * h);
+    // GS v 0 m xL xH yL yH
+    raster[0] = 0x1d;
+    raster[1] = 0x76;
+    raster[2] = 0x30;
+    raster[3] = 0x00;
+    raster[4] = bytesPerRow & 0xff;
+    raster[5] = (bytesPerRow >> 8) & 0xff;
+    raster[6] = h & 0xff;
+    raster[7] = (h >> 8) & 0xff;
+
+    for (let y = 0; y < h; y++) {
+      for (let xByte = 0; xByte < bytesPerRow; xByte++) {
+        let b = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = xByte * 8 + bit;
+          const idx = (y * w + x) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 160) {
+            b |= 0x80 >> bit;
+          }
+        }
+        raster[8 + y * bytesPerRow + xByte] = b;
+      }
+    }
+    return raster;
+  } catch {
+    return null;
+  }
+}
+
 // Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then iframe fallback
 export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): Promise<void> {
   if (typeof document === 'undefined') return;
@@ -339,7 +399,23 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
   if (sentToBridge) return;
 
-  const sentToUsb = await sendViaWebUSB(escPosBytes);
+  let usbBytes = escPosBytes;
+  if (payload.logoUrl) {
+    const logoRaster = await imageToEscPosRaster(payload.logoUrl);
+    if (logoRaster) {
+      // Prepend center-align + logo raster + line feed before ESC @ (or after ESC @)
+      const prefix = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01]);
+      const lf = new Uint8Array([0x0a]);
+      const combined = new Uint8Array(prefix.length + logoRaster.length + lf.length + escPosBytes.length);
+      combined.set(prefix, 0);
+      combined.set(logoRaster, prefix.length);
+      combined.set(lf, prefix.length + logoRaster.length);
+      combined.set(escPosBytes, prefix.length + logoRaster.length + lf.length);
+      usbBytes = combined;
+    }
+  }
+
+  const sentToUsb = await sendViaWebUSB(usbBytes);
   if (sentToUsb) return;
 
   const esc = (s: string) =>
