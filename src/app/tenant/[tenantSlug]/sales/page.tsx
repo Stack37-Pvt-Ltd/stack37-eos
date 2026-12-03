@@ -83,7 +83,7 @@ export default async function SalesPage(props: {
     const customerRel = row.customers as { name?: string } | Array<{ name?: string }> | null;
     const customerName = Array.isArray(customerRel) ? customerRel[0]?.name : customerRel?.name;
     const walkinNum = walkinNumberBySaleId.get(row.id);
-    const customerLabel = customerName || (walkinNum != null ? `Walkin-${String(walkinNum).padStart(3, '0')}` : 'Walkin-001');
+    const customerLabel = customerName || (walkinNum != null ? `Walk-in-${String(walkinNum).padStart(3, '0')}` : 'Walk-in-001');
 
     return {
       id: row.id,
