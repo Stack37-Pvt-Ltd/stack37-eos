@@ -1042,7 +1042,7 @@ export function RetailPointOfSale({
               </div>
 
               {/* Bill Cart Items */}
-              <div className="flex-1 min-h-0 space-y-2 overflow-y-auto pr-1">
+              <div className="flex-1 min-h-0 space-y-2 overflow-y-auto overflow-x-hidden pr-2">
                 {cartLines.length ? (
                   cartLines.map(({ product, quantity }) => (
                     <div
@@ -1058,16 +1058,16 @@ export function RetailPointOfSale({
                         </p>
 
                         {/* Quantity Stepper + Line Total + Remove */}
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             aria-label={`Remove one ${product.name}`}
                             onClick={() => changeQuantity(product, -1)}
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="min-w-6 text-center text-xs font-bold font-mono">
+                          <span className="min-w-5 text-center text-xs font-bold font-mono">
                             {quantity}
                           </span>
                           <button
@@ -1075,18 +1075,18 @@ export function RetailPointOfSale({
                             aria-label={`Add one ${product.name}`}
                             disabled={quantity >= product.quantity}
                             onClick={() => changeQuantity(product, 1)}
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
-                          <span className="min-w-16 text-right text-xs font-bold text-slate-900 font-mono">
+                          <span className="text-right text-xs font-bold text-slate-900 font-mono">
                             {formatter.format(Number(product.selling_price) * quantity)}
                           </span>
                           <button
                             type="button"
                             aria-label={`Remove ${product.name} from bill`}
                             onClick={() => removeProductFromCart(product.id)}
-                            className="text-slate-400 hover:text-rose-600 transition p-1 cursor-pointer"
+                            className="text-slate-400 hover:text-rose-600 transition p-0.5 cursor-pointer"
                             title="Remove from cart"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
