@@ -19,7 +19,9 @@ import {
   DollarSign,
   CheckCircle2,
   Keyboard,
+  X,
 } from 'lucide-react';
+import { createClient } from '../../lib/supabase/client';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import {
@@ -176,9 +178,90 @@ export function RetailPointOfSale({
   }, [organizationId, products]);
   const [discountPercent, setDiscountPercent] = React.useState('0');
   const [showDiscount, setShowDiscount] = React.useState(false);
+  const [pendingDiscountPct, setPendingDiscountPct] = React.useState(0);
+  const [managerPinInput, setManagerPinInput] = React.useState('');
+  const [managerPinError, setManagerPinError] = React.useState<string | null>(null);
+
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
+  const [showCustomerModal, setShowCustomerModal] = React.useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = React.useState('');
+  const [customerSearchResults, setCustomerSearchResults] = React.useState<
+    Array<{ id: string; name: string; phone: string | null }>
+  >([]);
+  const [customerSearchBusy, setCustomerSearchBusy] = React.useState(false);
+  const [newCustomerBusy, setNewCustomerBusy] = React.useState(false);
+  const [newCustomerError, setNewCustomerError] = React.useState<string | null>(null);
   const [customerName, setCustomerName] = React.useState('');
   const [customerPhone, setCustomerPhone] = React.useState('');
+
+  React.useEffect(() => {
+    if (!showCustomerModal) return;
+    let active = true;
+    const term = customerSearchQuery.trim();
+    const timer = setTimeout(async () => {
+      setCustomerSearchBusy(true);
+      try {
+        const sb = createClient();
+        let q = sb
+          .from('customers')
+          .select('id, name, phone')
+          .eq('organization_id', organizationId)
+          .order('name', { ascending: true })
+          .limit(15);
+        if (term) {
+          q = q.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
+        }
+        const { data } = await q;
+        if (active) setCustomerSearchResults(data || []);
+      } finally {
+        if (active) setCustomerSearchBusy(false);
+      }
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showCustomerModal, customerSearchQuery, organizationId]);
+
+  async function handleSaveNewCustomer(e: React.FormEvent) {
+    e.preventDefault();
+    const name = customerName.trim();
+    const phone = customerPhone.trim();
+    if (!name || !phone) {
+      setNewCustomerError('Please enter both customer name and phone number.');
+      return;
+    }
+    setNewCustomerBusy(true);
+    setNewCustomerError(null);
+    try {
+      const sb = createClient();
+      const { data, error: insertErr } = await sb
+        .from('customers')
+        .insert({ organization_id: organizationId, name, phone })
+        .select('id, name, phone')
+        .single();
+      if (insertErr) {
+        setNewCustomerError(insertErr.message);
+        return;
+      }
+      setCustomerName(data.name);
+      setCustomerPhone(data.phone || '');
+      setIncludeCustomer(true);
+      setShowCustomerModal(false);
+    } finally {
+      setNewCustomerBusy(false);
+    }
+  }
+
+  function applyDiscountFromModal(pct: number) {
+    if (pct > 20 && !managerPinInput.trim()) {
+      setManagerPinError('Manager PIN is required for discounts above 20%.');
+      return;
+    }
+    setDiscountPercent(String(pct));
+    setManagerPinError(null);
+    setShowDiscount(false);
+  }
   const [tenders, setTenders] = React.useState<Tender[]>([{ method: 'cash', amount: '0.00' }]);
   const [cashTendered, setCashTendered] = React.useState<string>('');
   const [showStock, setShowStock] = React.useState(showStockBalances);
@@ -1051,25 +1134,32 @@ export function RetailPointOfSale({
               </div>
 
               {/* Quick Action Buttons: Add Customer & Add Discount */}
-              <div className="space-y-2 border-t border-brand-line pt-3">
+              <div className="border-t border-brand-line pt-3">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={Object.keys(basket).length === 0}
-                    onClick={() => setIncludeCustomer((prev) => !prev)}
+                    onClick={() => {
+                      setNewCustomerError(null);
+                      setShowCustomerModal(true);
+                    }}
                     className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                       includeCustomer
                         ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {includeCustomer ? 'Customer Added ✓' : '+ Add Customer'}
+                    {includeCustomer && customerName ? `${customerName} ✓` : '+ Add Customer'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowDiscount((prev) => !prev)}
+                    onClick={() => {
+                      setPendingDiscountPct(Number(discountPercent) || 0);
+                      setManagerPinError(null);
+                      setShowDiscount(true);
+                    }}
                     className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
-                      showDiscount || Number(discountPercent) > 0
+                      Number(discountPercent) > 0
                         ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
@@ -1077,75 +1167,206 @@ export function RetailPointOfSale({
                     {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
                   </button>
                 </div>
+              </div>
 
-                {includeCustomer && (
-                  <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                    <label className="block space-y-1 text-xs font-medium text-slate-600">
-                      Customer name
-                      <input
-                        ref={customerPhoneInput}
-                        required
-                        minLength={1}
-                        maxLength={160}
-                        autoComplete="name"
-                        value={customerName}
-                        onChange={(event) => setCustomerName(event.target.value)}
-                        className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
-                      />
-                    </label>
-                    <label className="block space-y-1 text-xs font-medium text-slate-600">
-                      Phone number
-                      <input
-                        ref={customerPhoneInput}
-                        required
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        value={customerPhone}
-                        onChange={(event) => setCustomerPhone(event.target.value)}
-                        className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
-                        placeholder="+94 77 123 4567"
-                      />
-                    </label>
-                  </div>
-                )}
-
-                {showDiscount && (
-                  <div className="space-y-1.5 pt-1">
+              {/* Customer Search & New Customer Popup */}
+              {showCustomerModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-4">
                     <div className="flex items-center justify-between">
-                      <label htmlFor="pos-discount-input" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                        Discount (%)
-                      </label>
-                      <div className="flex gap-1">
+                      <h3 className="text-base font-bold text-slate-900">Select or Add Customer</h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomerModal(false)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                        <input
+                          type="search"
+                          autoFocus
+                          placeholder="Search by phone number or name..."
+                          value={customerSearchQuery}
+                          onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                          className="min-h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                        />
+                      </div>
+
+                      <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+                        {customerSearchBusy ? (
+                          <p className="p-3 text-xs text-slate-500">Searching...</p>
+                        ) : customerSearchResults.length === 0 ? (
+                          <p className="p-3 text-xs text-slate-500">No matching customers found.</p>
+                        ) : (
+                          customerSearchResults.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomerName(c.name);
+                                setCustomerPhone(c.phone || '');
+                                setIncludeCustomer(true);
+                                setShowCustomerModal(false);
+                              }}
+                              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                            >
+                              <span className="font-semibold text-slate-900">{c.name}</span>
+                              <span className="text-slate-500">{c.phone || '—'}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSaveNewCustomer} className="space-y-3 border-t border-slate-200 pt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        New Customer
+                      </p>
+                      {newCustomerError && (
+                        <p className="text-xs text-rose-600">{newCustomerError}</p>
+                      )}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Customer name"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          className="min-h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs"
+                        />
+                        <input
+                          type="tel"
+                          required
+                          placeholder="+94 77 123 4567"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          className="min-h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        {includeCustomer && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIncludeCustomer(false);
+                              setCustomerName('');
+                              setCustomerPhone('');
+                              setShowCustomerModal(false);
+                            }}
+                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                          >
+                            Remove Customer
+                          </button>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={newCustomerBusy}
+                          className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-50"
+                        >
+                          {newCustomerBusy ? 'Saving...' : 'Save & Select'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Discount Slider Popup */}
+              {showDiscount && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                  <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-bold text-slate-900">Apply Discount</h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowDiscount(false)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-600">Discount Percentage</span>
+                        <span className="text-lg font-bold text-brand-blue">{pendingDiscountPct}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={50}
+                        step={1}
+                        value={pendingDiscountPct}
+                        onChange={(e) => {
+                          setPendingDiscountPct(Number(e.target.value));
+                          setManagerPinError(null);
+                        }}
+                        className="w-full accent-brand-blue cursor-pointer"
+                      />
+                      <div className="flex justify-between gap-1.5">
                         {QUICK_DISCOUNTS.map((pct) => (
                           <button
                             key={pct}
                             type="button"
-                            onClick={() => setDiscountPercent(String(pct))}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
-                              discountPercent === String(pct)
+                            onClick={() => applyDiscountFromModal(pct)}
+                            className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition cursor-pointer ${
+                              pendingDiscountPct === pct
                                 ? 'bg-brand-blue text-white'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                             }`}
                           >
                             {pct}%
                           </button>
                         ))}
                       </div>
+
+                      {pendingDiscountPct > 20 && (
+                        <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                          <label className="block text-xs font-semibold text-amber-900">
+                            Manager PIN required (over 20%)
+                          </label>
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            placeholder="Enter Manager PIN"
+                            value={managerPinInput}
+                            onChange={(e) => {
+                              setManagerPinInput(e.target.value);
+                              setManagerPinError(null);
+                            }}
+                            className="min-h-9 w-full rounded-md border border-amber-300 bg-white px-2.5 text-xs"
+                          />
+                          {managerPinError && (
+                            <p className="text-xs text-rose-600">{managerPinError}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <input
-                      id="pos-discount-input"
-                      type="number"
-                      min="0"
-                      max="20"
-                      step="0.01"
-                      value={discountPercent}
-                      onChange={(event) => setDiscountPercent(event.target.value)}
-                      className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
-                    />
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowDiscount(false)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyDiscountFromModal(pendingDiscountPct)}
+                        className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90"
+                      >
+                        Apply Discount
+                      </button>
+                    </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Subtotal, Discount & Total Due Summary */}
               <div className="space-y-1 rounded-lg bg-slate-50 p-2.5 text-xs">
