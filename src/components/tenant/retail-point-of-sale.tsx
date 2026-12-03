@@ -950,7 +950,7 @@ export function RetailPointOfSale({
 
             {/* Product Grid / Cards Catalog */}
             <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-xl border border-brand-line bg-slate-50/50 p-2">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
                 {filteredProducts.slice(0, 60).map((product) => {
                   const qtyInCart = basket[product.id] || 0;
                   const isPulsing = justAddedId === product.id;
@@ -963,7 +963,7 @@ export function RetailPointOfSale({
                       type="button"
                       disabled={!salesPermission}
                       onClick={() => addProduct(product)}
-                      className={`relative flex flex-col justify-between rounded-xl border bg-white p-3 text-left transition-all cursor-pointer active:scale-[0.98] min-h-[96px] ${
+                      className={`relative flex min-w-0 w-full flex-col justify-between overflow-hidden rounded-xl border bg-white p-3 text-left transition-all cursor-pointer active:scale-[0.98] min-h-[96px] ${
                         isOutOfStock
                           ? 'border-amber-200 hover:border-brand-blue hover:shadow-xs'
                           : 'border-slate-200 hover:border-brand-blue hover:shadow-xs'
