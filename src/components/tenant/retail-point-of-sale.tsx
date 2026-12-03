@@ -1206,30 +1206,36 @@ export function RetailPointOfSale({
                 {tenders.map((tender, index) => (
                   <div
                     key={tender.method}
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto] items-end gap-2"
+                    className={`grid items-end gap-2 ${
+                      tenders.length > 1
+                        ? 'grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto]'
+                        : 'grid-cols-[minmax(0,1fr)_auto]'
+                    }`}
                   >
-                    <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
-                      <span>{tenders.length > 1 ? `Payment ${index + 1}` : 'Payment method'}</span>
-                      <select
-                        value={tender.method}
-                        onChange={(event) =>
-                          updateTender(index, { method: event.target.value as RetailTenderMethod })
-                        }
-                        className="min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
-                      >
-                        {tenderMethods
-                          .filter(
-                            ({ id }) =>
-                              id === tender.method ||
-                              !tenders.some((row, rowIndex) => rowIndex !== index && row.method === id)
-                          )
-                          .map(({ id, label }) => (
-                            <option key={id} value={id}>
-                              {label}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
+                    {tenders.length > 1 && (
+                      <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
+                        <span>{`Payment ${index + 1}`}</span>
+                        <select
+                          value={tender.method}
+                          onChange={(event) =>
+                            updateTender(index, { method: event.target.value as RetailTenderMethod })
+                          }
+                          className="min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
+                        >
+                          {tenderMethods
+                            .filter(
+                              ({ id }) =>
+                                id === tender.method ||
+                                !tenders.some((row, rowIndex) => rowIndex !== index && row.method === id)
+                            )
+                            .map(({ id, label }) => (
+                              <option key={id} value={id}>
+                                {label}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
 
                     <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
                       <span>Amount</span>
