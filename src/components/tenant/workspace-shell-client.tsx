@@ -280,7 +280,7 @@ export function WorkspaceShellClient({
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 min-w-0 overflow-x-clip p-4 sm:p-6">
+        <main id="main-content" className={`flex-1 min-w-0 overflow-x-clip ${isPosRoute ? 'p-3 lg:overflow-hidden' : 'p-4 sm:p-6'}`}>
           <div className="max-w-[1240px] mx-auto w-full">{children}</div>
         </main>
       </div>
