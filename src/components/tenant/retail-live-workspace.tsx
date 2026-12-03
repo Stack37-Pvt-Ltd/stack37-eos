@@ -192,7 +192,7 @@ export function RetailLiveWorkspace({
               type="button"
               onClick={() => setActiveTab('pos')}
               className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'pos'
+                (activeTab as string) === 'pos'
                   ? 'bg-white text-brand-blue shadow-xs'
                   : 'text-slate-600 hover:text-brand-navy'
               }`}
