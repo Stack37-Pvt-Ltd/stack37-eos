@@ -48,19 +48,19 @@ export function WorkspaceShellClient({
     syncFs();
     document.addEventListener('fullscreenchange', syncFs);
 
-    const onPosInteract = (e: Event) => {
+    const onPosInteract = (e: MouseEvent) => {
       if (!isPosRoute) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('[data-fs-toggle], select, option')) return;
       if (!document.fullscreenElement) {
-        void document.documentElement.requestFullscreen?.().catch(() => {});
+        document.documentElement.requestFullscreen().catch(() => {});
       }
     };
-    window.addEventListener('pointerdown', onPosInteract, { capture: true });
+    document.addEventListener('click', onPosInteract);
 
     return () => {
       document.removeEventListener('fullscreenchange', syncFs);
-      window.removeEventListener('pointerdown', onPosInteract, { capture: true });
+      document.removeEventListener('click', onPosInteract);
     };
   }, [isPosRoute]);
 
