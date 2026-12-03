@@ -177,7 +177,7 @@ export async function sendInvitationEmail(
         auth: { autoRefreshToken: false, persistSession: false },
       });
       const { error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(options.to, {
-        redirectTo: options.acceptUrl,
+        redirectTo: options.actionUrl,
         data: {
           organization_name: options.organizationName,
           role_name: options.roleName,
