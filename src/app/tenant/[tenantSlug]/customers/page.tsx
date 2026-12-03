@@ -22,7 +22,7 @@ export default async function CustomersPage(props: {
   const [{ data: member }, { data: memberRoles }] = await Promise.all([
     supabase
       .from('organization_members')
-      .select('is_owner')
+      .select('is_owner, feature_access')
       .eq('organization_id', organization.id)
       .eq('id', membership.id)
       .maybeSingle(),
@@ -33,7 +33,10 @@ export default async function CustomersPage(props: {
       .eq('membership_id', membership.id),
   ]);
 
-  if (member?.is_owner) {
+  const hasCustomerFeature =
+    Array.isArray(member?.feature_access) && member.feature_access.includes('customers');
+
+  if (member?.is_owner || hasCustomerFeature) {
     customerReadPermission = true;
     customerManagePermission = true;
   } else {
