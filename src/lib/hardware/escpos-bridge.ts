@@ -95,9 +95,8 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   }
   if (payload.storePhone?.trim()) {
     const phones = payload.storePhone.split('/').map((p) => p.trim()).filter(Boolean);
-    if (phones[0]) pushLine(`Tel: ${phones[0]}`);
-    for (let i = 1; i < phones.length; i++) {
-      pushLine(phones[i]);
+    for (const p of phones) {
+      pushLine(p);
     }
   }
   if (payload.storeName.toLowerCase().includes('uk')) {
@@ -148,7 +147,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
       : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
   pushLine(padLR('Paid By', paidByLabel));
-  pushLine(padLR('Given Money', `${payload.currency} ${givenAmount.toFixed(2)}`));
+  pushLine(padLR('Given', `${payload.currency} ${givenAmount.toFixed(2)}`));
   pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   pushLine(divider);
 
@@ -498,7 +497,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
             .split('/')
             .map((p) => p.trim())
             .filter(Boolean)
-            .map((p, idx) => `<div style="font-size:12px;font-weight:700;">${idx === 0 ? `Tel: ${esc(p)}` : esc(p)}</div>`)
+            .map((p) => `<div style="font-size:12px;font-weight:700;">${esc(p)}</div>`)
             .join('')
         : ''
     }
@@ -546,7 +545,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
     <tr><td style="font-size:11px;">Paid By</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(paidByLabel)}</td></tr>
-    <tr><td style="font-size:11px;">Given Money</td><td style="text-align:right;font-size:11px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-size:11px;">Given</td><td style="text-align:right;font-size:11px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
     <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>
