@@ -130,7 +130,9 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     pushLine(padLR(`Discount${pctLabel}`, `-${payload.currency} ${payload.discountAmount.toFixed(2)}`));
   }
   pushBytes(ESC, 0x45, 0x01);
+  pushBytes(GS, 0x21, 0x01); // Double height for TOTAL
   pushLine(padLR('TOTAL', `${payload.currency} ${payload.total.toFixed(2)}`));
+  pushBytes(GS, 0x21, 0x00);
   pushBytes(ESC, 0x45, 0x00);
 
   const paidByLabel =
