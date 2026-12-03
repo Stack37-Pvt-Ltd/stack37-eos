@@ -978,27 +978,22 @@ export function RetailPointOfSale({
                         <h4 className="line-clamp-2 pr-5 text-xs font-semibold text-brand-navy">
                           {product.name}
                         </h4>
-                        <p className="mt-1 text-[11px] font-mono text-slate-500">
-                          {product.sku}
+                        <p
+                          className={`mt-1 text-[11px] font-semibold ${
+                            isOutOfStock
+                              ? 'text-rose-600'
+                              : product.quantity <= 5
+                              ? 'text-amber-600'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {isOutOfStock ? 'Out of stock' : `${product.quantity} in stock`}
                         </p>
                       </div>
                       <div className="mt-2 flex items-baseline justify-between">
                         <span className="text-xs font-bold text-slate-900">
                           {formatter.format(Number(product.selling_price))}
                         </span>
-                        {showStock && (
-                          <span
-                            className={`text-[10px] font-semibold ${
-                              isOutOfStock
-                                ? 'text-rose-600'
-                                : product.quantity <= 5
-                                ? 'text-amber-600'
-                                : 'text-slate-500'
-                            }`}
-                          >
-                            {isOutOfStock ? 'Out of stock' : `${product.quantity} in stock`}
-                          </span>
-                        )}
                       </div>
                     </button>
                   );
