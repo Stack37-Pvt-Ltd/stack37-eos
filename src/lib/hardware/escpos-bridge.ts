@@ -96,6 +96,9 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   if (payload.storePhone?.trim()) {
     pushLine(`Tel: ${payload.storePhone.trim()}`);
   }
+  if (payload.storeName.toLowerCase().includes('uk')) {
+    pushLine('Open: 10 AM - 11 PM');
+  }
   pushLine('');
 
   // Left align invoice, date, customer & items
@@ -482,6 +485,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
     ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
     ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
+    ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:700;">Open: 10 AM - 11 PM</div>` : ''}
   </div>
   <div style="margin-top:34px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
   <div style="font-size:11px;font-weight:600;">${esc(
