@@ -279,11 +279,24 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   printWin.document.write(html);
   printWin.document.close();
   printWin.focus();
+
+  const imgs = Array.from(printWin.document.images || []);
+  const waitForImages = Promise.all(
+    imgs.map(
+      (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener('load', () => resolve(), { once: true });
+              img.addEventListener('error', () => resolve(), { once: true });
+            })
+    )
+  );
+  await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
+
+  printWin.print();
   setTimeout(() => {
-    printWin.print();
-    setTimeout(() => {
-      try { printWin.close(); } catch {}
-      window.dispatchEvent(new Event('stackies-after-print'));
-    }, 500);
-  }, 200);
+    try { printWin.close(); } catch {}
+    window.dispatchEvent(new Event('stackies-after-print'));
+  }, 500);
 }
