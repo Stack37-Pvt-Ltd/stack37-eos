@@ -195,7 +195,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 <head>
   <meta charset="utf-8" />
   <style>
-    @page { size: 80mm auto; margin: 2mm 2mm 16mm 2mm; }
+    @page { size: 80mm auto; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
       width: 74mm;
