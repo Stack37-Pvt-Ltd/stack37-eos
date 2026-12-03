@@ -175,6 +175,7 @@ export function RetailPointOfSale({
     };
   }, [organizationId, products]);
   const [discountPercent, setDiscountPercent] = React.useState('0');
+  const [showDiscount, setShowDiscount] = React.useState(false);
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [customerName, setCustomerName] = React.useState('');
   const [customerPhone, setCustomerPhone] = React.useState('');
@@ -1049,25 +1050,34 @@ export function RetailPointOfSale({
                 )}
               </div>
 
-              {/* Customer Details Accordion (Optional) */}
-              <fieldset className="space-y-2 border-t border-brand-line pt-3">
-                <legend className="font-semibold text-xs uppercase tracking-wider text-slate-600">
-                  Customer details (optional)
-                </legend>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
+              {/* Quick Action Buttons: Add Customer & Add Discount */}
+              <div className="space-y-2 border-t border-brand-line pt-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
                     disabled={Object.keys(basket).length === 0}
-                    checked={includeCustomer}
-                    onChange={(event) => setIncludeCustomer(event.target.checked)}
-                    className="h-3.5 w-3.5 rounded-sm accent-brand-blue disabled:opacity-40"
-                  />
-                  <span>
-                    {Object.keys(basket).length === 0
-                      ? 'Scan at least 1 item to attach a customer (Default: Customer Walking)'
-                      : 'Add a customer to this receipt (Default: Customer Walking)'}
-                  </span>
-                </label>
+                    onClick={() => setIncludeCustomer((prev) => !prev)}
+                    className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                      includeCustomer
+                        ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {includeCustomer ? 'Customer Added ✓' : '+ Add Customer'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDiscount((prev) => !prev)}
+                    className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
+                      showDiscount || Number(discountPercent) > 0
+                        ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
+                  </button>
+                </div>
+
                 {includeCustomer && (
                   <div className="grid gap-2 pt-1 sm:grid-cols-2">
                     <label className="block space-y-1 text-xs font-medium text-slate-600">
@@ -1099,41 +1109,42 @@ export function RetailPointOfSale({
                     </label>
                   </div>
                 )}
-              </fieldset>
 
-              {/* Discount Selector */}
-              <div className="space-y-1.5 border-t border-brand-line pt-3">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="pos-discount-input" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    Order discount (%)
-                  </label>
-                  <div className="flex gap-1">
-                    {QUICK_DISCOUNTS.map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        onClick={() => setDiscountPercent(String(pct))}
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
-                          discountPercent === String(pct)
-                            ? 'bg-brand-blue text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        {pct}%
-                      </button>
-                    ))}
+                {showDiscount && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="pos-discount-input" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        Discount (%)
+                      </label>
+                      <div className="flex gap-1">
+                        {QUICK_DISCOUNTS.map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => setDiscountPercent(String(pct))}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                              discountPercent === String(pct)
+                                ? 'bg-brand-blue text-white'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {pct}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <input
+                      id="pos-discount-input"
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="0.01"
+                      value={discountPercent}
+                      onChange={(event) => setDiscountPercent(event.target.value)}
+                      className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
+                    />
                   </div>
-                </div>
-                <input
-                  id="pos-discount-input"
-                  type="number"
-                  min="0"
-                  max="20"
-                  step="0.01"
-                  value={discountPercent}
-                  onChange={(event) => setDiscountPercent(event.target.value)}
-                  className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
-                />
+                )}
               </div>
 
               {/* Subtotal, Discount & Total Due Summary */}
