@@ -17,8 +17,14 @@ export type InviteStaffInput = z.infer<typeof InviteStaffSchema>;
  */
 export const AcceptInvitationSchema = z.object({
   token: z.string().min(32, { message: 'Invalid invitation token format.' }).trim(),
-  fullName: z.string().min(2, { message: 'Full name must be at least 2 characters.' }).max(100).optional(),
-  password: z.string().min(8, { message: 'Password must be at least 8 characters.' }).optional(),
+  fullName: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(2, { message: 'Full name must be at least 2 characters.' }).max(100).optional()
+  ),
+  password: z.preprocess(
+    (v) => (typeof v === 'string' && v === '' ? undefined : v),
+    z.string().min(8, { message: 'Password must be at least 8 characters.' }).optional()
+  ),
 });
 
 export type AcceptInvitationInput = z.infer<typeof AcceptInvitationSchema>;
