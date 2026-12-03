@@ -244,7 +244,7 @@ export function WorkspaceShellClient({
               <Menu className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <div className="text-sm font-medium text-slate-900 truncate">
-              {isPosRoute ? 'POS Counter' : orgName}
+              {isPosRoute ? 'POS Counter' : 'Workspace'}
             </div>
           </div>
 

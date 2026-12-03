@@ -177,7 +177,7 @@ export function RetailLiveWorkspace({
             </span>
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-navy">
-            {organizationName} POS
+            Inventory &amp; Catalog
           </h1>
           <p className="text-xs text-slate-500">
             Operating Branch: <strong className="text-slate-700">{activeBranchName}</strong>
@@ -291,7 +291,7 @@ export function RetailLiveWorkspace({
             <div>
               <h2 className="text-lg font-bold text-brand-navy">Inventory Management</h2>
               <p className="text-xs text-slate-500">
-                Track and update on-hand quantities for {organizationName} ({activeBranchName}).
+                Track and update on-hand quantities for {activeBranchName}.
               </p>
             </div>
 
