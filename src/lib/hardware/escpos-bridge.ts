@@ -1,11 +1,20 @@
 // ESC/POS Thermal Receipt & RJ11 Cash Drawer Bridge (Plane 5: TASK-5.1.1 & TASK-5.2.3)
 
 export function formatInvoiceNumber(raw: string): string {
-  const m = raw.match(/^[A-Za-z]+-(\d{8})-0*(\d+)$/);
-  if (m) {
-    return `Inv-${m[1]}-${m[2].padStart(4, '0')}`;
+  const m8 = raw.match(/^[A-Za-z]+-(\d{8})-0*(\d+)$/);
+  if (m8) {
+    return `INV-${m8[1].slice(2)}-${m8[2].padStart(3, '0')}`;
   }
-  return raw.replace(/^UKS-/i, 'Inv-');
+  const m6 = raw.match(/^[A-Za-z]+-(\d{6})-0*(\d+)$/);
+  if (m6) {
+    return `INV-${m6[1]}-${m6[2].padStart(3, '0')}`;
+  }
+  return raw.replace(/^UKS-/i, 'INV-');
+}
+
+export function buildEbillUrl(tenantSlug: string, receiptNumber: string, randomSuffix?: string): string {
+  const suffix = randomSuffix || String(Math.floor(100 + Math.random() * 900));
+  return `https://stackies.stack37.com/${encodeURIComponent(tenantSlug)}/${formatInvoiceNumber(receiptNumber)}${suffix}`;
 }
 
 export type EscPosReceiptPayload = {

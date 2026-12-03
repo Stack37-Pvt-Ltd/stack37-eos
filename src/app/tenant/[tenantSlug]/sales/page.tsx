@@ -47,29 +47,56 @@ export default async function SalesPage(props: {
 
   let query = supabase
     .from('retail_sales')
-    .select('id, receipt_number, payment_method, subtotal, tax_total, total, created_at, branch_id')
+    .select('id, receipt_number, payment_method, subtotal, tax_total, total, created_at, branch_id, customer_id, customers(name)')
     .eq('organization_id', organization.id)
     .gte('created_at', startOfDay)
     .lte('created_at', endOfDay)
     .order('created_at', { ascending: false })
     .limit(200);
 
+  let priorWalkinQuery = supabase
+    .from('retail_sales')
+    .select('id', { count: 'exact', head: true })
+    .eq('organization_id', organization.id)
+    .is('customer_id', null)
+    .lt('created_at', startOfDay);
+
   if (selectedBranchId !== 'all') {
     query = query.eq('branch_id', selectedBranchId);
+    priorWalkinQuery = priorWalkinQuery.eq('branch_id', selectedBranchId);
   }
 
-  const { data: rows } = await query;
+  const [{ data: rows }, { count: priorWalkinCount }] = await Promise.all([query, priorWalkinQuery]);
 
-  const sales: DailySaleEntry[] = (rows || []).map((row) => ({
-    id: row.id,
-    receipt_number: row.receipt_number,
-    payment_method: row.payment_method,
-    subtotal: Number(row.subtotal || 0),
-    tax_total: Number(row.tax_total || 0),
-    total: Number(row.total || 0),
-    created_at: row.created_at,
-    branch_name: branchNameById.get(row.branch_id) || null,
-  }));
+  // Number walk-in customers chronologically starting after the previous day's last walk-in count
+  const walkinNumberBySaleId = new Map<string, number>();
+  let walkinCounter = priorWalkinCount || 0;
+  const chronologicalRows = [...(rows || [])].reverse();
+  for (const row of chronologicalRows) {
+    if (!row.customer_id) {
+      walkinCounter += 1;
+      walkinNumberBySaleId.set(row.id, walkinCounter);
+    }
+  }
+
+  const sales: DailySaleEntry[] = (rows || []).map((row) => {
+    const customerRel = row.customers as { name?: string } | Array<{ name?: string }> | null;
+    const customerName = Array.isArray(customerRel) ? customerRel[0]?.name : customerRel?.name;
+    const walkinNum = walkinNumberBySaleId.get(row.id);
+    const customerLabel = customerName || (walkinNum != null ? `Walkin-${String(walkinNum).padStart(3, '0')}` : 'Walkin-001');
+
+    return {
+      id: row.id,
+      receipt_number: row.receipt_number,
+      customer_label: customerLabel,
+      payment_method: row.payment_method,
+      subtotal: Number(row.subtotal || 0),
+      tax_total: Number(row.tax_total || 0),
+      total: Number(row.total || 0),
+      created_at: row.created_at,
+      branch_name: branchNameById.get(row.branch_id) || null,
+    };
+  });
 
   return (
     <div className="space-y-6">

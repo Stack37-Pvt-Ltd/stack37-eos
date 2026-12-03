@@ -3,10 +3,12 @@
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Receipt } from 'lucide-react';
+import { formatInvoiceNumber } from '../../lib/hardware/escpos-bridge';
 
 export type DailySaleEntry = {
   id: string;
   receipt_number: string;
+  customer_label: string;
   payment_method: string;
   subtotal: number;
   tax_total: number;
@@ -136,6 +138,7 @@ export function DailySalesLog({
                 <tr>
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Receipt #</th>
+                  <th className="px-4 py-3">Customer</th>
                   {branches.length > 1 && <th className="px-4 py-3">Branch</th>}
                   <th className="px-4 py-3">Payment</th>
                   <th className="px-4 py-3 text-right">Subtotal</th>
@@ -147,7 +150,10 @@ export function DailySalesLog({
                 {sales.map((sale) => (
                   <tr key={sale.id} className="hover:bg-slate-50/70">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">{sale.receipt_number}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                      {formatInvoiceNumber(sale.receipt_number)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">{sale.customer_label}</td>
                     {branches.length > 1 && (
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{sale.branch_name || '—'}</td>
                     )}
