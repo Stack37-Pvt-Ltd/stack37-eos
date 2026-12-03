@@ -36,7 +36,6 @@ export function WorkspaceNavigation({
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
   const items = [
-    { href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: !inSettings && !inTeam && !inRetail && !inSales && !inCustomers && !inInventory && !inEngines && !inFinance },
     { href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
     { href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
     { href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
@@ -45,10 +44,7 @@ export function WorkspaceNavigation({
           { href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
         ]
       : []),
-    { href: enginesHref, label: 'Operations', icon: Briefcase, active: inEngines },
-    { href: financeHref, label: 'Finance', icon: BookOpen, active: inFinance },
     { href: teamHref, label: 'Team', icon: Users, active: inTeam },
-    { href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },
   ];
 
   return (
