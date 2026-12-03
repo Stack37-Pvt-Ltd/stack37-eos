@@ -170,9 +170,9 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     .join('');
 
   const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
-  const storeAddress = payload.storeAddress || 'No 47 Pagoda Road, Nugegoda';
-  const storePhone = payload.storePhone || '074 255 172';
-  const logoSrc = payload.logoUrl || (typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : '/bella-italia-bw.png');
+  const storeAddress = payload.storeAddress || '';
+  const storePhone = payload.storePhone || '';
+  const logoSrc = payload.logoUrl || '';
   const paidByLabel = (payload.tenders || []).map((t) => t.method.toUpperCase()).join(' + ') || 'CASH';
   const givenAmount = payload.cashTendered != null && payload.cashTendered > 0
     ? payload.cashTendered
@@ -208,11 +208,11 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 </head>
 <body>
   <div class="center">
-    <img src="${esc(logoSrc)}" alt="Bella Italia" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />
+    ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>
     <div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>
-    <div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>
-    <div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>
+    ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
+    ${storePhone ? `<div style="font-size:12px;font-weight:700;">Tel: ${esc(storePhone)}</div>` : ''}
     <div style="margin-top:4px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
     <div style="font-size:11px;font-weight:600;">${esc(new Date(payload.createdAt).toLocaleString())}</div>
     ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}

@@ -388,13 +388,23 @@ export function RetailPointOfSale({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [holdCurrentCart, recallHeldCart]);
 
+  const isBellaItalia = organizationName.toLowerCase().includes('bella');
+  const receiptBranding = React.useMemo(
+    () => ({
+      storeAddress: isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : undefined,
+      storePhone: isBellaItalia ? '074 255 172' : undefined,
+      logoUrl: isBellaItalia && typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : undefined,
+    }),
+    [isBellaItalia]
+  );
+
   React.useEffect(() => {
     if (!receipt || !printAfterSave.current) return;
     printAfterSave.current = false;
     printThermalReceiptIframe({
       storeName: organizationName,
       branchName,
-      storePhone: '074 255 172',
+      ...receiptBranding,
       receiptNumber: receipt.receiptNumber,
       createdAt: receipt.createdAt,
       currency,
@@ -409,7 +419,7 @@ export function RetailPointOfSale({
       changeDue: lastReceiptCash?.balance ?? null,
       paperWidth: 80,
     });
-  }, [receipt, organizationName, branchName, currency, lastReceiptCash]);
+  }, [receipt, organizationName, branchName, currency, lastReceiptCash, receiptBranding]);
 
   function triggerAddFeedback(productId: string) {
     setJustAddedId(productId);
@@ -930,6 +940,7 @@ export function RetailPointOfSale({
                         printThermalReceiptIframe({
                           storeName: organizationName,
                           branchName,
+                          ...receiptBranding,
                           receiptNumber: 'BILL-PREVIEW',
                           createdAt: new Date().toISOString(),
                           currency,
@@ -1394,6 +1405,7 @@ export function RetailPointOfSale({
                       printThermalReceiptIframe({
                         storeName: organizationName,
                         branchName,
+                        ...receiptBranding,
                         receiptNumber: receipt.receiptNumber,
                         createdAt: receipt.createdAt,
                         currency,
