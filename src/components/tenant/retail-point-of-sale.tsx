@@ -944,7 +944,7 @@ export function RetailPointOfSale({
             )}
 
             {/* Product Grid / Cards Catalog */}
-            <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-brand-line bg-slate-50/50 p-2">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-xl border border-brand-line bg-slate-50/50 p-2">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
                 {filteredProducts.slice(0, 60).map((product) => {
                   const qtyInCart = basket[product.id] || 0;
