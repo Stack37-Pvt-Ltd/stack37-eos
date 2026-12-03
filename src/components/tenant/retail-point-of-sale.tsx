@@ -344,14 +344,17 @@ export function RetailPointOfSale({
     return ['All', ...Array.from(set).sort()];
   }, [allProducts]);
 
-  // Cart Lines calculation
-  const cartLines = React.useMemo(
-    () =>
-      allProducts
-        .filter((product) => (basket[product.id] || 0) > 0)
-        .map((product) => ({ product, quantity: basket[product.id] })),
-    [basket, allProducts]
-  );
+  // Cart Lines calculation (newest added item at the top)
+  const cartLines = React.useMemo(() => {
+    const byId = new Map(allProducts.map((p) => [p.id, p]));
+    return Object.entries(basket)
+      .filter(([, qty]) => qty > 0)
+      .reverse()
+      .flatMap(([id, quantity]) => {
+        const product = byId.get(id);
+        return product ? [{ product, quantity }] : [];
+      });
+  }, [basket, allProducts]);
 
   const subtotal =
     cartLines.reduce(
