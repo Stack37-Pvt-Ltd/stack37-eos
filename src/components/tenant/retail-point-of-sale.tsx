@@ -140,7 +140,18 @@ export function RetailPointOfSale({
   const basketRef = React.useRef<Record<string, number>>({});
   const [query, setQuery] = React.useState('');
   const deferredQuery = React.useDeferredValue(query);
-  const [activeCategory, setActiveCategory] = React.useState('All');
+  const [activeCategory, setActiveCategory] = React.useState('Recent');
+  const [recentProductIds, setRecentProductIds] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(`stackies_recent_pos_${organizationId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setRecentProductIds(parsed.filter((id) => typeof id === 'string'));
+      }
+    } catch {}
+  }, [organizationId]);
   const [heldCarts, setHeldCarts] = React.useState<Array<{ id: string; label: string; basket: Record<string, number> }>>([]);
   const [scaleWeight, setScaleWeight] = React.useState(0);
   const [scaleTare, setScaleTare] = React.useState(0);
@@ -346,7 +357,7 @@ export function RetailPointOfSale({
         set.add(p.category_name.trim());
       }
     }
-    return ['All', ...Array.from(set).sort()];
+    return ['Recent', ...Array.from(set).sort()];
   }, [allProducts]);
 
   // Cart Lines calculation (newest added item at the top)
@@ -397,8 +408,8 @@ export function RetailPointOfSale({
   // Fast filtered catalog search
   const filteredProducts = React.useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
-    return products.filter((product) => {
-      const matchesCat = activeCategory === 'All' || product.category_name === activeCategory;
+    const list = products.filter((product) => {
+      const matchesCat = activeCategory === 'Recent' || product.category_name === activeCategory;
       if (!matchesCat) return false;
       if (!q) return true;
       return (
@@ -407,7 +418,19 @@ export function RetailPointOfSale({
         (product.barcode && product.barcode.toLowerCase().includes(q))
       );
     });
-  }, [products, deferredQuery, activeCategory]);
+    if (activeCategory === 'Recent' && !q && recentProductIds.length > 0) {
+      const rank = new Map(recentProductIds.map((id, idx) => [id, idx]));
+      return [...list].sort((a, b) => {
+        const ra = rank.get(a.id);
+        const rb = rank.get(b.id);
+        if (ra !== undefined && rb !== undefined) return ra - rb;
+        if (ra !== undefined) return -1;
+        if (rb !== undefined) return 1;
+        return 0;
+      });
+    }
+    return list;
+  }, [products, deferredQuery, activeCategory, recentProductIds]);
 
   const holdCurrentCart = React.useCallback(() => {
     const entries = Object.keys(basketRef.current);
@@ -599,7 +622,17 @@ export function RetailPointOfSale({
         return;
       }
       if (partialMatches.length > 1) {
-        setActiveCategory('All');
+        setActiveCategory('Recent');
+        const soldIds = cartLines.map((l) => l.product.id);
+        if (soldIds.length > 0) {
+          setRecentProductIds((prev) => {
+            const next = [...soldIds, ...prev.filter((id) => !soldIds.includes(id))].slice(0, 30);
+            try {
+              window.localStorage.setItem(`stackies_recent_pos_${organizationId}`, JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        }
         setQuery(rawVal);
         setError(null);
         return;
