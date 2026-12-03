@@ -43,72 +43,31 @@ export function WorkspaceShellClient({
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
   React.useEffect(() => {
-    let wasFsBeforePrint = false;
     const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    const onBeforePrint = () => {
-      wasFsBeforePrint = Boolean(document.fullscreenElement);
-    };
-    const onAfterPrint = () => {
-      if (wasFsBeforePrint && !document.fullscreenElement) {
-        void document.documentElement.requestFullscreen?.().catch(() => {});
-      }
-      wasFsBeforePrint = false;
-    };
     syncFs();
     document.addEventListener('fullscreenchange', syncFs);
-    window.addEventListener('beforeprint', onBeforePrint);
-    window.addEventListener('afterprint', onAfterPrint);
-    window.addEventListener('stackies-before-print', onBeforePrint);
-    window.addEventListener('stackies-after-print', onAfterPrint);
-    window.addEventListener('focus', onAfterPrint);
 
-    const alreadyPrompted = window.sessionStorage.getItem('stackies_fs_done') === '1';
-    if (!alreadyPrompted) {
-      const handleFirstClick = () => {
-        window.sessionStorage.setItem('stackies_fs_done', '1');
-        if (!document.fullscreenElement) {
-          void document.documentElement.requestFullscreen?.().catch(() => {});
-        }
-      };
-      window.addEventListener('click', handleFirstClick, { once: true, capture: true });
-      return () => {
-        document.removeEventListener('fullscreenchange', syncFs);
-        window.removeEventListener('beforeprint', onBeforePrint);
-        window.removeEventListener('afterprint', onAfterPrint);
-        window.removeEventListener('stackies-before-print', onBeforePrint);
-        window.removeEventListener('stackies-after-print', onAfterPrint);
-        window.removeEventListener('click', handleFirstClick, { capture: true });
-      };
-    }
-
-    const restoreIfKeepFs = () => {
-      try {
-        if (window.localStorage.getItem('stackies_keep_fs') === '1' && !document.fullscreenElement) {
-          void document.documentElement.requestFullscreen?.().catch(() => {});
-        }
-      } catch {}
+    const onPosInteract = (e: Event) => {
+      if (!isPosRoute) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-fs-toggle]')) return;
+      if (!document.fullscreenElement) {
+        void document.documentElement.requestFullscreen?.().catch(() => {});
+      }
     };
-    window.addEventListener('pointerdown', restoreIfKeepFs, { capture: true });
+    window.addEventListener('pointerdown', onPosInteract, { capture: true });
 
     return () => {
       document.removeEventListener('fullscreenchange', syncFs);
-      window.removeEventListener('beforeprint', onBeforePrint);
-      window.removeEventListener('afterprint', onAfterPrint);
-      window.removeEventListener('stackies-before-print', onBeforePrint);
-      window.removeEventListener('stackies-after-print', onAfterPrint);
-      window.removeEventListener('focus', onAfterPrint);
-      window.removeEventListener('pointerdown', restoreIfKeepFs, { capture: true });
+      window.removeEventListener('pointerdown', onPosInteract, { capture: true });
     };
-  }, []);
+  }, [isPosRoute]);
 
   async function toggleFullscreen() {
-    window.sessionStorage.setItem('stackies_fs_done', '1');
     try {
       if (document.fullscreenElement) {
-        window.localStorage.setItem('stackies_keep_fs', '0');
         await document.exitFullscreen();
       } else {
-        window.localStorage.setItem('stackies_keep_fs', '1');
         await document.documentElement.requestFullscreen();
       }
     } catch {
@@ -274,6 +233,7 @@ export function WorkspaceShellClient({
           <div className="flex items-center gap-2.5">
             <button
               type="button"
+              data-fs-toggle="true"
               onClick={() => void toggleFullscreen()}
               title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
