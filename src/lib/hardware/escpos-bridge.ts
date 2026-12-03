@@ -223,9 +223,9 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     @page { size: 80mm auto; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
-      width: 74mm;
+      width: 72mm;
       margin: 0 auto;
-      padding: 4px 2px 18mm 2px;
+      padding: 6mm 4mm 22mm 4mm;
       font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
       font-variant-numeric: tabular-nums;
       font-size: 12px;
