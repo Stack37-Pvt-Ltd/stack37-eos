@@ -736,7 +736,31 @@ export function RetailPointOfSale({
           <Alert variant="success" title="Sale completed">
             {notice}
             {receipt && (
-              <Button type="button" variant="outline" className="ml-3" onClick={() => window.print()}>
+              <Button
+                type="button"
+                variant="outline"
+                className="ml-3"
+                onClick={() =>
+                  void printThermalReceiptIframe({
+                    storeName: organizationName,
+                    branchName,
+                    ...receiptBranding,
+                    receiptNumber: receipt.receiptNumber,
+                    createdAt: receipt.createdAt,
+                    currency,
+                    lines: receipt.lines,
+                    subtotal: receipt.subtotal,
+                    discountAmount: receipt.discountAmount,
+                    total: receipt.total,
+                    customerName: receipt.customer?.name || null,
+                    customerPhone: receipt.customer?.phone || null,
+                    tenders: receipt.tenders,
+                    cashTendered: lastReceiptCash?.given ?? null,
+                    changeDue: lastReceiptCash?.balance ?? null,
+                    paperWidth: 80,
+                  })
+                }
+              >
                 Print receipt again
               </Button>
             )}
