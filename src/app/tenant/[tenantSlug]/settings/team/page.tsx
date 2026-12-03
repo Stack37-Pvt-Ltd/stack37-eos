@@ -80,7 +80,7 @@ export default async function TeamSettingsPage(props: { params: Promise<{ tenant
     return response;
   }
 
-  async function updateAssignment(input: { membershipId: string; roleId: string; branchId: string }) {
+  async function updateAssignment(input: { membershipId: string; roleId: string; branchId: string; features?: string[] }) {
     'use server';
     const currentAccess = await requireTenantAccess(tenantSlug, returnPath);
     if (!currentAccess.authorized) return { success: false, error: 'Workspace access could not be verified.' };

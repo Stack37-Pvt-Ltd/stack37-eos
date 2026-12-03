@@ -1069,7 +1069,7 @@ export async function resendStaffInvitationAction(
 
 /** Replace a member's assigned role and branch through the audited Task 16 RPC. */
 export async function updateStaffAssignmentAction(
-  rawInput: UpdateStaffAssignmentInput
+  rawInput: UpdateStaffAssignmentInput & { features?: string[] }
 ): Promise<ActionResponse<{ membershipId: string }>> {
   const previewBlock = previewMutationBlocked();
   if (previewBlock) return previewBlock;
@@ -1091,6 +1091,18 @@ export async function updateStaffAssignmentAction(
     p_branch_id: branchId,
   });
   if (error) return { success: false, error: error.message || 'The employee assignment could not be saved.' };
+
+  if (Array.isArray(rawInput.features) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const adminClient = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+    await adminClient
+      .from('organization_members')
+      .update({ feature_access: rawInput.features })
+      .eq('id', membershipId)
+      .eq('organization_id', organizationId);
+  }
 
   const { data: org } = await supabase.from('organizations').select('slug').eq('id', organizationId).maybeSingle();
   if (org?.slug) {
