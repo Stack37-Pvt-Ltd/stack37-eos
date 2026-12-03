@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Sun, X } from 'lucide-react';
+import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Sun, X } from 'lucide-react';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
 
@@ -116,9 +116,11 @@ export function WorkspaceShellClient({
   }
 
   const collapsed = isPosRoute || manualCollapsed;
+  const mainRef = React.useRef<HTMLElement | null>(null);
+  const [showBackToTop, setShowBackToTop] = React.useState(false);
 
   return (
-    <div className={`${isPosRoute ? 'h-dvh overflow-hidden' : 'min-h-screen'} bg-[#F9FAFB] flex`}>
+    <div className="h-dvh overflow-hidden bg-[#F9FAFB] flex">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden md:flex print:hidden flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
@@ -282,8 +284,28 @@ export function WorkspaceShellClient({
           </div>
         </header>
 
-        <main id="main-content" className={`flex-1 min-w-0 overflow-x-clip ${isPosRoute ? 'p-3 lg:overflow-hidden' : 'p-4 sm:p-6'}`}>
+        <main
+          ref={mainRef}
+          id="main-content"
+          onScroll={(e) => {
+            if (!isPosRoute) {
+              setShowBackToTop(e.currentTarget.scrollTop > 300);
+            }
+          }}
+          className={`flex-1 min-w-0 overflow-x-clip ${isPosRoute ? 'p-3 lg:overflow-hidden' : 'p-4 sm:p-6 overflow-y-auto'}`}
+        >
           <div className={isPosRoute ? 'w-full' : 'max-w-[1240px] mx-auto w-full'}>{children}</div>
+          {!isPosRoute && showBackToTop && (
+            <button
+              type="button"
+              onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-1.5 rounded-full bg-brand-blue px-3.5 py-2 text-xs font-semibold text-white shadow-lg hover:bg-brand-blue/90 transition cursor-pointer"
+              title="Back to top"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              Top
+            </button>
+          )}
         </main>
       </div>
     </div>
