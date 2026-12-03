@@ -171,7 +171,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 
   const invoiceNo = formatInvoiceNumber(payload.receiptNumber);
   const storeAddress = payload.storeAddress || 'No 47 Pagoda Road, Nugegoda';
-  const storePhone = payload.storePhone || '076 996 1564';
+  const storePhone = payload.storePhone || '074 255 172';
   const logoSrc = payload.logoUrl || (typeof window !== 'undefined' ? `${window.location.origin}/bella-italia-bw.png` : '/bella-italia-bw.png');
   const paidByLabel = (payload.tenders || []).map((t) => t.method.toUpperCase()).join(' + ') || 'CASH';
   const givenAmount = payload.cashTendered != null && payload.cashTendered > 0

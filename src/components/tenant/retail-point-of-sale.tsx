@@ -394,7 +394,7 @@ export function RetailPointOfSale({
     printThermalReceiptIframe({
       storeName: organizationName,
       branchName,
-      storePhone: '076 996 1564',
+      storePhone: '074 255 172',
       receiptNumber: receipt.receiptNumber,
       createdAt: receipt.createdAt,
       currency,
@@ -619,79 +619,11 @@ export function RetailPointOfSale({
 
   return (
     <>
-      <section className="print:hidden space-y-4" aria-labelledby="retail-pos-title">
-        {/* Top Cashier Sales Metrics Strip - Inspired by TCloudEats */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <div className="border-r border-slate-200 pr-4">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Today&apos;s Sales
-              </span>
-              <span className="text-base font-bold text-brand-navy">
-                {formatter.format(metrics?.grossSalesToday ?? 0)}
-              </span>
-              <span className="ml-1.5 text-xs text-slate-500">
-                ({metrics?.salesToday ?? 0} sales)
-              </span>
-            </div>
-            <div className="border-r border-slate-200 pr-4">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Yesterday&apos;s Sales
-              </span>
-              <span className="text-sm font-semibold text-slate-700">
-                {formatter.format(metrics?.salesYesterday ?? 0)}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Total Store Sales
-              </span>
-              <span className="text-sm font-semibold text-slate-700">
-                {metrics?.totalSalesCount ?? 0} orders
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            {colomboTime && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-mono font-medium text-slate-700">
-                <Clock className="h-3.5 w-3.5 text-brand-blue" />
-                <span>{colomboTime} • COLOMBO</span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setShiftModalOpen(true)}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <DollarSign className="h-3.5 w-3.5" /> <span>Shift Cash Count</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowStock((prev) => !prev)}
-              title={showStock ? 'Hide stock quantities' : 'Show stock quantities'}
-              className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-            >
-              {showStock ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" /> <span>Stock visible</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="h-3.5 w-3.5" /> <span>Stock hidden</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
+      <section className="print:hidden space-y-2" aria-labelledby="retail-pos-title">
         <div className="sr-only">
           <h2 id="retail-pos-title">Point of sale</h2>
           <p>Scan each barcode or search the catalogue. Completed sales reduce stock atomically.</p>
         </div>
-
-        <Alert variant="info" title="Payment and receipt">
-          Cash, card, Uber and PickMe are recorded as cashier-selected payment methods. Card charges and delivery-provider payments happen outside STACK37. This prints a sales receipt; tax is not calculated.
-        </Alert>
 
         {!salesPermission && (
           <Alert variant="warning">
@@ -800,9 +732,9 @@ export function RetailPointOfSale({
           </Alert>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[62%_38%]">
+        <div className="grid gap-4 lg:grid-cols-[62%_38%] lg:h-[calc(100vh-92px)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
             {/* Held Carts & Hotkeys Bar (TASK-4.3.1) */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -911,7 +843,7 @@ export function RetailPointOfSale({
             )}
 
             {/* Product Grid / Cards Catalog */}
-            <div className="max-h-[58vh] overflow-y-auto rounded-xl border border-brand-line bg-slate-50/50 p-2">
+            <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-brand-line bg-slate-50/50 p-2">
               <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
                 {filteredProducts.slice(0, 60).map((product) => {
                   const qtyInCart = basket[product.id] || 0;
@@ -974,198 +906,12 @@ export function RetailPointOfSale({
             </div>
           </div>
 
-          {/* Right Column: UK Super Bill & Checkout Form */}
+          {/* Right Column: Bill & Checkout Form */}
           <form
             onSubmit={checkout}
-            className="flex flex-col justify-between rounded-xl border border-brand-line bg-white p-4 shadow-xs"
+            className="flex min-h-0 flex-col justify-between overflow-y-auto rounded-xl border border-brand-line bg-white p-3.5 shadow-xs"
           >
-            <div className="space-y-4">
-              {/* Live Scale Strip & Tactile Numpad (TASK-4.3.1) */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-mono font-semibold text-slate-800">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    <span>{Math.max(0, scaleWeight - scaleTare).toFixed(3)} kg</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setScaleWeight(0);
-                        setScaleTare(0);
-                      }}
-                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      Zero
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setScaleTare(scaleWeight)}
-                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      Tare
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await connectWebSerialScale((r) => setScaleWeight(r.weightKg));
-                          setScaleConnected(true);
-                        } catch (err: any) {
-                          setError(err?.message || 'Scale connection cancelled.');
-                        }
-                      }}
-                      className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                        scaleConnected
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      {scaleConnected ? 'Scale Live' : 'Scale'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void kickCashDrawerViaSerial()}
-                      className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      Drawer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          const testBytes = buildEscPosBytes({
-                            storeName: organizationName,
-                            branchName,
-                            receiptNumber: 'TEST-PRINT-OK',
-                            createdAt: new Date().toISOString(),
-                            currency,
-                            lines: [{ name: 'Printer Hardware Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
-                            subtotal: 0,
-                            discountAmount: 0,
-                            total: 0,
-                            paperWidth: 80,
-                            openDrawer: false,
-                          });
-                          const sent = await sendBytesViaWebSerial(testBytes);
-                          if (!sent) {
-                            printThermalReceiptIframe({
-                              storeName: organizationName,
-                              branchName,
-                              receiptNumber: 'TEST-PRINT-OK',
-                              createdAt: new Date().toISOString(),
-                              currency,
-                              lines: [{ name: 'XP-365B Printer Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
-                              subtotal: 0,
-                              discountAmount: 0,
-                              total: 0,
-                              paperWidth: 80,
-                            });
-                          }
-                          setPrinterStatus('ok');
-                          setNotice('Printer test sent successfully.');
-                        } catch {
-                          printThermalReceiptIframe({
-                            storeName: organizationName,
-                            branchName,
-                            receiptNumber: 'TEST-PRINT-OK',
-                            createdAt: new Date().toISOString(),
-                            currency,
-                            lines: [{ name: 'XP-365B Printer Test', quantity: 1, unitPrice: 0, lineTotal: 0 }],
-                            subtotal: 0,
-                            discountAmount: 0,
-                            total: 0,
-                            paperWidth: 80,
-                          });
-                          setPrinterStatus('ok');
-                        }
-                      }}
-                      className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                        printerStatus === 'ok'
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      {printerStatus === 'ok' ? 'Printer OK' : 'Test Print'}
-                    </button>
-                    <span
-                      title={lastScannedCode ? `Last scan: ${lastScannedCode}` : 'Scan any barcode into the scanner box to test'}
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        lastScannedCode ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {lastScannedCode ? `Scanner OK (${lastScannedCode.slice(0, 10)})` : 'Scanner Ready'}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {isOnline ? 'Edge Online' : `Offline (${pendingOfflineCount})`}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    readOnly
-                    value={numpadValue}
-                    placeholder="Qty / Disc"
-                    className="h-8 w-24 rounded border border-slate-300 bg-white px-2 font-mono text-xs text-slate-800"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const val = Number(numpadValue);
-                      const keys = Object.keys(basketRef.current);
-                      if (Number.isFinite(val) && val > 0 && keys.length > 0) {
-                        const lastId = keys[keys.length - 1];
-                        const updated = { ...basketRef.current, [lastId]: val };
-                        basketRef.current = updated;
-                        setBasket(updated);
-                      }
-                      setNumpadValue('');
-                    }}
-                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    QTY ×
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const val = Number(numpadValue);
-                      if (Number.isFinite(val) && val >= 0 && val <= 100) {
-                        setDiscountPercent(String(val));
-                      }
-                      setNumpadValue('');
-                    }}
-                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    Disc %
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNumpadValue('')}
-                    className="h-8 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-500 hover:bg-slate-100"
-                  >
-                    C
-                  </button>
-                </div>
-                <div className="grid grid-cols-6 gap-1">
-                  {['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '⌫'].map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() =>
-                        setNumpadValue((prev) => (k === '⌫' ? prev.slice(0, -1) : prev + k))
-                      }
-                      className="h-7 rounded border border-slate-200 bg-white font-mono text-xs font-semibold text-slate-800 hover:bg-slate-100"
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="space-y-3">
 
               {/* Bill Header */}
               <div className="flex items-center justify-between border-b border-brand-line pb-3">
@@ -1399,9 +1145,38 @@ export function RetailPointOfSale({
 
               {/* Payment Tender Selection */}
               <fieldset className="space-y-2 border-t border-brand-line pt-2">
-                <legend className="font-semibold text-xs uppercase tracking-wider text-slate-600">
-                  Payment
-                </legend>
+                <div className="flex items-center justify-between">
+                  <legend className="font-semibold text-xs uppercase tracking-wider text-slate-600">
+                    Payment
+                  </legend>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTenders([{ method: 'cash', amount: discount.total.toFixed(2) }])}
+                      className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                        tenders.length === 1 && tenders[0].method === 'cash'
+                          ? 'bg-brand-blue text-white'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      Cash
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCashTendered('');
+                        setTenders([{ method: 'card', amount: discount.total.toFixed(2) }]);
+                      }}
+                      className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                        tenders.length === 1 && tenders[0].method === 'card'
+                          ? 'bg-brand-blue text-white'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      Card
+                    </button>
+                  </div>
+                </div>
                 {tenders.map((tender, index) => (
                   <div
                     key={tender.method}
