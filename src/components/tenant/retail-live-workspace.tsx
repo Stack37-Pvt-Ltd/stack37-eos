@@ -1172,12 +1172,13 @@ function AddProductModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase text-slate-700">SKU</label>
+              <label className="text-xs font-semibold uppercase text-slate-700">SKU (Locked)</label>
               <input
                 value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                placeholder="Auto-generated if empty"
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                readOnly
+                disabled
+                placeholder="Auto-generated (SKU-0001...)"
+                className="min-h-10 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm font-mono text-slate-500 cursor-not-allowed outline-none"
               />
             </div>
           </div>
