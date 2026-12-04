@@ -170,6 +170,8 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine('Billed with Stackies');
   pushLine('');
   pushLine('');
+  // Feed 8 lines so tear bar / auto-cutter never clips the bottom barcode
+  pushBytes(ESC, 0x64, 0x08);
 
   // Auto-cutter (GS V 66 0)
   pushBytes(GS, 0x56, 0x42, 0x00);
@@ -468,6 +470,10 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <meta charset="utf-8" />
   <style>
     @page { size: 80mm auto; margin: 0; }
+    @media print {
+      @page { size: 80mm auto; margin: 0; }
+      html, body { margin: 0 auto !important; padding-bottom: 20mm !important; }
+    }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
       width: 72mm;
@@ -558,6 +564,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
   <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
+  <div style="height:22mm;display:flex;align-items:flex-end;justify-content:center;font-size:1px;line-height:1;color:#fefefe;" aria-hidden="true">.</div>
 </body>
 </html>`;
 
