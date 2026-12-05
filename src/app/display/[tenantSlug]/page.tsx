@@ -29,6 +29,7 @@ export default function PublicCustomerDisplayPage() {
   const [pinInput, setPinInput] = React.useState('');
   const [pinError, setPinError] = React.useState('');
   const [displaySettings, setDisplaySettings] = React.useState(() => getCustomerDisplaySettings(slug));
+  const cartListRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     setDisplaySettings(getCustomerDisplaySettings(slug));
@@ -91,6 +92,12 @@ export default function PublicCustomerDisplayPage() {
   const total = Number(data.total || 0);
   const subtotal = Number(data.subtotal || 0);
   const discountAmount = Number(data.discountAmount || 0);
+
+  React.useEffect(() => {
+    if (cartListRef.current) {
+      cartListRef.current.scrollTop = cartListRef.current.scrollHeight;
+    }
+  }, [lines.length]);
 
   function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -198,7 +205,7 @@ export default function PublicCustomerDisplayPage() {
               <p className="text-sm text-slate-500">Items will appear here as they are scanned.</p>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto pr-2 space-y-2.5">
+            <div ref={cartListRef} className="flex-1 overflow-y-auto pr-2 space-y-2.5">
               {lines.map((line, idx) => (
                 <div
                   key={`${line.name}-${idx}`}

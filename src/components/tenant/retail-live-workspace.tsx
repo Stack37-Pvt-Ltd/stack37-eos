@@ -1282,8 +1282,13 @@ function EditProductModal({
   const [costPrice, setCostPrice] = React.useState(
     product.cost_price != null ? String(product.cost_price) : ''
   );
-  const [barcode, setBarcode] = React.useState(product.barcode || '');
-  const [sku, setSku] = React.useState(product.sku);
+  const [barcode] = React.useState(product.barcode || '');
+  const [sku] = React.useState(product.sku);
+  const [expiryDate, setExpiryDate] = React.useState(
+    (product as { expiry_date?: string | null }).expiry_date
+      ? String((product as { expiry_date?: string | null }).expiry_date).slice(0, 10)
+      : ''
+  );
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -1403,30 +1408,43 @@ function EditProductModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase text-slate-700">Barcode</label>
+              <label className="text-xs font-semibold uppercase text-slate-500">Barcode (Locked)</label>
               <input
                 value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                readOnly
+                disabled
+                className="min-h-10 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm font-mono text-slate-500 cursor-not-allowed"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase text-slate-700">SKU</label>
+              <label className="text-xs font-semibold uppercase text-slate-500">SKU (Locked)</label>
               <input
                 value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                readOnly
+                disabled
+                className="min-h-10 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm font-mono text-slate-500 cursor-not-allowed"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold uppercase text-slate-700">Category</label>
-            <input
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold uppercase text-slate-700">Category</label>
+              <input
+                value={categoryName}
+                onChange={(e) => setCategoryName(e.target.value)}
+                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold uppercase text-slate-700">Expiry Date</label>
+              <input
+                type="date"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-brand-line">
