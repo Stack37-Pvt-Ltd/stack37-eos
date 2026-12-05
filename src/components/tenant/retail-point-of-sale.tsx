@@ -137,8 +137,30 @@ export function RetailPointOfSale({
   initialMetrics?: SalesMetrics;
 }) {
   const router = useRouter();
-  const [basket, setBasket] = React.useState<Record<string, number>>({});
-  const basketRef = React.useRef<Record<string, number>>({});
+  const [basket, setBasket] = React.useState<Record<string, number>>(() => {
+    if (typeof window === 'undefined' || !organizationId) return {};
+    try {
+      const raw = window.localStorage.getItem(`stack37:active_cart:${organizationId}`);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
+  const basketRef = React.useRef<Record<string, number>>(basket);
+
+  React.useEffect(() => {
+    basketRef.current = basket;
+    if (typeof window === 'undefined' || !organizationId) return;
+    try {
+      if (Object.keys(basket).length === 0) {
+        window.localStorage.removeItem(`stack37:active_cart:${organizationId}`);
+      } else {
+        window.localStorage.setItem(`stack37:active_cart:${organizationId}`, JSON.stringify(basket));
+      }
+    } catch {}
+  }, [basket, organizationId]);
   const [query, setQuery] = React.useState('');
   const deferredQuery = React.useDeferredValue(query);
   const [activeCategory, setActiveCategory] = React.useState('Recent');
