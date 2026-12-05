@@ -650,6 +650,8 @@ export type ShiftClosingPayload = {
 
 export async function printShiftClosingBill(payload: ShiftClosingPayload): Promise<void> {
   if (typeof document === 'undefined') return;
+  // Open popup synchronously inside user click gesture BEFORE any await
+  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';
@@ -726,7 +728,6 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
 </body>
 </html>`;
 
-  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
   if (!printWin) {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
