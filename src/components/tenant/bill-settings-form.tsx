@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Printer, Upload, Trash2, Check, Plus, X } from 'lucide-react';
+import { Upload, Trash2, Check, Plus, X } from 'lucide-react';
 import { getBillSettings, saveBillSettings } from '../../lib/hardware/bill-settings';
 
 export function BillSettingsForm({
@@ -86,19 +86,6 @@ export function BillSettingsForm({
 
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-200/60 flex items-center justify-center">
-            <Printer className="h-5 w-5 text-blue-600" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">Bill &amp; Thermal Receipt Settings</h2>
-            <p className="text-xs text-slate-500">
-              Customize your thermal receipt logo, address, phone numbers, and bottom tear-bar margin.
-            </p>
-          </div>
-        </div>
-      </div>
 
       <form onSubmit={handleSave} className="space-y-5 max-w-2xl">
         {/* Logo Upload */}
