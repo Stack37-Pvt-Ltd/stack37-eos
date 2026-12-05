@@ -153,7 +153,24 @@ export function RetailPointOfSale({
       }
     } catch {}
   }, [organizationId]);
-  const [heldCarts, setHeldCarts] = React.useState<Array<{ id: string; label: string; basket: Record<string, number> }>>([]);
+  const [heldCarts, setHeldCarts] = React.useState<Array<{ id: string; label: string; basket: Record<string, number> }>>(() => {
+    if (typeof window === 'undefined' || !organizationId) return [];
+    try {
+      const raw = window.localStorage.getItem(`stack37:held_bills:${organizationId}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !organizationId) return;
+    try {
+      window.localStorage.setItem(`stack37:held_bills:${organizationId}`, JSON.stringify(heldCarts));
+    } catch {}
+  }, [heldCarts, organizationId]);
   const [scaleWeight, setScaleWeight] = React.useState(0);
   const [scaleTare, setScaleTare] = React.useState(0);
   const [numpadValue, setNumpadValue] = React.useState('');
