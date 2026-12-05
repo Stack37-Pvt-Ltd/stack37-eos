@@ -499,16 +499,13 @@ export function RetailPointOfSale({
   }, [heldCarts.length]);
 
   const recallHeldCart = React.useCallback((holdId?: string) => {
-    setHeldCarts((prev) => {
-      if (prev.length === 0) return prev;
-      const target = holdId ? prev.find((h) => h.id === holdId) : prev[0];
-      if (!target) return prev;
-      basketRef.current = { ...target.basket };
-      setBasket({ ...target.basket });
-      setNotice(`Recalled ${target.label}.`);
-      return prev.filter((h) => h.id !== target.id);
-    });
-  }, []);
+    const target = holdId ? heldCarts.find((h) => h.id === holdId) : heldCarts[0];
+    if (!target) return;
+    basketRef.current = { ...target.basket };
+    setBasket({ ...target.basket });
+    setNotice(`Recalled ${target.label}.`);
+    setHeldCarts((prev) => prev.filter((h) => h.id !== target.id));
+  }, [heldCarts]);
 
   // Zero-Mouse POS Hotkeys (TASK-4.1.3 / TASK-4.3.1)
   React.useEffect(() => {
