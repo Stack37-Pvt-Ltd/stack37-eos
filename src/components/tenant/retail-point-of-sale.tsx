@@ -39,6 +39,7 @@ import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
 import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
+import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -100,6 +101,7 @@ const tenderMethods: Array<{ id: RetailTenderMethod; label: string }> = [
 ];
 
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20];
+const DEFAULT_CASHIER_DISCOUNT_LIMIT = 10;
 
 function formatReceiptTime(value: string) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -310,9 +312,13 @@ export function RetailPointOfSale({
   }
 
   function applyDiscountFromModal(pct: number) {
-    if (pct > 20 && !managerPinInput.trim()) {
-      setManagerPinError('Manager PIN is required for discounts above 20%.');
-      return;
+    if (pct > DEFAULT_CASHIER_DISCOUNT_LIMIT) {
+      const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
+      const expectedPin = getCustomerDisplaySettings(slugMatch?.[1] || organizationId).pin || '1234';
+      if (managerPinInput.trim() !== expectedPin) {
+        setManagerPinError(`Valid Manager PIN is required for discounts above ${DEFAULT_CASHIER_DISCOUNT_LIMIT}%.`);
+        return;
+      }
     }
     setDiscountPercent(String(pct));
     setManagerPinError(null);
@@ -418,7 +424,7 @@ export function RetailPointOfSale({
       0
     ) / 100;
 
-  const discount = calculateDiscountedTotal(subtotal, Number(discountPercent));
+  const discount = calculateDiscountedTotal(subtotal, Number(discountPercent), 50);
 
   const tenderRows =
     tenders.length === 1
@@ -838,6 +844,7 @@ export function RetailPointOfSale({
         branchId,
         idempotencyKey: crypto.randomUUID(),
         discountPercent: Number(discountPercent),
+        managerApproved: Number(discountPercent) > DEFAULT_CASHIER_DISCOUNT_LIMIT,
         customer: includeCustomer ? { name: customerName, phone: customerPhone } : null,
         tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
@@ -1413,10 +1420,10 @@ export function RetailPointOfSale({
                         ))}
                       </div>
 
-                      {pendingDiscountPct > 20 && (
+                      {pendingDiscountPct > DEFAULT_CASHIER_DISCOUNT_LIMIT && (
                         <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3">
                           <label className="block text-xs font-semibold text-amber-900">
-                            Manager PIN required (over 20%)
+                            Manager PIN required (over {DEFAULT_CASHIER_DISCOUNT_LIMIT}%)
                           </label>
                           <input
                             type="password"

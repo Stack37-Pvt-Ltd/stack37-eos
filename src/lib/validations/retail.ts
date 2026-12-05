@@ -8,8 +8,9 @@ export const CompleteRetailCheckoutSchema = z.object({
   organizationId: z.string().uuid(),
   branchId: z.string().uuid(),
   idempotencyKey: z.string().uuid(),
-  discountPercent: z.number().finite().min(0).max(MAX_CASHIER_DISCOUNT_PERCENT)
+  discountPercent: z.number().finite().min(0).max(50)
     .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, 'Use no more than 2 decimal places.'),
+  managerApproved: z.boolean().optional(),
   customer: z.object({
     name: z.string().trim().min(1).max(160),
     phone: RetailPhoneSchema,
@@ -28,7 +29,15 @@ export const CompleteRetailCheckoutSchema = z.object({
     productId: z.string().uuid(),
     quantity: z.number().finite().positive().max(100000).refine((value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-8, 'Use no more than 3 decimal places.'),
   })).min(1).max(100),
-}).strict();
+}).strict().superRefine((data, context) => {
+  if (!data.managerApproved && data.discountPercent > MAX_CASHIER_DISCOUNT_PERCENT) {
+    context.addIssue({
+      code: 'custom',
+      message: `Discounts above ${MAX_CASHIER_DISCOUNT_PERCENT}% require manager approval.`,
+      path: ['discountPercent'],
+    });
+  }
+});
 export const RecordRetailSaleSchema = CompleteRetailCheckoutSchema;
 export type CompleteRetailCheckoutInput = z.infer<typeof CompleteRetailCheckoutSchema>;
 export type RecordRetailSaleInput = CompleteRetailCheckoutInput;

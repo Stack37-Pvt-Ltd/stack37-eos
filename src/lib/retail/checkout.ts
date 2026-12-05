@@ -29,9 +29,9 @@ export function toMinorUnits(value: number | string): number {
   return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
 }
 
-export function calculateDiscountedTotal(subtotal: number, discountPercent: number): { discountAmount: number; total: number } {
+export function calculateDiscountedTotal(subtotal: number, discountPercent: number, maxPercent = MAX_CASHIER_DISCOUNT_PERCENT): { discountAmount: number; total: number } {
   const subtotalCents = Math.max(0, toMinorUnits(subtotal));
-  const cappedPercent = Math.min(MAX_CASHIER_DISCOUNT_PERCENT, Math.max(0, Number.isFinite(discountPercent) ? discountPercent : 0));
+  const cappedPercent = Math.min(maxPercent, Math.max(0, Number.isFinite(discountPercent) ? discountPercent : 0));
   const discountCents = Math.round(subtotalCents * cappedPercent / 100);
   return { discountAmount: discountCents / 100, total: (subtotalCents - discountCents) / 100 };
 }
