@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useParams } from 'next/navigation';
+import { createClient } from '../../../../../lib/supabase/client';
 
 type DisplayPayload = {
   storeName?: string;
@@ -43,9 +44,20 @@ export default function CustomerDisplayPage() {
     };
     window.addEventListener('storage', onStorage);
 
+    const sb = createClient();
+    const rtChannel = sb
+      .channel(`customer_display_${slug}`)
+      .on('broadcast', { event: 'cart' }, (msg) => {
+        if (msg?.payload) {
+          setData(msg.payload as DisplayPayload);
+        }
+      })
+      .subscribe();
+
     return () => {
       channel?.close();
       window.removeEventListener('storage', onStorage);
+      void sb.removeChannel(rtChannel);
     };
   }, [slug]);
 
