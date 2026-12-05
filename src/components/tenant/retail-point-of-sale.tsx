@@ -1899,6 +1899,7 @@ export function RetailPointOfSale({
       {shiftModalOpen && branchId && (
         <PosShiftDrawer
           organizationId={organizationId}
+          organizationName={organizationName}
           branchId={branchId}
           currency={currency}
           onClose={() => setShiftModalOpen(false)}

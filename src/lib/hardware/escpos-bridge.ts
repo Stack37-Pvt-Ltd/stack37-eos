@@ -648,10 +648,83 @@ export type ShiftClosingPayload = {
   bottomMarginMm?: number;
 };
 
+export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint8Array {
+  const cols = 48;
+  const divider = '-'.repeat(cols);
+  const encoder = new TextEncoder();
+  const chunks: number[] = [];
+  const pushBytes = (...bytes: number[]) => chunks.push(...bytes);
+  const pushLine = (text = '') => chunks.push(...encoder.encode(`${text}\n`));
+  const padLR = (left: string, right: string) => {
+    const space = Math.max(1, cols - left.length - right.length);
+    return `${left.slice(0, Math.max(0, cols - right.length - 1))}${' '.repeat(space)}${right}`;
+  };
+  const ESC = 0x1b;
+  const GS = 0x1d;
+  const closedAtStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(new Date(payload.closedAt));
+
+  pushBytes(ESC, 0x40);
+  pushBytes(ESC, 0x61, 0x01);
+  pushBytes(ESC, 0x45, 0x01);
+  pushLine(payload.storeName.toUpperCase());
+  pushBytes(ESC, 0x45, 0x00);
+  if (payload.storeAddress) pushLine(payload.storeAddress);
+  if (payload.storePhone) pushLine(payload.storePhone);
+  pushLine(divider);
+  pushBytes(ESC, 0x45, 0x01);
+  pushLine('SHIFT CLOSING REPORT');
+  pushBytes(ESC, 0x45, 0x00);
+  pushLine(`Shift Date: ${payload.dateLabel}`);
+  pushLine(`Closed: ${closedAtStr}`);
+  pushLine(divider);
+  pushBytes(ESC, 0x61, 0x00);
+  pushLine(padLR('Transactions', String(payload.transactionCount)));
+  pushLine(padLR('Starting Balance', `${payload.currency} ${payload.openingCash.toFixed(2)}`));
+  pushLine(padLR('Cash Sales', `${payload.currency} ${payload.cashSales.toFixed(2)}`));
+  pushBytes(ESC, 0x45, 0x01);
+  pushLine(padLR('Cash in Drawer', `${payload.currency} ${payload.cashInDrawer.toFixed(2)}`));
+  pushBytes(ESC, 0x45, 0x00);
+  pushLine(divider);
+  pushLine(padLR('Card Sales', `${payload.currency} ${payload.cardSales.toFixed(2)}`));
+  pushLine(padLR('Uber Sales', `${payload.currency} ${payload.uberSales.toFixed(2)}`));
+  pushLine(padLR('PickMe Sales', `${payload.currency} ${payload.pickmeSales.toFixed(2)}`));
+  pushBytes(ESC, 0x45, 0x01);
+  pushLine(padLR('TOTAL SALES', `${payload.currency} ${payload.totalSales.toFixed(2)}`));
+  pushBytes(ESC, 0x45, 0x00);
+  pushLine(divider);
+  pushBytes(ESC, 0x61, 0x01);
+  pushLine('Billed with Stackies');
+  const feedLines = Math.max(5, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
+  pushBytes(ESC, 0x64, feedLines);
+  pushBytes(GS, 0x56, 0x42, 0x00);
+  return new Uint8Array(chunks);
+}
+
 export async function printShiftClosingBill(payload: ShiftClosingPayload): Promise<void> {
   if (typeof document === 'undefined') return;
   // Open popup synchronously inside user click gesture BEFORE any await
   const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
+
+  const escPosBytes = buildShiftClosingEscPosBytes(payload);
+  const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
+  if (sentToBridge) {
+    try { printWin?.close(); } catch {}
+    return;
+  }
+  const sentToUsb = await sendViaWebUSB(escPosBytes);
+  if (sentToUsb) {
+    try { printWin?.close(); } catch {}
+    return;
+  }
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';

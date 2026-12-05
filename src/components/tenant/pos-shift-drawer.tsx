@@ -1,17 +1,21 @@
 'use client';
 
 import * as React from 'react';
-import { Banknote, CheckCircle2, Lock, X } from 'lucide-react';
+import { Banknote, CheckCircle2, Lock, Printer, X } from 'lucide-react';
 import { Button } from '../ui/button';
 import { closePosShiftBlindAction, openPosShiftAction } from '../../lib/actions/stackies';
+import { printShiftClosingBill } from '../../lib/hardware/escpos-bridge';
+import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export function PosShiftDrawer({
   organizationId,
+  organizationName = 'Store',
   branchId,
   currency = 'LKR',
   onClose,
 }: {
   organizationId: string;
+  organizationName?: string;
   branchId: string;
   currency?: string;
   onClose: () => void;
@@ -40,6 +44,43 @@ export function PosShiftDrawer({
     setShiftId(res.shiftId);
   }
 
+  function triggerShiftClosePrint(s: { expectedCash: number; countedCash: number; variance: number }) {
+    const custom = getBillSettings(organizationId);
+    const isBellaItalia = organizationName.toLowerCase().includes('bella');
+    const isUkSuper = organizationName.toLowerCase().includes('uk');
+    const nowIso = new Date().toISOString();
+    void printShiftClosingBill({
+      storeName: organizationName,
+      storeAddress:
+        custom.storeAddress ||
+        (isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : isUkSuper ? '272 Kotte Rd, Nugegoda' : undefined),
+      storePhone:
+        custom.storePhone ||
+        (isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined),
+      logoUrl:
+        custom.logoDataUrl ||
+        (typeof window !== 'undefined'
+          ? isBellaItalia
+            ? `${window.location.origin}/bella-italia-bw.png`
+            : isUkSuper
+            ? `${window.location.origin}/logos/uk-super-receipt.png`
+            : undefined
+          : undefined),
+      dateLabel: nowIso.slice(0, 10),
+      closedAt: nowIso,
+      currency,
+      transactionCount: 0,
+      openingCash: Number(openingFloat) || 0,
+      cashSales: Math.max(0, s.expectedCash - (Number(openingFloat) || 0)),
+      cashInDrawer: s.countedCash,
+      cardSales: 0,
+      uberSales: 0,
+      pickmeSales: 0,
+      totalSales: s.expectedCash,
+      bottomMarginMm: custom.bottomMarginMm,
+    });
+  }
+
   async function handleCloseBlind(e: React.FormEvent) {
     e.preventDefault();
     if (!shiftId) return;
@@ -52,6 +93,7 @@ export function PosShiftDrawer({
       return;
     }
     setSummary(res.summary);
+    triggerShiftClosePrint(res.summary);
   }
 
   return (
@@ -104,7 +146,13 @@ export function PosShiftDrawer({
                 </span>
               </div>
             </div>
-            <Button onClick={onClose} className="w-full">Done</Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => triggerShiftClosePrint(summary)} className="w-full">
+                <Printer className="w-4 h-4" strokeWidth={1.5} />
+                <span>Print Closing Bill</span>
+              </Button>
+              <Button onClick={onClose} className="w-full">Done</Button>
+            </div>
           </div>
         ) : !shiftId ? (
           <form onSubmit={handleOpenShift} className="space-y-4">
