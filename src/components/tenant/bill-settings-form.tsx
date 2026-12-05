@@ -4,7 +4,17 @@ import * as React from 'react';
 import { Printer, Upload, Trash2, Check } from 'lucide-react';
 import { getBillSettings, saveBillSettings } from '../../lib/hardware/bill-settings';
 
-export function BillSettingsForm({ organizationId }: { organizationId: string }) {
+export function BillSettingsForm({
+  organizationId,
+  organizationName = '',
+  defaultAddress = '',
+  defaultPhone = '',
+}: {
+  organizationId: string;
+  organizationName?: string;
+  defaultAddress?: string;
+  defaultPhone?: string;
+}) {
   const [logoDataUrl, setLogoDataUrl] = React.useState('');
   const [storeAddress, setStoreAddress] = React.useState('');
   const [storePhone, setStorePhone] = React.useState('');
@@ -13,11 +23,31 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
 
   React.useEffect(() => {
     const current = getBillSettings(organizationId);
-    setLogoDataUrl(current.logoDataUrl);
-    setStoreAddress(current.storeAddress);
-    setStorePhone(current.storePhone);
+    const lowerName = organizationName.toLowerCase();
+    const isBellaItalia = lowerName.includes('bella');
+    const isUkSuper = lowerName.includes('uk');
+
+    const fallbackLogo = isBellaItalia
+      ? `${window.location.origin}/bella-italia-bw.png`
+      : isUkSuper
+      ? `${window.location.origin}/logos/uk-super-receipt.png`
+      : '';
+    const fallbackAddress = isBellaItalia
+      ? 'No 47 Pagoda Road, Nugegoda'
+      : isUkSuper
+      ? '272 Kotte Rd, Nugegoda'
+      : defaultAddress;
+    const fallbackPhone = isBellaItalia
+      ? '074 255 1725'
+      : isUkSuper
+      ? '078 381 7872 / 077 166 6661'
+      : defaultPhone;
+
+    setLogoDataUrl(current.logoDataUrl || fallbackLogo);
+    setStoreAddress(current.storeAddress || fallbackAddress);
+    setStorePhone(current.storePhone || fallbackPhone);
     setBottomMarginMm(current.bottomMarginMm);
-  }, [organizationId]);
+  }, [organizationId, organizationName, defaultAddress, defaultPhone]);
 
   function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

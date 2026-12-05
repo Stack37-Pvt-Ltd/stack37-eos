@@ -52,7 +52,10 @@ export default async function TenantSettingsPage(props: {
       </div>
 
       {/* Bill & Thermal Receipt Settings */}
-      <BillSettingsForm organizationId={organization.id} />
+      <BillSettingsForm
+        organizationId={organization.id}
+        organizationName={organization.name}
+      />
     </div>
   );
 }
