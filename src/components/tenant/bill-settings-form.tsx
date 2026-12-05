@@ -45,15 +45,15 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
   }
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+    <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/60 flex items-center justify-center">
-            <Printer className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-200/60 flex items-center justify-center">
+            <Printer className="h-5 w-5 text-blue-600" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Bill &amp; Thermal Receipt Settings</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-base font-semibold text-slate-900">Bill &amp; Thermal Receipt Settings</h2>
+            <p className="text-xs text-slate-500">
               Customize your thermal receipt logo, address, phone numbers, and bottom tear-bar margin.
             </p>
           </div>
@@ -63,15 +63,15 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
       <form onSubmit={handleSave} className="space-y-5 max-w-2xl">
         {/* Logo Upload */}
         <div className="space-y-2">
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
             Receipt Logo
           </label>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500">
             Recommended: <strong>Black &amp; white</strong> PNG or JPG for crisp thermal printing.
           </p>
           <div className="flex items-center gap-4">
             {logoDataUrl ? (
-              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 flex items-center justify-center">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 flex items-center justify-center">
                 <img
                   src={logoDataUrl}
                   alt="Receipt logo preview"
@@ -79,12 +79,12 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
                 />
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-xs text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-400">
                 No custom logo
               </div>
             )}
             <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition-colors">
                 <Upload className="h-3.5 w-3.5" />
                 <span>Upload Logo</span>
                 <input
@@ -101,7 +101,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
                     setLogoDataUrl('');
                     setSaved(false);
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Remove</span>
@@ -125,7 +125,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
               setSaved(false);
             }}
             placeholder="e.g. No 47 Pagoda Road, Nugegoda"
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
         </div>
 
@@ -143,7 +143,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
               setSaved(false);
             }}
             placeholder="e.g. 074 255 1725 / 077 123 4567"
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
           <p className="text-[11px] text-slate-500">Separate multiple numbers with a slash (/).</p>
         </div>
@@ -164,7 +164,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
               setBottomMarginMm(Number(e.target.value));
               setSaved(false);
             }}
-            className="w-32 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+            className="w-32 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
           <p className="text-[11px] text-slate-500">
             Extra paper feed below the barcode so the printer&apos;s tear bar never cuts through it (default: 24 mm).
