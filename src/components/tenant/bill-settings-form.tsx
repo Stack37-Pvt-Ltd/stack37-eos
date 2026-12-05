@@ -124,7 +124,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
               setStoreAddress(e.target.value);
               setSaved(false);
             }}
-            placeholder="e.g. No 47 Pagoda Road, Nugegoda"
+            placeholder="e.g. 123 Main Street, City"
             className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
         </div>
@@ -142,7 +142,7 @@ export function BillSettingsForm({ organizationId }: { organizationId: string })
               setStorePhone(e.target.value);
               setSaved(false);
             }}
-            placeholder="e.g. 074 255 1725 / 077 123 4567"
+            placeholder="e.g. +94 11 000 0000 / +94 77 000 0000"
             className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
           <p className="text-[11px] text-slate-500">Separate multiple numbers with a slash (/).</p>
