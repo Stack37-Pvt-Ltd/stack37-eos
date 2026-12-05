@@ -596,6 +596,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     )
   );
   await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
+  await new Promise<void>((resolve) => setTimeout(resolve, 100));
 
   printWin.print();
   setTimeout(() => {

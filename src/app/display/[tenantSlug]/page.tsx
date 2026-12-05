@@ -153,27 +153,27 @@ export default function PublicCustomerDisplayPage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-950 text-white flex flex-col p-6 gap-5">
+    <div className="h-screen overflow-hidden bg-slate-50 text-slate-900 flex flex-col p-6 gap-5">
       {/* Top Header (Pinned) */}
-      <header className="shrink-0 flex items-center justify-between border-b border-slate-800 pb-4">
+      <header className="shrink-0 flex items-center justify-between border-b border-slate-200 pb-4">
         <div className="flex items-center gap-4">
           {displaySettings.logoDataUrl && (
             <img
               src={displaySettings.logoDataUrl}
               alt={data.storeName || slug}
-              className="h-12 object-contain bg-white rounded-xl px-3 py-1.5"
+              className="h-12 object-contain bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm"
             />
           )}
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-slate-400">Customer Display</p>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <p className="text-[11px] uppercase tracking-widest text-slate-500">Customer Display</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               {data.storeName || slug.replace(/-/g, ' ').toUpperCase()}
             </h1>
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[11px] uppercase tracking-widest text-slate-400">Total Due</p>
-          <p className="text-4xl font-extrabold font-mono text-emerald-400">
+          <p className="text-[11px] uppercase tracking-widest text-slate-500">Total Due</p>
+          <p className="text-4xl font-extrabold font-mono text-emerald-600">
             {currency} {total.toFixed(2)}
           </p>
         </div>
@@ -182,35 +182,35 @@ export default function PublicCustomerDisplayPage() {
       {/* Main Split Area */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Scrollable Cart Items */}
-        <div className="lg:col-span-8 flex flex-col min-h-0 rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+        <div className="lg:col-span-8 flex flex-col min-h-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           {data.status === 'completed' ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3">
-              <p className="text-4xl font-bold text-emerald-400">Thank you for shopping with us!</p>
+              <p className="text-4xl font-bold text-emerald-600">Thank you for shopping with us!</p>
               {data.receiptNumber && (
-                <p className="text-lg font-mono text-slate-300">Receipt: {data.receiptNumber}</p>
+                <p className="text-lg font-mono text-slate-600">Receipt: {data.receiptNumber}</p>
               )}
             </div>
           ) : lines.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2">
-              <p className="text-3xl font-bold text-white">
+              <p className="text-3xl font-bold text-slate-900">
                 {displaySettings.welcomeText || 'Welcome!'}
               </p>
-              <p className="text-sm text-slate-400">Items will appear here as they are scanned.</p>
+              <p className="text-sm text-slate-500">Items will appear here as they are scanned.</p>
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto pr-2 space-y-2.5">
               {lines.map((line, idx) => (
                 <div
                   key={`${line.name}-${idx}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900 px-4 py-3"
+                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3"
                 >
                   <div className="min-w-0 pr-4">
-                    <p className="text-base font-semibold text-white truncate">{line.name}</p>
-                    <p className="text-xs text-slate-400 font-mono">
+                    <p className="text-base font-semibold text-slate-900 truncate">{line.name}</p>
+                    <p className="text-xs text-slate-500 font-mono">
                       {line.quantity} × {currency} {Number(line.unitPrice).toFixed(2)}
                     </p>
                   </div>
-                  <p className="shrink-0 text-lg font-bold font-mono text-white">
+                  <p className="shrink-0 text-lg font-bold font-mono text-slate-900">
                     {currency} {Number(line.lineTotal).toFixed(2)}
                   </p>
                 </div>
@@ -222,21 +222,21 @@ export default function PublicCustomerDisplayPage() {
         {/* Right: Pinned Totals & Loyalty Card */}
         <div className="lg:col-span-4 flex flex-col justify-between gap-4 min-h-0">
           {/* Loyalty / Customer Portal Card */}
-          <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/60 p-5 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">
               Loyalty &amp; Rewards
             </p>
             {(data as DisplayPayload & { customerName?: string | null }).customerName ? (
               <>
-                <p className="text-xl font-bold text-white">Welcome, Valued Member!</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xl font-bold text-slate-900">Welcome, Valued Member!</p>
+                <p className="text-xs text-slate-600">
                   Your loyalty points will be updated automatically on checkout.
                 </p>
               </>
             ) : (
               <>
-                <p className="text-lg font-bold text-white">Register &amp; Earn Points</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-lg font-bold text-slate-900">Register &amp; Earn Points</p>
+                <p className="text-xs text-slate-600">
                   Share your mobile number with the cashier to join our loyalty portal and redeem rewards.
                 </p>
               </>
@@ -244,22 +244,25 @@ export default function PublicCustomerDisplayPage() {
           </div>
 
           {/* Pinned Price & Discount Summary */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between text-sm text-slate-300">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between text-sm text-slate-600">
               <span>Subtotal</span>
-              <span className="font-semibold font-mono">{currency} {subtotal.toFixed(2)}</span>
+              <span className="font-semibold font-mono text-slate-900">{currency} {subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between text-sm text-emerald-400">
+            <div className="flex items-center justify-between text-sm text-emerald-600">
               <span>Discount</span>
               <span className="font-semibold font-mono">− {currency} {discountAmount.toFixed(2)}</span>
             </div>
-            <div className="border-t border-slate-800 pt-3 flex items-center justify-between">
-              <span className="text-base font-bold text-white">Total Due</span>
-              <span className="text-2xl font-extrabold font-mono text-emerald-400">
+            <div className="border-t border-slate-200 pt-3 flex items-center justify-between">
+              <span className="text-base font-bold text-slate-900">Total Due</span>
+              <span className="text-2xl font-extrabold font-mono text-emerald-600">
                 {currency} {total.toFixed(2)}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 text-right pt-1">Billed with Stackies</p>
+            <div className="flex items-center justify-end gap-1.5 pt-1 text-[11px] text-slate-500">
+              <span className="font-bold text-blue-600 tracking-tight">Stackies</span>
+              <span>· Billed with Stackies</span>
+            </div>
           </div>
         </div>
       </div>
