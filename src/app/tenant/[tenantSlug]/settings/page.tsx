@@ -5,6 +5,7 @@ import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
 import { BusinessConfigurationForm } from '../../../../components/tenant/business-configuration-form';
 import { BillSettingsForm } from '../../../../components/tenant/bill-settings-form';
+import { CustomerDisplaySettingsForm } from '../../../../components/tenant/customer-display-settings-form';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -56,6 +57,9 @@ export default async function TenantSettingsPage(props: {
         organizationId={organization.id}
         organizationName={organization.name}
       />
+
+      {/* Customer Display Settings */}
+      <CustomerDisplaySettingsForm tenantSlug={organization.slug} />
     </div>
   );
 }

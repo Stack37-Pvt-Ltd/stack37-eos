@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import { getCustomerDisplaySettings } from '../../../lib/hardware/display-settings';
 
 type DisplayPayload = {
   storeName?: string;
@@ -24,6 +25,19 @@ export default function PublicCustomerDisplayPage() {
     total: 0,
     currency: 'LKR',
   });
+  const [unlocked, setUnlocked] = React.useState(false);
+  const [pinInput, setPinInput] = React.useState('');
+  const [pinError, setPinError] = React.useState('');
+  const [displaySettings, setDisplaySettings] = React.useState(() => getCustomerDisplaySettings(slug));
+
+  React.useEffect(() => {
+    setDisplaySettings(getCustomerDisplaySettings(slug));
+    try {
+      if (window.sessionStorage.getItem(`stack37:display_unlocked:${slug}`) === '1') {
+        setUnlocked(true);
+      }
+    } catch {}
+  }, [slug]);
 
   React.useEffect(() => {
     const key = `stackies_customer_display_${slug}`;
@@ -78,14 +92,85 @@ export default function PublicCustomerDisplayPage() {
   const subtotal = Number(data.subtotal || 0);
   const discountAmount = Number(data.discountAmount || 0);
 
+  function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    const expected = displaySettings.pin || '1234';
+    if (pinInput === expected) {
+      setUnlocked(true);
+      setPinError('');
+      try {
+        window.sessionStorage.setItem(`stack37:display_unlocked:${slug}`, '1');
+      } catch {}
+    } else {
+      setPinError('Incorrect PIN. Try again.');
+      setPinInput('');
+    }
+  }
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
+        <form
+          onSubmit={handleUnlock}
+          className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center space-y-5 shadow-2xl"
+        >
+          {displaySettings.logoDataUrl && (
+            <div className="flex justify-center">
+              <img
+                src={displaySettings.logoDataUrl}
+                alt={data.storeName || slug}
+                className="h-16 object-contain bg-white rounded-xl px-4 py-2"
+              />
+            </div>
+          )}
+          <div>
+            <p className="text-xs uppercase tracking-widest text-slate-400">Customer Display</p>
+            <h1 className="text-xl font-bold text-white mt-1">Enter 4-Digit PIN</h1>
+          </div>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={4}
+            autoFocus
+            value={pinInput}
+            onChange={(e) => {
+              setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+              setPinError('');
+            }}
+            placeholder="••••"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] text-white focus:outline-none focus:border-blue-500"
+          />
+          {pinError && <p className="text-xs text-rose-400 font-medium">{pinError}</p>}
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
+          >
+            Unlock Display
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-8">
       <header className="flex items-center justify-between border-b border-slate-800 pb-6">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-slate-400">Customer Display</p>
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            {data.storeName || slug.replace(/-/g, ' ').toUpperCase()}
-          </h1>
+        <div className="flex items-center gap-4">
+          {displaySettings.logoDataUrl && (
+            <img
+              src={displaySettings.logoDataUrl}
+              alt={data.storeName || slug}
+              className="h-12 object-contain bg-white rounded-xl px-3 py-1.5"
+            />
+          )}
+          <div>
+            <p className="text-xs uppercase tracking-widest text-slate-400">
+              {displaySettings.welcomeText || 'Customer Display'}
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              {data.storeName || slug.replace(/-/g, ' ').toUpperCase()}
+            </h1>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-xs uppercase tracking-widest text-slate-400">Total Due</p>
