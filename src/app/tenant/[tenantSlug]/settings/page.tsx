@@ -5,11 +5,11 @@ import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
 import { BusinessConfigurationForm } from '../../../../components/tenant/business-configuration-form';
 import { BillSettingsForm } from '../../../../components/tenant/bill-settings-form';
-import { ArrowLeft, Sliders } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Business settings — Stackies',
-  description: 'Manage legal entity identity, contact channels, operating currency, tax settings, and Headquarters branch.',
+  title: 'Bill settings — Stackies',
+  description: 'Customize your thermal receipt logo, address, phone numbers, and bottom tear-bar margin.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -57,24 +57,21 @@ export default async function TenantSettingsPage(props: {
           </nav>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Business settings
+              Bill settings
             </h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Business profile and operating details.
+            Thermal receipt logo, address, phone numbers, and bottom feed margin.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-none text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
-            <Sliders className="h-3.5 w-3.5 text-blue-600" />
-            <span>Settings</span>
+            <Printer className="h-3.5 w-3.5 text-blue-600" />
+            <span>Bill Settings</span>
           </span>
         </div>
       </div>
-
-      {/* Main Configuration Form Component */}
-      <BusinessConfigurationForm initialData={configData} />
 
       {/* Bill & Thermal Receipt Settings */}
       <BillSettingsForm organizationId={organization.id} />
