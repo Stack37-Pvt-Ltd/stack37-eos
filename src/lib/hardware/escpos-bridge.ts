@@ -149,8 +149,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
       ? payload.changeDue
       : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
-  pushLine(padLR('Paid By', paidByLabel));
-  pushLine(padLR('Given', `${payload.currency} ${givenAmount.toFixed(2)}`));
+  pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
   pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   pushLine(divider);
 
@@ -555,8 +554,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    <tr><td style="font-size:11px;">Paid By</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(paidByLabel)}</td></tr>
-    <tr><td style="font-size:11px;">Given</td><td style="text-align:right;font-size:11px;">${esc(payload.currency)} ${givenAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(givenAmount.toFixed(2))})</td></tr>
     <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>
@@ -574,7 +572,33 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   window.dispatchEvent(new Event('stackies-before-print'));
   const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
   if (!printWin) {
-    window.print();
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => {
+          iframe.remove();
+          window.dispatchEvent(new Event('stackies-after-print'));
+        }, 500);
+      }
+    }, 250);
     return;
   }
 

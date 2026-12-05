@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/client';
+import { formatInvoiceNumber } from '../../../lib/hardware/escpos-bridge';
 import { getCustomerDisplaySettings } from '../../../lib/hardware/display-settings';
 
 type DisplayPayload = {
@@ -14,6 +15,7 @@ type DisplayPayload = {
   total?: number;
   status?: 'idle' | 'scanning' | 'completed';
   receiptNumber?: string;
+  customerName?: string | null;
 };
 
 export default function PublicCustomerDisplayPage() {
@@ -95,9 +97,26 @@ export default function PublicCustomerDisplayPage() {
 
   React.useEffect(() => {
     if (cartListRef.current) {
-      cartListRef.current.scrollTo({ top: cartListRef.current.scrollHeight, behavior: 'smooth' });
+      cartListRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [lines]);
+
+  React.useEffect(() => {
+    if (data.status !== 'completed') return;
+    const timer = window.setTimeout(() => {
+      setData((prev) => ({
+        storeName: prev.storeName,
+        currency: prev.currency || 'LKR',
+        status: 'idle',
+        lines: [],
+        subtotal: 0,
+        discountAmount: 0,
+        total: 0,
+        customerName: null,
+      }));
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [data.status]);
 
   function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -239,7 +258,7 @@ export default function PublicCustomerDisplayPage() {
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3">
               <p className="text-4xl font-bold text-emerald-600">Thank you for shopping with us!</p>
               {data.receiptNumber && (
-                <p className="text-lg font-mono text-slate-600">Receipt: {data.receiptNumber}</p>
+                <p className="text-lg font-mono text-slate-600">Receipt: {formatInvoiceNumber(data.receiptNumber)}</p>
               )}
             </div>
           ) : lines.length === 0 ? (
@@ -280,7 +299,9 @@ export default function PublicCustomerDisplayPage() {
             </p>
             {(data as DisplayPayload & { customerName?: string | null }).customerName ? (
               <>
-                <p className="text-xl font-bold text-slate-900">Welcome, Valued Member!</p>
+                <p className="text-xl font-bold text-slate-900">
+                  Welcome, {(data as DisplayPayload & { customerName?: string | null }).customerName}!
+                </p>
                 <p className="text-xs text-slate-600">
                   Your loyalty points will be updated automatically on checkout.
                 </p>
