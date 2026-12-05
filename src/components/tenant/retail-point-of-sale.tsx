@@ -503,17 +503,18 @@ export function RetailPointOfSale({
   }, [products, deferredQuery, activeCategory, recentProductIds]);
 
   const holdCurrentCart = React.useCallback(() => {
-    const entries = Object.keys(basketRef.current);
+    const activeBasket = Object.keys(basket).length > 0 ? basket : basketRef.current;
+    const entries = Object.keys(activeBasket);
     if (entries.length === 0) return;
     const nextNum = heldCarts.length + 1;
     setHeldCarts((prev) => [
       ...prev,
-      { id: `hold-${Date.now()}`, label: `Hold #0${nextNum}`, basket: { ...basketRef.current } },
+      { id: `hold-${Date.now()}`, label: `Hold #0${nextNum}`, basket: { ...activeBasket } },
     ]);
     basketRef.current = {};
     setBasket({});
     setNotice(`Active cart parked to Hold #0${nextNum}.`);
-  }, [heldCarts.length]);
+  }, [basket, heldCarts.length]);
 
   const recallHeldCart = React.useCallback((holdId?: string) => {
     const target = holdId ? heldCarts.find((h) => h.id === holdId) : heldCarts[0];
