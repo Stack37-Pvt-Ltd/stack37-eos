@@ -1738,6 +1738,37 @@ export function RetailPointOfSale({
               </div>
             )}
 
+            {/* Held Bills Quick Recall */}
+            {heldCarts.length > 0 && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                  Held Bills ({heldCarts.length})
+                </p>
+                <div className="space-y-1 max-h-28 overflow-y-auto">
+                  {heldCarts.map((held) => {
+                    const itemCount = Object.values(held.basket).reduce((sum, q) => sum + q, 0);
+                    return (
+                      <div
+                        key={held.id}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-amber-200/80 text-xs"
+                      >
+                        <span className="font-semibold text-slate-800 truncate">
+                          {held.label} · {itemCount} item{itemCount === 1 ? '' : 's'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => recallHeldCart(held.id)}
+                          className="shrink-0 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 transition-colors"
+                        >
+                          Recall [F9]
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Complete Sale Action */}
             <div className="mt-4 pt-3 border-t border-brand-line space-y-2">
               <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
@@ -1749,10 +1780,19 @@ export function RetailPointOfSale({
                   className="h-4 w-4 accent-brand-blue"
                 />
               </label>
-              <Button
-                ref={payButtonRef}
-                type="submit"
-                className="w-full min-h-11 font-bold text-sm bg-brand-blue hover:bg-blue-700 shadow-md transition"
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={holdCurrentCart}
+                  disabled={!cartLines.length || busy}
+                  className="shrink-0 min-h-11 px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold text-xs hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                >
+                  Hold Bill [F8]
+                </button>
+                <Button
+                  ref={payButtonRef}
+                  type="submit"
+                  className="w-full min-h-11 font-bold text-sm bg-brand-blue hover:bg-blue-700 shadow-md transition"
                 disabled={
                   !salesPermission ||
                   !branchId ||
@@ -1766,7 +1806,8 @@ export function RetailPointOfSale({
                 isLoading={busy}
               >
                 {printPhysicalBill ? 'Complete Sale & Print Physical Bill [SPACE]' : 'Complete Sale (Paperless) [SPACE]'}
-              </Button>
+                </Button>
+              </div>
             </div>
           </form>
         </div>
