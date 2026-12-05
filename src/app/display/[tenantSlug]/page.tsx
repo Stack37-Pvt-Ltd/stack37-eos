@@ -153,8 +153,9 @@ export default function PublicCustomerDisplayPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-8">
-      <header className="flex items-center justify-between border-b border-slate-800 pb-6">
+    <div className="h-screen overflow-hidden bg-slate-950 text-white flex flex-col p-6 gap-5">
+      {/* Top Header (Pinned) */}
+      <header className="shrink-0 flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-4">
           {displaySettings.logoDataUrl && (
             <img
@@ -164,70 +165,104 @@ export default function PublicCustomerDisplayPage() {
             />
           )}
           <div>
-            <p className="text-xs uppercase tracking-widest text-slate-400">
-              {displaySettings.welcomeText || 'Customer Display'}
-            </p>
-            <h1 className="text-3xl font-bold tracking-tight text-white">
+            <p className="text-[11px] uppercase tracking-widest text-slate-400">Customer Display</p>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
               {data.storeName || slug.replace(/-/g, ' ').toUpperCase()}
             </h1>
           </div>
         </div>
         <div className="text-right">
-          <p className="text-xs uppercase tracking-widest text-slate-400">Total Due</p>
-          <p className="text-5xl font-extrabold font-mono text-emerald-400">
+          <p className="text-[11px] uppercase tracking-widest text-slate-400">Total Due</p>
+          <p className="text-4xl font-extrabold font-mono text-emerald-400">
             {currency} {total.toFixed(2)}
           </p>
         </div>
       </header>
 
-      <main className="flex-1 py-8 overflow-y-auto">
-        {data.status === 'completed' ? (
-          <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-16">
-            <p className="text-4xl font-bold text-emerald-400">Thank you for shopping with us!</p>
-            {data.receiptNumber && (
-              <p className="text-lg font-mono text-slate-300">Receipt: {data.receiptNumber}</p>
-            )}
-          </div>
-        ) : lines.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center space-y-2 py-16">
-            <p className="text-3xl font-semibold text-slate-300">Welcome!</p>
-            <p className="text-base text-slate-500">Items will appear here as they are scanned.</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {lines.map((line, idx) => (
-              <div
-                key={`${line.name}-${idx}`}
-                className="flex items-center justify-between rounded-xl bg-slate-900/80 border border-slate-800 px-5 py-4"
-              >
-                <div>
-                  <p className="text-xl font-semibold text-white">{line.name}</p>
-                  <p className="text-sm text-slate-400 font-mono">
-                    {line.quantity} × {currency} {Number(line.unitPrice).toFixed(2)}
+      {/* Main Split Area */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Scrollable Cart Items */}
+        <div className="lg:col-span-8 flex flex-col min-h-0 rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+          {data.status === 'completed' ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3">
+              <p className="text-4xl font-bold text-emerald-400">Thank you for shopping with us!</p>
+              {data.receiptNumber && (
+                <p className="text-lg font-mono text-slate-300">Receipt: {data.receiptNumber}</p>
+              )}
+            </div>
+          ) : lines.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2">
+              <p className="text-3xl font-bold text-white">
+                {displaySettings.welcomeText || 'Welcome!'}
+              </p>
+              <p className="text-sm text-slate-400">Items will appear here as they are scanned.</p>
+            </div>
+          ) : (
+            <div className="flex-1 overflow-y-auto pr-2 space-y-2.5">
+              {lines.map((line, idx) => (
+                <div
+                  key={`${line.name}-${idx}`}
+                  className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900 px-4 py-3"
+                >
+                  <div className="min-w-0 pr-4">
+                    <p className="text-base font-semibold text-white truncate">{line.name}</p>
+                    <p className="text-xs text-slate-400 font-mono">
+                      {line.quantity} × {currency} {Number(line.unitPrice).toFixed(2)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-lg font-bold font-mono text-white">
+                    {currency} {Number(line.lineTotal).toFixed(2)}
                   </p>
                 </div>
-                <p className="text-2xl font-bold font-mono text-white">
-                  {currency} {Number(line.lineTotal).toFixed(2)}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </main>
-
-      <footer className="border-t border-slate-800 pt-5 flex items-center justify-between text-lg">
-        <div className="flex gap-8 text-slate-300">
-          <span>
-            Subtotal: <strong className="font-mono text-white">{currency} {subtotal.toFixed(2)}</strong>
-          </span>
-          {discountAmount > 0 && (
-            <span className="text-amber-400">
-              Discount: <strong className="font-mono">-{currency} {discountAmount.toFixed(2)}</strong>
-            </span>
+              ))}
+            </div>
           )}
         </div>
-        <span className="text-sm text-slate-500">Billed with Stackies</span>
-      </footer>
+
+        {/* Right: Pinned Totals & Loyalty Card */}
+        <div className="lg:col-span-4 flex flex-col justify-between gap-4 min-h-0">
+          {/* Loyalty / Customer Portal Card */}
+          <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/60 p-5 space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+              Loyalty &amp; Rewards
+            </p>
+            {(data as DisplayPayload & { customerName?: string | null }).customerName ? (
+              <>
+                <p className="text-xl font-bold text-white">Welcome, Valued Member!</p>
+                <p className="text-xs text-slate-400">
+                  Your loyalty points will be updated automatically on checkout.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-bold text-white">Register &amp; Earn Points</p>
+                <p className="text-xs text-slate-400">
+                  Share your mobile number with the cashier to join our loyalty portal and redeem rewards.
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* Pinned Price & Discount Summary */}
+          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between text-sm text-slate-300">
+              <span>Subtotal</span>
+              <span className="font-semibold font-mono">{currency} {subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-emerald-400">
+              <span>Discount</span>
+              <span className="font-semibold font-mono">− {currency} {discountAmount.toFixed(2)}</span>
+            </div>
+            <div className="border-t border-slate-800 pt-3 flex items-center justify-between">
+              <span className="text-base font-bold text-white">Total Due</span>
+              <span className="text-2xl font-extrabold font-mono text-emerald-400">
+                {currency} {total.toFixed(2)}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 text-right pt-1">Billed with Stackies</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
