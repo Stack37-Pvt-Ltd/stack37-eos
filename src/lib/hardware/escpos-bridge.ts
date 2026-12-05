@@ -628,3 +628,154 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     window.dispatchEvent(new Event('stackies-after-print'));
   }, 500);
 }
+
+export type ShiftClosingPayload = {
+  storeName: string;
+  storeAddress?: string;
+  storePhone?: string;
+  logoUrl?: string;
+  dateLabel: string;
+  closedAt: string;
+  currency: string;
+  transactionCount: number;
+  openingCash: number;
+  cashSales: number;
+  cashInDrawer: number;
+  cardSales: number;
+  uberSales: number;
+  pickmeSales: number;
+  totalSales: number;
+  bottomMarginMm?: number;
+};
+
+export async function printShiftClosingBill(payload: ShiftClosingPayload): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const esc = (v: string) =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';
+  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
+  const closedAtStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(new Date(payload.closedAt));
+
+  const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    @media print {
+      @page { size: 80mm auto; margin: 0; }
+      html, body { margin: 0 auto !important; padding-bottom: 20mm !important; }
+    }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body {
+      width: 72mm;
+      margin: 0 auto;
+      padding: 6mm 4mm 22mm 4mm;
+      font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #000;
+      background: #fff;
+    }
+    .center { text-align: center; }
+    .hr { border-top: 1.5px dashed #000; margin: 8px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; }
+    .tot { font-size: 14px; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
+    <div style="font-size:15px;font-weight:800;">${esc(payload.storeName)}</div>
+    ${payload.storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(payload.storeAddress)}</div>` : ''}
+    ${payload.storePhone ? `<div style="font-size:11px;font-weight:700;">${esc(payload.storePhone)}</div>` : ''}
+  </div>
+  <div class="hr"></div>
+  <div class="center" style="font-size:14px;font-weight:800;letter-spacing:0.3px;">SHIFT CLOSING REPORT</div>
+  <div class="center" style="font-size:11px;margin-top:2px;">Shift Date: ${esc(payload.dateLabel)}</div>
+  <div class="center" style="font-size:11px;">Closed: ${esc(closedAtStr)}</div>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Transactions</td><td style="text-align:right;font-weight:800;">${payload.transactionCount}</td></tr>
+    <tr><td>Starting Balance</td><td style="text-align:right;">${esc(payload.currency)} ${payload.openingCash.toFixed(2)}</td></tr>
+    <tr><td>Cash Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cashSales.toFixed(2)}</td></tr>
+    <tr class="tot"><td>Cash in Drawer</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cashInDrawer.toFixed(2)}</td></tr>
+  </table>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Card Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cardSales.toFixed(2)}</td></tr>
+    <tr><td>Uber Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.uberSales.toFixed(2)}</td></tr>
+    <tr><td>PickMe Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.pickmeSales.toFixed(2)}</td></tr>
+    <tr class="tot"><td>TOTAL SALES</td><td style="text-align:right;">${esc(payload.currency)} ${payload.totalSales.toFixed(2)}</td></tr>
+  </table>
+  <div class="hr"></div>
+  <div class="center" style="font-size:11px;font-weight:700;">Billed with Stackies</div>
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+</body>
+</html>`;
+
+  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
+  if (!printWin) {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 500);
+      }
+    }, 250);
+    return;
+  }
+
+  printWin.document.open();
+  printWin.document.write(html);
+  printWin.document.close();
+  printWin.focus();
+  const imgs = Array.from(printWin.document.images || []);
+  await Promise.race([
+    Promise.all(
+      imgs.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener('load', () => resolve(), { once: true });
+              img.addEventListener('error', () => resolve(), { once: true });
+            })
+      )
+    ),
+    new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+  ]);
+  await new Promise<void>((resolve) => setTimeout(resolve, 100));
+  printWin.print();
+  setTimeout(() => {
+    try { printWin.close(); } catch {}
+  }, 500);
+}

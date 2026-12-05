@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Printer, Receipt } from 'lucide-react';
-import { formatInvoiceNumber, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
+import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
@@ -365,13 +365,50 @@ export function DailySalesLog({
               <button
                 type="button"
                 onClick={() => {
+                  const closedAt = new Date().toISOString();
                   try {
                     window.localStorage.setItem(
                       `stackies_shift_${selectedDate}`,
-                      JSON.stringify({ openingCash, closed: true, closedAt: new Date().toISOString() })
+                      JSON.stringify({ openingCash, closed: true, closedAt })
                     );
                   } catch {}
                   setShowCloseShift(false);
+                  const custom = getBillSettings(organizationId || storeName);
+                  const isBellaItalia = storeName.toLowerCase().includes('bella');
+                  const isUkSuper = storeName.toLowerCase().includes('uk');
+                  void printShiftClosingBill({
+                    storeName,
+                    storeAddress:
+                      custom.storeAddress ||
+                      storeAddress ||
+                      (isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : isUkSuper ? '272 Kotte Rd, Nugegoda' : undefined),
+                    storePhone:
+                      custom.storePhone ||
+                      storePhone ||
+                      (isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined),
+                    logoUrl:
+                      custom.logoDataUrl ||
+                      logoUrl ||
+                      (typeof window !== 'undefined'
+                        ? isBellaItalia
+                          ? `${window.location.origin}/bella-italia-bw.png`
+                          : isUkSuper
+                          ? `${window.location.origin}/logos/uk-super-receipt.png`
+                          : undefined
+                        : undefined),
+                    dateLabel: selectedDate,
+                    closedAt,
+                    currency,
+                    transactionCount,
+                    openingCash,
+                    cashSales,
+                    cashInDrawer: openingCash + cashSales,
+                    cardSales,
+                    uberSales,
+                    pickmeSales,
+                    totalSales: totalRevenue,
+                    bottomMarginMm: custom.bottomMarginMm,
+                  });
                 }}
                 className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90"
               >
