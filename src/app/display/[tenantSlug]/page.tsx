@@ -95,9 +95,9 @@ export default function PublicCustomerDisplayPage() {
 
   React.useEffect(() => {
     if (cartListRef.current) {
-      cartListRef.current.scrollTop = cartListRef.current.scrollHeight;
+      cartListRef.current.scrollTo({ top: cartListRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [lines.length]);
+  }, [lines]);
 
   function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -148,6 +148,51 @@ export default function PublicCustomerDisplayPage() {
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] text-white focus:outline-none focus:border-blue-500"
           />
           {pinError && <p className="text-xs text-rose-400 font-medium">{pinError}</p>}
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+              <button
+                key={digit}
+                type="button"
+                onClick={() => {
+                  setPinInput((prev) => (prev.length < 4 ? prev + digit : prev));
+                  setPinError('');
+                }}
+                className="h-12 rounded-xl border border-slate-700 bg-slate-800/80 text-lg font-bold text-white hover:bg-slate-700 active:scale-95 transition"
+              >
+                {digit}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setPinInput('');
+                setPinError('');
+              }}
+              className="h-12 rounded-xl border border-slate-700 bg-slate-800/40 text-xs font-semibold text-slate-300 hover:bg-slate-700 active:scale-95 transition"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPinInput((prev) => (prev.length < 4 ? prev + '0' : prev));
+                setPinError('');
+              }}
+              className="h-12 rounded-xl border border-slate-700 bg-slate-800/80 text-lg font-bold text-white hover:bg-slate-700 active:scale-95 transition"
+            >
+              0
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPinInput((prev) => prev.slice(0, -1));
+                setPinError('');
+              }}
+              className="h-12 rounded-xl border border-slate-700 bg-slate-800/40 text-sm font-semibold text-slate-300 hover:bg-slate-700 active:scale-95 transition"
+            >
+              ⌫
+            </button>
+          </div>
           <button
             type="submit"
             className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"

@@ -479,6 +479,7 @@ export function RetailPointOfSale({
       total: discount.total,
       status: cartLines.length > 0 ? 'scanning' : receipt ? 'completed' : 'idle',
       receiptNumber: receipt?.receiptNumber,
+      customerName: includeCustomer && customerName.trim() ? customerName.trim() : null,
     };
     try {
       window.localStorage.setItem(key, JSON.stringify(payload));
@@ -495,7 +496,7 @@ export function RetailPointOfSale({
         payload,
       });
     }
-  }, [organizationId, organizationName, currency, cartLines, subtotal, discount.discountAmount, discount.total, receipt]);
+  }, [organizationId, organizationName, currency, cartLines, subtotal, discount.discountAmount, discount.total, receipt, includeCustomer, customerName]);
 
   // Fast filtered catalog search
   const filteredProducts = React.useMemo(() => {
