@@ -41,36 +41,14 @@ export default async function TenantSettingsPage(props: {
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Breadcrumbs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <nav className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-            <Link
-              href={`/w/${encodeURIComponent(organization.slug)}`}
-              className="hover:text-slate-900 flex items-center gap-1 font-medium transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Overview</span>
-            </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-900 font-semibold">Settings</span>
-          </nav>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Bill settings
-            </h1>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Thermal receipt logo, address, phone numbers, and bottom feed margin.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-none text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
-            <Printer className="h-3.5 w-3.5 text-blue-600" />
-            <span>Bill Settings</span>
-          </span>
-        </div>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Settings</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+          Bill Settings
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Thermal receipt logo, address, phone numbers, and bottom feed margin.
+        </p>
       </div>
 
       {/* Bill & Thermal Receipt Settings */}
