@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Printer, Receipt } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer, Receipt } from 'lucide-react';
 import { formatInvoiceNumber, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
@@ -177,13 +177,49 @@ export function DailySalesLog({
   const totalRevenue = sales.reduce((sum, s) => sum + Number(s.total || 0), 0);
   const transactionCount = sales.length;
 
-  function updateFilters(nextDate: string, nextBranch: string) {
+  const [isPending, startTransition] = React.useTransition();
+
+  function addDays(dateStr: string, days: number): string {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + days));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function buildUrl(nextDate: string, nextBranch: string) {
     const params = new URLSearchParams();
     if (nextDate) params.set('date', nextDate);
     if (nextBranch && nextBranch !== 'all') params.set('branch', nextBranch);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    return qs ? `${pathname}?${qs}` : pathname;
   }
+
+  function updateFilters(nextDate: string, nextBranch: string) {
+    startTransition(() => {
+      router.push(buildUrl(nextDate, nextBranch));
+    });
+  }
+
+  React.useEffect(() => {
+    if (!selectedDate) return;
+    router.prefetch(buildUrl(addDays(selectedDate, -1), selectedBranchId));
+    router.prefetch(buildUrl(addDays(selectedDate, 1), selectedBranchId));
+  }, [selectedDate, selectedBranchId]);
+
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        updateFilters(addDays(selectedDate, -1), selectedBranchId);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        updateFilters(addDays(selectedDate, 1), selectedBranchId);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedDate, selectedBranchId]);
 
   return (
     <div className="space-y-6">
@@ -193,13 +229,35 @@ export function DailySalesLog({
             <label htmlFor="sales-log-date" className="block text-xs font-medium text-slate-600">
               Date
             </label>
-            <input
-              id="sales-log-date"
-              type="date"
-              value={selectedDate}
-              onChange={(e) => updateFilters(e.target.value, selectedBranchId)}
-              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
-            />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => updateFilters(addDays(selectedDate, -1), selectedBranchId)}
+                disabled={isPending}
+                title="Previous day (Left Arrow)"
+                aria-label="Previous day"
+                className="h-10 w-9 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <input
+                id="sales-log-date"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => updateFilters(e.target.value, selectedBranchId)}
+                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => updateFilters(addDays(selectedDate, 1), selectedBranchId)}
+                disabled={isPending}
+                title="Next day (Right Arrow)"
+                aria-label="Next day"
+                className="h-10 w-9 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div className="space-y-1">
