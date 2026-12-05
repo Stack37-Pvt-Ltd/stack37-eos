@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Printer, Upload, Trash2, Check } from 'lucide-react';
+import { Printer, Upload, Trash2, Check, Plus, X } from 'lucide-react';
 import { getBillSettings, saveBillSettings } from '../../lib/hardware/bill-settings';
 
 export function BillSettingsForm({
@@ -17,7 +17,7 @@ export function BillSettingsForm({
 }) {
   const [logoDataUrl, setLogoDataUrl] = React.useState('');
   const [storeAddress, setStoreAddress] = React.useState('');
-  const [storePhone, setStorePhone] = React.useState('');
+  const [phoneNumbers, setPhoneNumbers] = React.useState<string[]>(['']);
   const [bottomMarginMm, setBottomMarginMm] = React.useState(24);
   const [saved, setSaved] = React.useState(false);
 
@@ -43,9 +43,15 @@ export function BillSettingsForm({
       ? '078 381 7872 / 077 166 6661'
       : defaultPhone;
 
+    const resolvedPhoneStr = current.storePhone || fallbackPhone;
+    const parsedPhones = resolvedPhoneStr
+      .split('/')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
     setLogoDataUrl(current.logoDataUrl || fallbackLogo);
     setStoreAddress(current.storeAddress || fallbackAddress);
-    setStorePhone(current.storePhone || fallbackPhone);
+    setPhoneNumbers(parsedPhones.length > 0 ? parsedPhones : ['']);
     setBottomMarginMm(current.bottomMarginMm);
   }, [organizationId, organizationName, defaultAddress, defaultPhone]);
 
@@ -64,10 +70,14 @@ export function BillSettingsForm({
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    const joinedPhones = phoneNumbers
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .join(' / ');
     saveBillSettings(organizationId, {
       logoDataUrl,
       storeAddress,
-      storePhone,
+      storePhone: joinedPhones,
       bottomMarginMm,
     });
     setSaved(true);
@@ -160,22 +170,53 @@ export function BillSettingsForm({
         </div>
 
         {/* Store Phone Numbers */}
-        <div className="space-y-1.5">
-          <label htmlFor="bill-store-phone" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-            Phone Number(s) on Bill
-          </label>
-          <input
-            id="bill-store-phone"
-            type="text"
-            value={storePhone}
-            onChange={(e) => {
-              setStorePhone(e.target.value);
-              setSaved(false);
-            }}
-            placeholder="e.g. +94 11 000 0000 / +94 77 000 0000"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
-          />
-          <p className="text-[11px] text-slate-500">Separate multiple numbers with a slash (/).</p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Phone Number(s) on Bill
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setPhoneNumbers((prev) => [...prev, '']);
+                setSaved(false);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Number</span>
+            </button>
+          </div>
+          <div className="space-y-2">
+            {phoneNumbers.map((num, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={num}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPhoneNumbers((prev) => prev.map((item, i) => (i === idx ? val : item)));
+                    setSaved(false);
+                  }}
+                  placeholder="e.g. +94 11 000 0000"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+                />
+                {phoneNumbers.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneNumbers((prev) => prev.filter((_, i) => i !== idx));
+                      setSaved(false);
+                    }}
+                    aria-label="Remove phone number"
+                    className="p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Bottom Margin */}
