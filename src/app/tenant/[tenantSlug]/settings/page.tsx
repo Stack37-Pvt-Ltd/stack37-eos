@@ -43,10 +43,10 @@ export default async function TenantSettingsPage(props: {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Settings</p>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+        <h1 className="text-2xl font-bold text-white tracking-tight mt-0.5">
           Bill Settings
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-sm text-slate-400 mt-1">
           Thermal receipt logo, address, phone numbers, and bottom feed margin.
         </p>
       </div>
