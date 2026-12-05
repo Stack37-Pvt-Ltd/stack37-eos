@@ -37,6 +37,7 @@ export type EscPosReceiptPayload = {
   changeDue?: number | null;
   paperWidth?: 80 | 58;
   openDrawer?: boolean;
+  bottomMarginMm?: number;
 };
 
 const ESC = 0x1b;
@@ -170,8 +171,9 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine('Billed with Stackies');
   pushLine('');
   pushLine('');
-  // Feed 8 lines so tear bar / auto-cutter never clips the bottom barcode
-  pushBytes(ESC, 0x64, 0x08);
+  // Feed lines so tear bar / auto-cutter never clips the bottom barcode
+  const feedLines = Math.max(5, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
+  pushBytes(ESC, 0x64, feedLines);
 
   // Auto-cutter (GS V 66 0)
   pushBytes(GS, 0x56, 0x42, 0x00);
@@ -464,6 +466,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     ? payload.changeDue
     : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
+  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
   const html = `<!doctype html>
 <html>
 <head>
@@ -564,7 +567,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
   <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:22mm;display:flex;align-items:flex-end;justify-content:center;font-size:1px;line-height:1;color:#fefefe;" aria-hidden="true">.</div>
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
 </body>
 </html>`;
 

@@ -38,6 +38,7 @@ import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
 import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
 export type Product = {
@@ -558,25 +559,29 @@ export function RetailPointOfSale({
 
   const isBellaItalia = organizationName.toLowerCase().includes('bella');
   const isUkSuper = organizationName.toLowerCase().includes('uk');
-  const receiptBranding = React.useMemo(
-    () => ({
-      storeAddress: isBellaItalia
-        ? 'No 47 Pagoda Road, Nugegoda'
-        : isUkSuper
-        ? '272 Kotte Rd, Nugegoda'
-        : undefined,
-      storePhone: isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined,
-      logoUrl:
-        typeof window !== 'undefined'
-          ? isBellaItalia
-            ? `${window.location.origin}/bella-italia-bw.png`
-            : isUkSuper
-            ? `${window.location.origin}/logos/uk-super-receipt.png`
-            : undefined
-          : undefined,
-    }),
-    [isBellaItalia, isUkSuper]
-  );
+  const receiptBranding = React.useMemo(() => {
+    const custom = getBillSettings(organizationId);
+    const defaultAddress = isBellaItalia
+      ? 'No 47 Pagoda Road, Nugegoda'
+      : isUkSuper
+      ? '272 Kotte Rd, Nugegoda'
+      : undefined;
+    const defaultPhone = isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined;
+    const defaultLogo =
+      typeof window !== 'undefined'
+        ? isBellaItalia
+          ? `${window.location.origin}/bella-italia-bw.png`
+          : isUkSuper
+          ? `${window.location.origin}/logos/uk-super-receipt.png`
+          : undefined
+        : undefined;
+    return {
+      storeAddress: custom.storeAddress || defaultAddress,
+      storePhone: custom.storePhone || defaultPhone,
+      logoUrl: custom.logoDataUrl || defaultLogo,
+      bottomMarginMm: custom.bottomMarginMm,
+    };
+  }, [organizationId, isBellaItalia, isUkSuper]);
 
   React.useEffect(() => {
     if (!receipt || !printAfterSave.current) return;

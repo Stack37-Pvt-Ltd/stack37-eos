@@ -1,0 +1,191 @@
+'use client';
+
+import * as React from 'react';
+import { Printer, Upload, Trash2, Check } from 'lucide-react';
+import { getBillSettings, saveBillSettings } from '../../lib/hardware/bill-settings';
+
+export function BillSettingsForm({ organizationId }: { organizationId: string }) {
+  const [logoDataUrl, setLogoDataUrl] = React.useState('');
+  const [storeAddress, setStoreAddress] = React.useState('');
+  const [storePhone, setStorePhone] = React.useState('');
+  const [bottomMarginMm, setBottomMarginMm] = React.useState(24);
+  const [saved, setSaved] = React.useState(false);
+
+  React.useEffect(() => {
+    const current = getBillSettings(organizationId);
+    setLogoDataUrl(current.logoDataUrl);
+    setStoreAddress(current.storeAddress);
+    setStorePhone(current.storePhone);
+    setBottomMarginMm(current.bottomMarginMm);
+  }, [organizationId]);
+
+  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLogoDataUrl(reader.result);
+        setSaved(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    saveBillSettings(organizationId, {
+      logoDataUrl,
+      storeAddress,
+      storePhone,
+      bottomMarginMm,
+    });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
+
+  return (
+    <section className="bg-white border border-slate-200/80 rounded-none p-6 space-y-5">
+      <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 bg-blue-50 border border-blue-200/60 flex items-center justify-center">
+            <Printer className="h-4 w-4 text-blue-600" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Bill &amp; Thermal Receipt Settings</h2>
+            <p className="text-xs text-slate-500">
+              Customize your thermal receipt logo, address, phone numbers, and bottom tear-bar margin.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-5 max-w-2xl">
+        {/* Logo Upload */}
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            Receipt Logo
+          </label>
+          <p className="text-xs text-slate-500">
+            Recommended: <strong>Black &amp; white</strong> PNG or JPG for crisp thermal printing.
+          </p>
+          <div className="flex items-center gap-4">
+            {logoDataUrl ? (
+              <div className="border border-slate-200 bg-slate-50 p-2 flex items-center justify-center">
+                <img
+                  src={logoDataUrl}
+                  alt="Receipt logo preview"
+                  className="max-h-16 max-w-40 object-contain grayscale contrast-200"
+                />
+              </div>
+            ) : (
+              <div className="border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-400">
+                No custom logo
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition-colors">
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload Logo</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                />
+              </label>
+              {logoDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogoDataUrl('');
+                    setSaved(false);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Store Address */}
+        <div className="space-y-1.5">
+          <label htmlFor="bill-store-address" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            Address on Bill
+          </label>
+          <input
+            id="bill-store-address"
+            type="text"
+            value={storeAddress}
+            onChange={(e) => {
+              setStoreAddress(e.target.value);
+              setSaved(false);
+            }}
+            placeholder="e.g. No 47 Pagoda Road, Nugegoda"
+            className="w-full border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+          />
+        </div>
+
+        {/* Store Phone Numbers */}
+        <div className="space-y-1.5">
+          <label htmlFor="bill-store-phone" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            Phone Number(s) on Bill
+          </label>
+          <input
+            id="bill-store-phone"
+            type="text"
+            value={storePhone}
+            onChange={(e) => {
+              setStorePhone(e.target.value);
+              setSaved(false);
+            }}
+            placeholder="e.g. 074 255 1725 / 077 123 4567"
+            className="w-full border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+          />
+          <p className="text-[11px] text-slate-500">Separate multiple numbers with a slash (/).</p>
+        </div>
+
+        {/* Bottom Margin */}
+        <div className="space-y-1.5">
+          <label htmlFor="bill-bottom-margin" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            Bottom Feed Margin (mm)
+          </label>
+          <input
+            id="bill-bottom-margin"
+            type="number"
+            min={0}
+            max={60}
+            step={1}
+            value={bottomMarginMm}
+            onChange={(e) => {
+              setBottomMarginMm(Number(e.target.value));
+              setSaved(false);
+            }}
+            className="w-32 border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+          />
+          <p className="text-[11px] text-slate-500">
+            Extra paper feed below the barcode so the printer&apos;s tear bar never cuts through it (default: 24 mm).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
+            Save Bill Settings
+          </button>
+          {saved && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+              <Check className="h-3.5 w-3.5" />
+              Saved
+            </span>
+          )}
+        </div>
+      </form>
+    </section>
+  );
+}

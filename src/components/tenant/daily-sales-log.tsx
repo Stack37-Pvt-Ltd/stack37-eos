@@ -4,6 +4,7 @@ import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Printer, Receipt } from 'lucide-react';
 import { formatInvoiceNumber, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
+import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
   id: string;
@@ -60,6 +61,7 @@ function formatPaymentMethod(method: string) {
 }
 
 export function DailySalesLog({
+  organizationId,
   sales,
   selectedDate,
   selectedBranchId,
@@ -70,6 +72,7 @@ export function DailySalesLog({
   storePhone,
   logoUrl,
 }: {
+  organizationId?: string;
   sales: DailySaleEntry[];
   selectedDate: string;
   selectedBranchId: string;
@@ -112,9 +115,11 @@ export function DailySalesLog({
 
   async function handleReprint(sale: DailySaleEntry) {
     setPrintingId(sale.id);
+    const custom = getBillSettings(organizationId || storeName);
     const isBellaItalia = storeName.toLowerCase().includes('bella');
     const isUkSuper = storeName.toLowerCase().includes('uk');
     const resolvedAddress =
+      custom.storeAddress ||
       storeAddress ||
       (isBellaItalia
         ? 'No 47 Pagoda Road, Nugegoda'
@@ -122,8 +127,11 @@ export function DailySalesLog({
         ? '272 Kotte Rd, Nugegoda'
         : undefined);
     const resolvedPhone =
-      storePhone || (isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined);
+      custom.storePhone ||
+      storePhone ||
+      (isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : undefined);
     const resolvedLogo =
+      custom.logoDataUrl ||
       logoUrl ||
       (typeof window !== 'undefined'
         ? isBellaItalia
@@ -139,6 +147,7 @@ export function DailySalesLog({
         storeAddress: resolvedAddress,
         storePhone: resolvedPhone,
         logoUrl: resolvedLogo,
+        bottomMarginMm: custom.bottomMarginMm,
         receiptNumber: sale.receipt_number,
         createdAt: sale.created_at,
         currency,

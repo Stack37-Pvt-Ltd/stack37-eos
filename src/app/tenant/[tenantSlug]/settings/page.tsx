@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
 import { BusinessConfigurationForm } from '../../../../components/tenant/business-configuration-form';
+import { BillSettingsForm } from '../../../../components/tenant/bill-settings-form';
 import { ArrowLeft, Sliders } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -74,6 +75,9 @@ export default async function TenantSettingsPage(props: {
 
       {/* Main Configuration Form Component */}
       <BusinessConfigurationForm initialData={configData} />
+
+      {/* Bill & Thermal Receipt Settings */}
+      <BillSettingsForm organizationId={organization.id} />
     </div>
   );
 }

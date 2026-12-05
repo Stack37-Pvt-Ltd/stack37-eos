@@ -47,6 +47,7 @@ export function WorkspaceNavigation({
       ? [{ key: 'inventory', href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory }]
       : []),
     { key: 'team', href: teamHref, label: 'Team', icon: Users, active: inTeam },
+    { key: 'settings', href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },
   ];
 
   const allowed = Array.isArray(featureAccess) ? featureAccess : ['pos'];
