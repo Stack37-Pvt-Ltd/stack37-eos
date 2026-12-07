@@ -755,7 +755,7 @@ export function RetailPointOfSale({
       setQuickName('');
       setQuickPrice('');
       setQuickStock('0');
-      setError(`No active product matches barcode or SKU “${rawVal}”. Quick-add it below.`);
+      setError(null);
       return;
     }
     addProduct(matched);
@@ -897,93 +897,122 @@ export function RetailPointOfSale({
           </Alert>
         )}
         {!branchId && <Alert variant="warning">Choose an assigned branch before checkout.</Alert>}
-        {error && <Alert variant="error" title="Checkout needs attention">{error}</Alert>}
+        {error && !unmatchedBarcode && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)] shadow-lg">
+            <Alert variant="error" title="Checkout needs attention">{error}</Alert>
+          </div>
+        )}
         {unmatchedBarcode && branchId && (
-          <div className="rounded-xl border border-brand-blue/40 bg-blue-50/60 p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-brand-navy">
-                Quick Import Scanned Barcode: <span className="font-mono text-brand-blue">{unmatchedBarcode}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setUnmatchedBarcode(null);
-                  setError(null);
-                }}
-                className="text-xs text-slate-500 hover:text-slate-800"
-              >
-                Dismiss
-              </button>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_130px_100px_auto]">
-              <input
-                type="text"
-                autoFocus
-                value={quickName}
-                onChange={(e) => setQuickName(e.target.value)}
-                placeholder="Product Name (e.g. Anchor Milk 400g)"
-                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-brand-blue"
-              />
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={quickPrice}
-                onChange={(e) => setQuickPrice(e.target.value)}
-                placeholder={`Price (${currency})`}
-                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-mono outline-none focus:border-brand-blue"
-              />
-              <input
-                type="number"
-                step="1"
-                min="0"
-                value={quickStock}
-                onChange={(e) => setQuickStock(e.target.value)}
-                placeholder="Stock"
-                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-mono outline-none focus:border-brand-blue"
-              />
-              <Button
-                type="button"
-                size="sm"
-                disabled={quickBusy || !quickName.trim() || !quickPrice}
-                onClick={async () => {
-                  const parsedPrice = Number(quickPrice);
-                  if (!quickName.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) return;
-                  setQuickBusy(true);
-                  const res = await createCustomProductAction({
-                    organizationId,
-                    branchId,
-                    name: quickName.trim(),
-                    sellingPrice: parsedPrice,
-                    costPrice: 0,
-                    barcode: unmatchedBarcode,
-                    sku: null,
-                    categoryName: null,
-                    initialStock: Number(quickStock) || 0,
-                  });
-                  setQuickBusy(false);
-                  if (res.success && res.data) {
-                    const created: Product = {
-                      id: String(res.data.id),
-                      name: String(res.data.name || quickName.trim()),
-                      sku: String(res.data.sku || unmatchedBarcode),
-                      barcode: unmatchedBarcode,
-                      selling_price: parsedPrice,
-                      quantity: Number(quickStock) || 0,
-                    };
-                    setExtraProducts((prev) => [created, ...prev]);
-                    addProduct(created);
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Product Not Found</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    No active product matches <span className="font-mono font-semibold text-brand-blue">{unmatchedBarcode}</span>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
                     setUnmatchedBarcode(null);
                     setError(null);
-                    setNotice(`Imported “${created.name}” and added to bill.`);
-                    router.refresh();
-                  } else {
-                    setError(res.error || 'Could not import product.');
-                  }
-                }}
-              >
-                {quickBusy ? 'Saving…' : 'Save & Add to Bill'}
-              </Button>
+                    scanInput.current?.focus();
+                  }}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                <input
+                  type="text"
+                  autoFocus
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                  placeholder="Product Name (e.g. Anchor Milk 400g)"
+                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={quickPrice}
+                    onChange={(e) => setQuickPrice(e.target.value)}
+                    placeholder={`Price (${currency})`}
+                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                  />
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={quickStock}
+                    onChange={(e) => setQuickStock(e.target.value)}
+                    placeholder="Initial Stock"
+                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnmatchedBarcode(null);
+                    setError(null);
+                    scanInput.current?.focus();
+                  }}
+                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Go Back
+                </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-10 px-4"
+                  disabled={quickBusy || !quickName.trim() || !quickPrice}
+                  onClick={async () => {
+                    const parsedPrice = Number(quickPrice);
+                    if (!quickName.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) return;
+                    setQuickBusy(true);
+                    const res = await createCustomProductAction({
+                      organizationId,
+                      branchId,
+                      name: quickName.trim(),
+                      sellingPrice: parsedPrice,
+                      costPrice: 0,
+                      barcode: unmatchedBarcode,
+                      sku: null,
+                      categoryName: null,
+                      initialStock: Number(quickStock) || 0,
+                    });
+                    setQuickBusy(false);
+                    if (res.success && res.data) {
+                      const created: Product = {
+                        id: String(res.data.id),
+                        name: String(res.data.name || quickName.trim()),
+                        sku: String(res.data.sku || unmatchedBarcode),
+                        barcode: unmatchedBarcode,
+                        selling_price: parsedPrice,
+                        quantity: Number(quickStock) || 0,
+                      };
+                      setExtraProducts((prev) => [created, ...prev]);
+                      addProduct(created);
+                      setUnmatchedBarcode(null);
+                      setError(null);
+                      setNotice(`Added “${created.name}” to inventory and bill.`);
+                      router.refresh();
+                    } else {
+                      setError(res.error || 'Could not import product.');
+                    }
+                  }}
+                >
+                  {quickBusy ? 'Adding…' : 'Add to Inventory & Bill'}
+                </Button>
+              </div>
             </div>
           </div>
         )}
