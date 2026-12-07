@@ -215,7 +215,17 @@ export function RetailPointOfSale({
   const [quickStock, setQuickStock] = React.useState('0');
   const [quickBusy, setQuickBusy] = React.useState(false);
   const [extraProducts, setExtraProducts] = React.useState<Product[]>([]);
-  const allProducts = React.useMemo(() => [...extraProducts, ...products], [extraProducts, products]);
+  const [soldDeltaById, setSoldDeltaById] = React.useState<Record<string, number>>({});
+  React.useEffect(() => {
+    setSoldDeltaById({});
+  }, [products]);
+  const allProducts = React.useMemo(() => {
+    const merged = [...extraProducts, ...products];
+    if (Object.keys(soldDeltaById).length === 0) return merged;
+    return merged.map((p) =>
+      soldDeltaById[p.id] ? { ...p, quantity: Math.round((p.quantity - soldDeltaById[p.id]) * 1000) / 1000 } : p
+    );
+  }, [extraProducts, products, soldDeltaById]);
 
   React.useEffect(() => {
     void cacheEdgeCatalog(organizationId, products);
@@ -762,10 +772,20 @@ export function RetailPointOfSale({
   }
 
   function changeQuantity(product: Product, delta: number) {
-    const next = (basketRef.current[product.id] || 0) + delta;
+    const next = Math.round(((basketRef.current[product.id] || 0) + delta) * 1000) / 1000;
     const updated = { ...basketRef.current };
     if (next <= 0) delete updated[product.id];
     else updated[product.id] = next;
+    basketRef.current = updated;
+    setBasket(updated);
+    setError(null);
+  }
+
+  function setExactQuantity(product: Product, rawValue: string) {
+    const parsed = Number(rawValue);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    const clamped = Math.round(parsed * 1000) / 1000;
+    const updated = { ...basketRef.current, [product.id]: clamped };
     basketRef.current = updated;
     setBasket(updated);
     setError(null);
@@ -871,8 +891,14 @@ export function RetailPointOfSale({
       setNotice(
         `Sale recorded as ${savedReceipt.receiptNumber}. The receipt is ready to print again below.`
       );
+      setSoldDeltaById((prev) => {
+        const next = { ...prev };
+        for (const line of savedReceipt.lines || []) {
+          next[line.productId] = (next[line.productId] || 0) + Number(line.quantity || 0);
+        }
+        return next;
+      });
       void refreshMetrics();
-      router.refresh();
     } catch {
       setError('Checkout could not be completed. Refresh the page and try again.');
     } finally {
@@ -1210,15 +1236,20 @@ export function RetailPointOfSale({
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="min-w-5 text-center text-xs font-bold font-mono">
-                            {quantity}
-                          </span>
+                          <input
+                            type="number"
+                            min="0.001"
+                            step="any"
+                            aria-label={`Quantity for ${product.name}`}
+                            value={quantity}
+                            onChange={(e) => setExactQuantity(product, e.target.value)}
+                            className="w-12 rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-xs font-bold font-mono focus:border-brand-blue focus:outline-none"
+                          />
                           <button
                             type="button"
                             aria-label={`Add one ${product.name}`}
-                            disabled={quantity >= product.quantity}
                             onClick={() => changeQuantity(product, 1)}
-                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <Plus className="h-3 w-3" />
                           </button>

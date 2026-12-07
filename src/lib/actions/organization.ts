@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { resolveBusinessTimezone } from '../localization/timezone';
 import { createClient } from '../supabase/server';
 import {
   createBusinessSchema,
@@ -410,5 +411,58 @@ export async function updateBranchConfigurationAction(
       message: 'Branch information successfully updated.',
     },
   };
+}
+
+export async function updateOrganizationCountryAction(
+  organizationId: string,
+  countryCode: string
+): Promise<OrganizationActionResult<{ countryCode: string; timezone: string }>> {
+  const cleanCode = (countryCode || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cleanCode)) {
+    return { success: false, error: 'Select a valid 2-letter country code.' };
+  }
+  const timezone = resolveBusinessTimezone(cleanCode);
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return { success: false, error: 'Authentication session expired. Please log in again.' };
+  }
+
+  const { data: member } = await supabase
+    .from('organization_members')
+    .select('id, is_owner, status')
+    .eq('organization_id', organizationId)
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (!member || !member.is_owner) {
+    return { success: false, error: 'Unauthorized: Only the primary owner can change business country.' };
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('organizations')
+    .update({ country_code: cleanCode, timezone })
+    .eq('id', organizationId)
+    .select('slug')
+    .maybeSingle();
+
+  if (updateError) {
+    return { success: false, error: updateError.message || 'Could not update business country.' };
+  }
+
+  if (updated?.slug) {
+    try {
+      revalidatePath(`/tenant/${updated.slug}/settings`);
+      revalidatePath(`/tenant/${updated.slug}/sales`);
+      revalidatePath(`/w/${updated.slug}/sales`);
+    } catch {}
+  }
+
+  return { success: true, data: { countryCode: cleanCode, timezone } };
 }
 

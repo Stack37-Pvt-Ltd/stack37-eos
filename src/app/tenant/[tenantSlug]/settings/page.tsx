@@ -6,6 +6,7 @@ import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
 import { BusinessConfigurationForm } from '../../../../components/tenant/business-configuration-form';
 import { BillSettingsForm } from '../../../../components/tenant/bill-settings-form';
 import { CustomerDisplaySettingsForm } from '../../../../components/tenant/customer-display-settings-form';
+import { CountrySettingsForm } from '../../../../components/tenant/country-settings-form';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -60,6 +61,12 @@ export default async function TenantSettingsPage(props: {
 
       {/* Customer Display Settings */}
       <CustomerDisplaySettingsForm tenantSlug={organization.slug} />
+
+      {/* Business Country & Timezone */}
+      <CountrySettingsForm
+        organizationId={organization.id}
+        initialCountryCode={configData.organization.countryCode || 'LK'}
+      />
     </div>
   );
 }

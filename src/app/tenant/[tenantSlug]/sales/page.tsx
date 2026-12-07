@@ -3,12 +3,9 @@ import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { createClient } from '../../../../lib/supabase/server';
 import { normalizeBranchRelation } from '../../../../lib/retail/branch-assignment';
 import { DailySalesLog, type DailySaleEntry } from '../../../../components/tenant/daily-sales-log';
+import { getLocalDayBounds, getLocalTodayDateString, resolveBusinessTimezone } from '../../../../lib/localization/timezone';
 
 export const dynamic = 'force-dynamic';
-
-function getTodayDateString() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export default async function SalesPage(props: {
   params: Promise<{ tenantSlug: string }>;
@@ -23,9 +20,13 @@ export default async function SalesPage(props: {
   const { organization, membership } = access.context;
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const currency = configuration?.organization.currency || 'LKR';
+  const timeZone = resolveBusinessTimezone(
+    configuration?.organization.countryCode,
+    configuration?.organization.timezone
+  );
 
   const rawDate = typeof searchParams.date === 'string' ? searchParams.date : '';
-  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getTodayDateString();
+  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getLocalTodayDateString(timeZone);
   const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : 'all';
 
   const supabase = await createClient();
@@ -42,8 +43,7 @@ export default async function SalesPage(props: {
       ? requestedBranch
       : 'all';
 
-  const startOfDay = `${selectedDate}T00:00:00.000Z`;
-  const endOfDay = `${selectedDate}T23:59:59.999Z`;
+  const { startIso: startOfDay, endIso: endOfDay } = getLocalDayBounds(selectedDate, timeZone);
 
   let query = supabase
     .from('retail_sales')
@@ -54,25 +54,17 @@ export default async function SalesPage(props: {
     .gte('created_at', startOfDay)
     .lte('created_at', endOfDay)
     .order('created_at', { ascending: false })
-    .limit(200);
-
-  let priorWalkinQuery = supabase
-    .from('retail_sales')
-    .select('id', { count: 'exact', head: true })
-    .eq('organization_id', organization.id)
-    .is('customer_id', null)
-    .lt('created_at', startOfDay);
+    .limit(500);
 
   if (selectedBranchId !== 'all') {
     query = query.eq('branch_id', selectedBranchId);
-    priorWalkinQuery = priorWalkinQuery.eq('branch_id', selectedBranchId);
   }
 
-  const [{ data: rows }, { count: priorWalkinCount }] = await Promise.all([query, priorWalkinQuery]);
+  const { data: rows } = await query;
 
-  // Number walk-in customers chronologically starting after the previous day's last walk-in count
+  // Number walk-in customers chronologically starting at 001 each local business day
   const walkinNumberBySaleId = new Map<string, number>();
-  let walkinCounter = priorWalkinCount || 0;
+  let walkinCounter = 0;
   const chronologicalRows = [...(rows || [])].reverse();
   for (const row of chronologicalRows) {
     if (!row.customer_id) {
@@ -137,11 +129,13 @@ export default async function SalesPage(props: {
       </div>
 
       <DailySalesLog
+        organizationId={organization.id}
         sales={sales}
         selectedDate={selectedDate}
         selectedBranchId={selectedBranchId}
         branches={branches}
         currency={currency}
+        timeZone={timeZone}
         storeName={configuration?.organization.name || organization.name}
       />
     </div>

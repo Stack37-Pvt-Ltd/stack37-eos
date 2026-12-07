@@ -46,8 +46,9 @@ function formatCurrency(amount: number, currency: string) {
   }
 }
 
-function formatTime(iso: string) {
+function formatTime(iso: string, timeZone = 'Asia/Colombo') {
   return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -67,6 +68,7 @@ export function DailySalesLog({
   selectedBranchId,
   branches,
   currency,
+  timeZone = 'Asia/Colombo',
   storeName,
   storeAddress,
   storePhone,
@@ -78,6 +80,7 @@ export function DailySalesLog({
   selectedBranchId: string;
   branches: Array<{ id: string; name: string }>;
   currency: string;
+  timeZone?: string;
   storeName: string;
   storeAddress?: string | null;
   storePhone?: string | null;
@@ -457,7 +460,7 @@ export function DailySalesLog({
                   })
                   .map((sale) => (
                   <tr key={sale.id} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at, timeZone)}</td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                       {formatInvoiceNumber(sale.receipt_number)}
                     </td>

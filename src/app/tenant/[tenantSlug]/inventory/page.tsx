@@ -67,35 +67,22 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [
-        { data: catalog1, error: cErr1 },
-        { data: catalog2, error: cErr2 },
-        { data: catalog3, error: cErr3 },
-        { data: balances1, error: bErr1 },
-        { data: balances2, error: bErr2 },
-        { data: balances3, error: bErr3 },
-        { data: totals, error: totalsError }
-      ] = await Promise.all([
-        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(0, 999),
-        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(1000, 1999),
-        supabase.from('products').select('id, name, sku, barcode, selling_price, cost_price, category_name').eq('organization_id', organization.id).eq('is_active', true).order('name').range(2000, 2999),
-        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(0, 999),
-        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(1000, 1999),
-        supabase.from('inventory_balances').select('product_id, quantity').eq('organization_id', organization.id).eq('branch_id', branchId).range(2000, 2999),
+      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }] = await Promise.all([
+        supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
       ]);
-      if (cErr1) throw cErr1;
-      if (bErr1) throw bErr1;
+      if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
-      const catalog = [...(catalog1 || []), ...(catalog2 || []), ...(catalog3 || [])];
-      const balances = [...(balances1 || []), ...(balances2 || []), ...(balances3 || [])];
-      const quantityByProduct = new Map((balances || []).map((balance) => [balance.product_id, Number(balance.quantity)]));
-      products = catalog.map((product) => ({
-        ...product,
+      const catalogRows = Array.isArray(catalogData) ? catalogData : [];
+      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; quantity: number }) => ({
+        id: product.id,
+        name: product.name,
+        sku: product.sku,
+        barcode: product.barcode,
         selling_price: Number(product.selling_price),
         cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
         category_name: product.category_name || undefined,
-        quantity: quantityByProduct.get(product.id) || 0,
+        quantity: Number(product.quantity || 0),
       }));
       dashboard = totals as typeof dashboard;
     }
