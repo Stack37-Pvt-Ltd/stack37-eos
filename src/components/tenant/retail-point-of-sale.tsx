@@ -722,6 +722,44 @@ export function RetailPointOfSale({
     return () => window.removeEventListener('stackies-after-print', onAfterPrint);
   }, []);
 
+  const anyModalOpen =
+    showCustomerModal ||
+    showPaymentModal ||
+    showDiscount ||
+    showSplitModal ||
+    Boolean(unmatchedBarcode) ||
+    Boolean(pendingPrintReceipt) ||
+    shiftModalOpen ||
+    Boolean(providerInvoiceModal);
+
+  const focusScanner = React.useCallback(() => {
+    if (anyModalOpen) return;
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+      if (document.activeElement !== scanInput.current) return;
+    }
+    scanInput.current?.focus({ preventScroll: true });
+  }, [anyModalOpen]);
+
+  React.useEffect(() => {
+    if (!anyModalOpen) {
+      const timer = setTimeout(() => {
+        scanInput.current?.focus({ preventScroll: true });
+      }, 20);
+      return () => clearTimeout(timer);
+    }
+  }, [anyModalOpen]);
+
+  React.useEffect(() => {
+    const onWinFocus = () => focusScanner();
+    window.addEventListener('focus', onWinFocus);
+    window.addEventListener('stackies-after-print', onWinFocus);
+    return () => {
+      window.removeEventListener('focus', onWinFocus);
+      window.removeEventListener('stackies-after-print', onWinFocus);
+    };
+  }, [focusScanner]);
+
   function handleReprintLastBill() {
     if (!receipt) return;
     void printReceiptNow(
@@ -1019,7 +1057,16 @@ export function RetailPointOfSale({
 
   return (
     <>
-      <section className="print:hidden space-y-2" aria-labelledby="retail-pos-title">
+      <section
+        className="print:hidden space-y-2"
+        aria-labelledby="retail-pos-title"
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (!target?.closest?.('input, textarea, select, button, a')) {
+            focusScanner();
+          }
+        }}
+      >
         <div className="sr-only">
           <h2 id="retail-pos-title">Point of sale</h2>
           <p>Scan each barcode or search the catalogue. Completed sales reduce stock atomically.</p>
