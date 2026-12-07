@@ -110,27 +110,27 @@ export function DailySalesLog({
     } catch {}
   }, [selectedDate]);
 
-  const cashSales = sales
-    .filter((s) => s.payment_method === 'cash')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const cardSales = sales
-    .filter((s) => s.payment_method === 'card' || s.payment_method === 'external_card')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const bankTransferSales = sales
-    .filter((s) => s.payment_method === 'bank_transfer')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const creditSales = sales
-    .filter((s) => s.payment_method === 'credit')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const chequeSales = sales
-    .filter((s) => s.payment_method === 'cheque')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const uberSales = sales
-    .filter((s) => s.payment_method === 'uber')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const pickmeSales = sales
-    .filter((s) => s.payment_method === 'pickme')
-    .reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const sumTender = React.useCallback(
+    (methods: string[]) =>
+      sales.reduce((sum, s) => {
+        if (Array.isArray(s.tenders) && s.tenders.length > 0) {
+          const matching = s.tenders
+            .filter((t) => methods.includes(t.tender_type))
+            .reduce((tSum, t) => tSum + Number(t.amount || 0), 0);
+          return sum + matching;
+        }
+        return methods.includes(s.payment_method) ? sum + Number(s.total || 0) : sum;
+      }, 0),
+    [sales]
+  );
+
+  const cashSales = sumTender(['cash']);
+  const cardSales = sumTender(['card', 'external_card']);
+  const bankTransferSales = sumTender(['bank_transfer']);
+  const creditSales = sumTender(['credit']);
+  const chequeSales = sumTender(['cheque']);
+  const uberSales = sumTender(['uber']);
+  const pickmeSales = sumTender(['pickme']);
 
   async function handleReprint(sale: DailySaleEntry) {
     setPrintingId(sale.id);
