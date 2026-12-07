@@ -78,49 +78,14 @@ export function WorkspaceShellClient({
     }
   }
 
-  const printingRef = React.useRef(false);
-
   React.useEffect(() => {
     const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
     syncFs();
     document.addEventListener('fullscreenchange', syncFs);
-
-    let printResetTimer: ReturnType<typeof setTimeout> | null = null;
-    const onBeforePrint = () => {
-      printingRef.current = true;
-      if (printResetTimer) clearTimeout(printResetTimer);
-      printResetTimer = setTimeout(() => {
-        printingRef.current = false;
-      }, 15000);
-    };
-    const onAfterPrint = () => {
-      printingRef.current = false;
-      if (printResetTimer) {
-        clearTimeout(printResetTimer);
-        printResetTimer = null;
-      }
-    };
-    window.addEventListener('stackies-before-print', onBeforePrint);
-    window.addEventListener('stackies-after-print', onAfterPrint);
-
-    const onPosInteract = (e: MouseEvent) => {
-      if (!isPosRoute || printingRef.current) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest?.('[data-fs-toggle], select, option')) return;
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-    };
-    document.addEventListener('click', onPosInteract);
-
     return () => {
       document.removeEventListener('fullscreenchange', syncFs);
-      document.removeEventListener('click', onPosInteract);
-      window.removeEventListener('stackies-before-print', onBeforePrint);
-      window.removeEventListener('stackies-after-print', onAfterPrint);
-      if (printResetTimer) clearTimeout(printResetTimer);
     };
-  }, [isPosRoute]);
+  }, []);
 
   async function toggleFullscreen() {
     try {
