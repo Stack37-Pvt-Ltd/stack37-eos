@@ -232,7 +232,7 @@ export default function PublicCustomerDisplayPage() {
             <img
               src={displaySettings.logoDataUrl}
               alt={data.storeName || slug}
-              className="h-14 object-contain bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-sm"
+              className="h-12 w-auto object-contain"
             />
           ) : (
             <h1 className="text-3xl font-bold tracking-tight text-slate-900">
