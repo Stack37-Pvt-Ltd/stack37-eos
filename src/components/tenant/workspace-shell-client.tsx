@@ -104,7 +104,7 @@ export function WorkspaceShellClient({
     window.addEventListener('stackies-after-print', onAfterPrint);
 
     const onPosInteract = (e: MouseEvent) => {
-      if (!isPosRoute || printingRef.current) return;
+      if (printingRef.current) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('[data-fs-toggle], select, option')) return;
       if (!document.fullscreenElement) {
@@ -120,7 +120,7 @@ export function WorkspaceShellClient({
       window.removeEventListener('stackies-after-print', onAfterPrint);
       if (printResetTimer) clearTimeout(printResetTimer);
     };
-  }, [isPosRoute]);
+  }, []);
 
   async function toggleFullscreen() {
     try {
