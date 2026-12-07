@@ -242,7 +242,7 @@ export default function PublicCustomerDisplayPage() {
         </div>
         <div className="text-right">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Total Due</p>
-          <p className="text-5xl font-extrabold font-mono text-emerald-600">
+          <p className="text-5xl font-extrabold font-mono text-[#68BE53]">
             {currency} {total.toFixed(2)}
           </p>
         </div>
@@ -254,7 +254,7 @@ export default function PublicCustomerDisplayPage() {
         <div className="lg:col-span-8 flex flex-col min-h-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           {data.status === 'completed' ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3">
-              <p className="text-4xl font-bold text-emerald-600">Thank you for shopping with us!</p>
+              <p className="text-4xl font-bold text-[#68BE53]">Thank you for shopping with us!</p>
               {data.receiptNumber && (
                 <p className="text-lg font-mono text-slate-600">Receipt: {formatInvoiceNumber(data.receiptNumber)}</p>
               )}
@@ -291,8 +291,8 @@ export default function PublicCustomerDisplayPage() {
         {/* Right: Pinned Totals & Loyalty Card */}
         <div className="lg:col-span-4 flex flex-col justify-between gap-4 min-h-0">
           {/* Loyalty / Customer Portal Card */}
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+          <div className="rounded-2xl border border-[#68BE53]/35 bg-[#68BE53]/10 p-6 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#529E3F]">
               Loyalty &amp; Rewards
             </p>
             {(data as DisplayPayload & { customerName?: string | null }).customerName ? (
@@ -320,13 +320,13 @@ export default function PublicCustomerDisplayPage() {
               <span>Subtotal</span>
               <span className="font-semibold font-mono text-slate-900">{currency} {subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between text-base text-emerald-600">
+            <div className="flex items-center justify-between text-base text-[#529E3F]">
               <span>Discount</span>
               <span className="font-semibold font-mono">− {currency} {discountAmount.toFixed(2)}</span>
             </div>
             <div className="border-t border-slate-200 pt-3.5 flex items-center justify-between">
               <span className="text-lg font-bold text-slate-900">Total Due</span>
-              <span className="text-3xl font-extrabold font-mono text-emerald-600">
+              <span className="text-3xl font-extrabold font-mono text-[#68BE53]">
                 {currency} {total.toFixed(2)}
               </span>
             </div>
