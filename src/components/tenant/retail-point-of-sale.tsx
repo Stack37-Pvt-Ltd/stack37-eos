@@ -716,6 +716,12 @@ export function RetailPointOfSale({
     void preloadReceiptLogo(receiptBranding.logoUrl);
   }, [receiptBranding.logoUrl]);
 
+  React.useEffect(() => {
+    const onAfterPrint = () => setPendingPrintReceipt(null);
+    window.addEventListener('stackies-after-print', onAfterPrint);
+    return () => window.removeEventListener('stackies-after-print', onAfterPrint);
+  }, []);
+
   function handleReprintLastBill() {
     if (!receipt) return;
     void printReceiptNow(
@@ -955,9 +961,12 @@ export function RetailPointOfSale({
       setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
       if (printPhysicalBill) {
+        if (!hasCachedSilentPrinter()) {
+          setPendingPrintReceipt({ receipt: savedReceipt, given: givenVal, balance: balanceVal });
+        }
         void printReceiptNow(savedReceipt, givenVal, balanceVal).then((printResult) => {
-          if (printResult?.activationLost) {
-            setPendingPrintReceipt({ receipt: savedReceipt, given: givenVal, balance: balanceVal });
+          if (printResult?.method === 'bridge' || printResult?.method === 'webusb') {
+            setPendingPrintReceipt(null);
           }
         });
       } else if (typeof window !== 'undefined') {
@@ -1060,6 +1069,7 @@ export function RetailPointOfSale({
                 <Button
                   type="button"
                   size="sm"
+                  autoFocus
                   className="min-h-10 px-5"
                   onClick={() => {
                     const target = pendingPrintReceipt;
