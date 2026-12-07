@@ -228,23 +228,21 @@ export default function PublicCustomerDisplayPage() {
       {/* Top Header (Pinned) */}
       <header className="shrink-0 flex items-center justify-between border-b border-slate-200 pb-4">
         <div className="flex items-center gap-4">
-          {displaySettings.logoDataUrl && (
+          {displaySettings.logoDataUrl ? (
             <img
               src={displaySettings.logoDataUrl}
               alt={data.storeName || slug}
-              className="h-12 object-contain bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm"
+              className="h-14 object-contain bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-sm"
             />
-          )}
-          <div>
-            <p className="text-[11px] uppercase tracking-widest text-slate-500">Customer Display</p>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          ) : (
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
               {data.storeName || slug.replace(/-/g, ' ').toUpperCase()}
             </h1>
-          </div>
+          )}
         </div>
         <div className="text-right">
-          <p className="text-[11px] uppercase tracking-widest text-slate-500">Total Due</p>
-          <p className="text-4xl font-extrabold font-mono text-emerald-600">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Total Due</p>
+          <p className="text-5xl font-extrabold font-mono text-emerald-600">
             {currency} {total.toFixed(2)}
           </p>
         </div>
@@ -293,23 +291,23 @@ export default function PublicCustomerDisplayPage() {
         {/* Right: Pinned Totals & Loyalty Card */}
         <div className="lg:col-span-4 flex flex-col justify-between gap-4 min-h-0">
           {/* Loyalty / Customer Portal Card */}
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">
               Loyalty &amp; Rewards
             </p>
             {(data as DisplayPayload & { customerName?: string | null }).customerName ? (
               <>
-                <p className="text-xl font-bold text-slate-900">
+                <p className="text-2xl font-extrabold text-slate-900 leading-snug">
                   Welcome, {(data as DisplayPayload & { customerName?: string | null }).customerName}!
                 </p>
-                <p className="text-xs text-slate-600">
+                <p className="text-sm text-slate-700 leading-relaxed">
                   Your loyalty points will be updated automatically on checkout.
                 </p>
               </>
             ) : (
               <>
-                <p className="text-lg font-bold text-slate-900">Register &amp; Earn Points</p>
-                <p className="text-xs text-slate-600">
+                <p className="text-2xl font-extrabold text-slate-900 leading-snug">Register &amp; Earn Points</p>
+                <p className="text-sm text-slate-700 leading-relaxed">
                   Share your mobile number with the cashier to join our loyalty portal and redeem rewards.
                 </p>
               </>
@@ -317,24 +315,23 @@ export default function PublicCustomerDisplayPage() {
           </div>
 
           {/* Pinned Price & Discount Summary */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between text-sm text-slate-600">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3.5 shadow-sm">
+            <div className="flex items-center justify-between text-base text-slate-600">
               <span>Subtotal</span>
               <span className="font-semibold font-mono text-slate-900">{currency} {subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex items-center justify-between text-sm text-emerald-600">
+            <div className="flex items-center justify-between text-base text-emerald-600">
               <span>Discount</span>
               <span className="font-semibold font-mono">− {currency} {discountAmount.toFixed(2)}</span>
             </div>
-            <div className="border-t border-slate-200 pt-3 flex items-center justify-between">
-              <span className="text-base font-bold text-slate-900">Total Due</span>
-              <span className="text-2xl font-extrabold font-mono text-emerald-600">
+            <div className="border-t border-slate-200 pt-3.5 flex items-center justify-between">
+              <span className="text-lg font-bold text-slate-900">Total Due</span>
+              <span className="text-3xl font-extrabold font-mono text-emerald-600">
                 {currency} {total.toFixed(2)}
               </span>
             </div>
-            <div className="flex items-center justify-end gap-1.5 pt-1 text-[11px] text-slate-500">
-              <span className="font-bold text-blue-600 tracking-tight">Stackies</span>
-              <span>· Billed with Stackies</span>
+            <div className="text-right pt-1 text-xs font-medium text-slate-500">
+              Billed with Stackies
             </div>
           </div>
         </div>
