@@ -66,6 +66,9 @@ type Receipt = {
   customer: { id: string; name: string; phone: string } | null;
   tenders: Array<{ method: RetailTenderMethod; amount: number }>;
   providerInvoiceNumber?: string | null;
+  chequeNumber?: string | null;
+  chequeBank?: string | null;
+  chequeDate?: string | null;
   providerSettlements: Array<{
     provider: 'uber' | 'pickme';
     commissionRate: number;
@@ -97,8 +100,11 @@ export type SalesMetrics = {
 const tenderMethods: Array<{ id: RetailTenderMethod; label: string }> = [
   { id: 'cash', label: 'Cash' },
   { id: 'card', label: 'Card' },
-  { id: 'uber', label: 'Uber' },
+  { id: 'credit', label: 'Credit' },
+  { id: 'bank_transfer', label: 'Account Transfer' },
   { id: 'pickme', label: 'PickMe' },
+  { id: 'uber', label: 'Uber' },
+  { id: 'cheque', label: 'Cheque' },
 ];
 
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20];
@@ -344,6 +350,15 @@ export function RetailPointOfSale({
     prevMethod: RetailTenderMethod;
   } | null>(null);
   const [providerInvoiceDraft, setProviderInvoiceDraft] = React.useState<string>('');
+  const [chequeNumber, setChequeNumber] = React.useState<string>('');
+  const [chequeBank, setChequeBank] = React.useState<string>('');
+  const [chequeDate, setChequeDate] = React.useState<string>('');
+  const [showPaymentModal, setShowPaymentModal] = React.useState(false);
+  const [paymentModalMethod, setPaymentModalMethod] = React.useState<RetailTenderMethod>('cash');
+  const [chequeNumberDraft, setChequeNumberDraft] = React.useState<string>('');
+  const [chequeBankDraft, setChequeBankDraft] = React.useState<string>('');
+  const [chequeDateDraft, setChequeDateDraft] = React.useState<string>('');
+  const [paymentModalError, setPaymentModalError] = React.useState<string | null>(null);
   const [showStock, setShowStock] = React.useState(showStockBalances);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -678,6 +693,9 @@ export function RetailPointOfSale({
       cashTendered: lastReceiptCash?.given ?? null,
       changeDue: lastReceiptCash?.balance ?? null,
       providerInvoiceNumber: receipt.providerInvoiceNumber || null,
+      chequeNumber: receipt.chequeNumber || null,
+      chequeBank: receipt.chequeBank || null,
+      chequeDate: receipt.chequeDate || null,
       paperWidth: 80,
     });
   }, [receipt, organizationName, branchName, currency, lastReceiptCash, receiptBranding]);
@@ -814,6 +832,9 @@ export function RetailPointOfSale({
     setDiscountPercent('0');
     setCashTendered('');
     setProviderInvoiceNumber('');
+    setChequeNumber('');
+    setChequeBank('');
+    setChequeDate('');
     setError(null);
     setNotice(null);
     if (scanInput.current) {
@@ -880,6 +901,9 @@ export function RetailPointOfSale({
         cashTendered: tenderedInput,
         changeDue: changeDueInput,
         providerInvoiceNumber: providerInvoiceNumber.trim() || null,
+        chequeNumber: chequeNumber.trim() || null,
+        chequeBank: chequeBank.trim() || null,
+        chequeDate: chequeDate.trim() || null,
         customer: includeCustomer ? { name: customerName, phone: customerPhone } : null,
         tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
@@ -903,6 +927,9 @@ export function RetailPointOfSale({
       setCustomerPhone('');
       setTenders([{ method: 'cash', amount: '0.00' }]);
       setProviderInvoiceNumber('');
+      setChequeNumber('');
+      setChequeBank('');
+      setChequeDate('');
       setQuery('');
       setNotice(
         `Sale recorded as ${savedReceipt.receiptNumber}. The receipt is ready to print again below.`
@@ -1495,91 +1522,69 @@ export function RetailPointOfSale({
                 <legend className="font-semibold text-xs uppercase tracking-wider text-slate-600">
                   Payment
                 </legend>
-                {tenders.map((tender, index) => (
-                  <div
-                    key={tender.method}
-                    className={
-                      tenders.length > 1
-                        ? 'grid grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto] items-end gap-2'
-                        : 'grid grid-cols-1 items-end gap-2'
-                    }
-                  >
-                    <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
-                      <span>{tenders.length > 1 ? `Payment ${index + 1}` : 'Payment method'}</span>
-                      <select
-                        value={tender.method}
-                        onChange={(event) => {
-                          const val = event.target.value;
-                          if (val === 'split') {
-                            const half = (discount.total / 2).toFixed(2);
-                            const rest = (discount.total - Number(half)).toFixed(2);
-                            setSplitCashAmount(half);
-                            setSplitCardAmount(rest);
-                            setSplitError(null);
-                            setShowSplitModal(true);
-                            return;
-                          }
-                          if (val === 'uber' || val === 'pickme') {
-                            const prevMethod = tender.method;
-                            updateTender(index, { method: val });
-                            setProviderInvoiceDraft(providerInvoiceNumber);
-                            setProviderInvoiceModal({ provider: val, tenderIndex: index, prevMethod });
-                            return;
-                          }
-                          if (tender.method === 'uber' || tender.method === 'pickme') {
-                            setProviderInvoiceNumber('');
-                          }
-                          updateTender(index, { method: val as RetailTenderMethod });
-                        }}
-                        className="min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
-                      >
-                        {tenderMethods
-                          .filter(
-                            ({ id }) =>
-                              id === tender.method ||
-                              !tenders.some((row, rowIndex) => rowIndex !== index && row.method === id)
-                          )
-                          .map(({ id, label }) => (
-                            <option key={id} value={id}>
-                              {label}
-                            </option>
-                          ))}
-                        {tenders.length === 1 && (
-                          <option value="split">Split Payment (Cash + Card)</option>
-                        )}
-                      </select>
-                    </label>
-
-                    {tenders.length > 1 && (
-                      <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
-                        <span>Amount</span>
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          required
-                          value={tender.amount}
-                          onChange={(event) => updateTender(index, { amount: event.target.value })}
-                          className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
-                        />
-                      </label>
-                    )}
-
-                    {tenders.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`Remove payment ${index + 1}`}
-                        onClick={() => removeTender(index)}
-                      >
-                        Remove
-                      </Button>
-                    )}
+                {tenders.length === 1 ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-slate-500">Payment method</p>
+                      <p className="text-xs font-bold text-slate-900 truncate">
+                        {tenderMethods.find((m) => m.id === tenders[0].method)?.label || tenders[0].method}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentModalMethod(tenders[0].method);
+                        setProviderInvoiceDraft(providerInvoiceNumber);
+                        setChequeNumberDraft(chequeNumber);
+                        setChequeBankDraft(chequeBank);
+                        setChequeDateDraft(chequeDate);
+                        setPaymentModalError(null);
+                        setShowPaymentModal(true);
+                      }}
+                      className="shrink-0 rounded-lg border border-brand-blue/30 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-blue-100 transition cursor-pointer"
+                    >
+                      Change Payment
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  <div className="space-y-2">
+                    {tenders.map((tender, index) => (
+                      <div
+                        key={tender.method}
+                        className="grid grid-cols-[minmax(0,1fr)_minmax(95px,0.8fr)_auto] items-end gap-2"
+                      >
+                        <div className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
+                          <span>Payment {index + 1}</span>
+                          <div className="min-h-9 flex items-center rounded-md border border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-800">
+                            {tenderMethods.find((m) => m.id === tender.method)?.label || tender.method}
+                          </div>
+                        </div>
+                        <label className="min-w-0 space-y-1 text-xs font-medium text-slate-600">
+                          <span>Amount</span>
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            value={tender.amount}
+                            onChange={(event) => updateTender(index, { amount: event.target.value })}
+                            className="min-h-9 w-full rounded-md border border-slate-300 px-2 text-xs"
+                          />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={`Remove payment ${index + 1}`}
+                          onClick={() => removeTender(index)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-                {/* Cash Change Calculator (Single Cash Tender) */}
                 {tenders.some((t) => t.method === 'uber' || t.method === 'pickme') && (
                   <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs">
                     <span className="font-semibold text-slate-700 truncate">
@@ -1591,14 +1596,39 @@ export function RetailPointOfSale({
                     <button
                       type="button"
                       onClick={() => {
-                        const idx = tenders.findIndex((t) => t.method === 'uber' || t.method === 'pickme');
-                        const method = tenders[idx]?.method === 'uber' ? 'uber' : 'pickme';
+                        const method = tenders.some((t) => t.method === 'uber') ? 'uber' : 'pickme';
+                        setPaymentModalMethod(method);
                         setProviderInvoiceDraft(providerInvoiceNumber);
-                        setProviderInvoiceModal({ provider: method, tenderIndex: idx, prevMethod: method });
+                        setPaymentModalError(null);
+                        setShowPaymentModal(true);
                       }}
                       className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
                     >
-                      {providerInvoiceNumber ? 'Edit' : 'Add'}
+                      Edit
+                    </button>
+                  </div>
+                )}
+
+                {tenders.some((t) => t.method === 'cheque') && (
+                  <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs">
+                    <span className="font-semibold text-slate-700 truncate">
+                      Cheque: <span className="font-mono text-slate-900">{chequeNumber || 'Not set'}</span>
+                      {chequeBank ? ` · ${chequeBank}` : ''}
+                      {chequeDate ? ` (${chequeDate})` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentModalMethod('cheque');
+                        setChequeNumberDraft(chequeNumber);
+                        setChequeBankDraft(chequeBank);
+                        setChequeDateDraft(chequeDate);
+                        setPaymentModalError(null);
+                        setShowPaymentModal(true);
+                      }}
+                      className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                    >
+                      Edit
                     </button>
                   </div>
                 )}
@@ -1617,32 +1647,22 @@ export function RetailPointOfSale({
                         className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-right font-mono text-xs"
                       />
                     </div>
-                    {(() => {
-                      const total = discount.total;
-                      if (total > 10000) return null;
-                      const denoms = (total < 500
-                        ? [500, 1000, 2000, 5000]
-                        : [500, 1000, 2000, 5000, 10000].filter((d) => d > total));
-                      if (denoms.length === 0) return null;
-                      return (
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {denoms.map((amt) => (
-                            <button
-                              key={amt}
-                              type="button"
-                              onClick={() => setCashTendered(String(amt))}
-                              className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                                cashTendered === String(amt)
-                                  ? 'border-brand-blue bg-brand-blue text-white'
-                                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                              }`}
-                            >
-                              {amt.toLocaleString()}
-                            </button>
-                          ))}
-                        </div>
-                      );
-                    })()}
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {[500, 1000, 2000, 5000, 10000].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setCashTendered(String(amt))}
+                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                            cashTendered === String(amt)
+                              ? 'border-brand-blue bg-brand-blue text-white'
+                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {amt.toLocaleString()}
+                        </button>
+                      ))}
+                    </div>
                     {cashChangeDue !== null && (
                       <div className="flex items-center justify-between font-bold text-emerald-800 pt-1 border-t border-slate-200">
                         <span>Change to Return:</span>
@@ -1934,6 +1954,171 @@ export function RetailPointOfSale({
         </div>
       </section>
 
+      {showPaymentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Select Payment Method</h3>
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {tenderMethods.map(({ id, label }) => {
+                const active = paymentModalMethod === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setPaymentModalMethod(id);
+                      setPaymentModalError(null);
+                      if (id !== 'uber' && id !== 'pickme' && id !== 'cheque') {
+                        setTenders([{ method: id, amount: discount.total.toFixed(2) }]);
+                        setProviderInvoiceNumber('');
+                        setChequeNumber('');
+                        setChequeBank('');
+                        setChequeDate('');
+                        setShowPaymentModal(false);
+                      }
+                    }}
+                    className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? 'border-brand-blue bg-blue-50 text-brand-blue'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  const half = (discount.total / 2).toFixed(2);
+                  const rest = (discount.total - Number(half)).toFixed(2);
+                  setSplitCashAmount(half);
+                  setSplitCardAmount(rest);
+                  setSplitError(null);
+                  setShowSplitModal(true);
+                }}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Split (Cash + Card)
+              </button>
+            </div>
+
+            {(paymentModalMethod === 'uber' || paymentModalMethod === 'pickme') && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2">
+                <label className="block text-xs font-semibold text-slate-800">
+                  {paymentModalMethod === 'uber' ? 'Uber' : 'PickMe'} Invoice Number *
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={providerInvoiceDraft}
+                  onChange={(e) => {
+                    setProviderInvoiceDraft(e.target.value);
+                    setPaymentModalError(null);
+                  }}
+                  placeholder={paymentModalMethod === 'uber' ? 'e.g. #8F3A2' : 'e.g. PM-123456'}
+                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                />
+              </div>
+            )}
+
+            {paymentModalMethod === 'cheque' && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5">
+                <p className="text-xs font-bold text-slate-800">Cheque Details</p>
+                <input
+                  type="text"
+                  autoFocus
+                  value={chequeNumberDraft}
+                  onChange={(e) => {
+                    setChequeNumberDraft(e.target.value);
+                    setPaymentModalError(null);
+                  }}
+                  placeholder="Cheque Number *"
+                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={chequeBankDraft}
+                    onChange={(e) => {
+                      setChequeBankDraft(e.target.value);
+                      setPaymentModalError(null);
+                    }}
+                    placeholder="Bank Name *"
+                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                  />
+                  <input
+                    type="date"
+                    value={chequeDateDraft}
+                    onChange={(e) => {
+                      setChequeDateDraft(e.target.value);
+                      setPaymentModalError(null);
+                    }}
+                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                  />
+                </div>
+              </div>
+            )}
+
+            {paymentModalError && (
+              <p className="text-xs font-medium text-rose-600">{paymentModalError}</p>
+            )}
+
+            {(paymentModalMethod === 'uber' || paymentModalMethod === 'pickme' || paymentModalMethod === 'cheque') && (
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowPaymentModal(false)}
+                  className="min-h-9 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-9 px-4"
+                  onClick={() => {
+                    if (paymentModalMethod === 'uber' || paymentModalMethod === 'pickme') {
+                      if (!providerInvoiceDraft.trim()) {
+                        setPaymentModalError(`Enter the ${paymentModalMethod === 'uber' ? 'Uber' : 'PickMe'} invoice number.`);
+                        return;
+                      }
+                      setProviderInvoiceNumber(providerInvoiceDraft.trim());
+                      setChequeNumber('');
+                      setChequeBank('');
+                      setChequeDate('');
+                    } else if (paymentModalMethod === 'cheque') {
+                      if (!chequeNumberDraft.trim() || !chequeBankDraft.trim() || !chequeDateDraft.trim()) {
+                        setPaymentModalError('Enter cheque number, bank name, and cheque date.');
+                        return;
+                      }
+                      setChequeNumber(chequeNumberDraft.trim());
+                      setChequeBank(chequeBankDraft.trim());
+                      setChequeDate(chequeDateDraft.trim());
+                      setProviderInvoiceNumber('');
+                    }
+                    setTenders([{ method: paymentModalMethod, amount: discount.total.toFixed(2) }]);
+                    setShowPaymentModal(false);
+                  }}
+                >
+                  Confirm Payment Method
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {providerInvoiceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">

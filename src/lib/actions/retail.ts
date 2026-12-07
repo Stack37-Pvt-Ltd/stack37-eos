@@ -86,9 +86,9 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
   discountAmount: number;
   taxTotal: number;
   total: number;
-  paymentMethod: 'cash' | 'external_card' | 'uber' | 'pickme' | 'mixed';
+  paymentMethod: 'cash' | 'external_card' | 'credit' | 'bank_transfer' | 'uber' | 'pickme' | 'cheque' | 'mixed';
   customer: { id: string; name: string; phone: string } | null;
-  tenders: Array<{ method: 'cash' | 'card' | 'uber' | 'pickme'; amount: number }>;
+  tenders: Array<{ method: 'cash' | 'card' | 'credit' | 'bank_transfer' | 'uber' | 'pickme' | 'cheque'; amount: number }>;
   providerSettlements: Array<{ provider: 'uber' | 'pickme'; commissionRate: number; grossAmount: number; commissionAmount: number; netSettlement: number }>;
   lines: Array<{ productId: string; name: string; sku: string; quantity: number; unitPrice: number; lineTotal: number }>;
   createdAt: string;
@@ -98,7 +98,7 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
   if (previewBlock) return { success: false, error: previewBlock.error };
   const parsed = CompleteRetailCheckoutSchema.safeParse(rawInput);
   if (!parsed.success) return { success: false, error: 'Check the basket, customer, discount and tender amounts.', fieldErrors: parsed.error.flatten().fieldErrors };
-  const { organizationId, branchId, idempotencyKey, discountPercent, customer, tenders, lines, cashTendered, changeDue, providerInvoiceNumber } = parsed.data;
+  const { organizationId, branchId, idempotencyKey, discountPercent, customer, tenders, lines, cashTendered, changeDue, providerInvoiceNumber, chequeNumber, chequeBank, chequeDate } = parsed.data;
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
@@ -114,6 +114,9 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     p_cash_tendered: cashTendered ?? null,
     p_change_due: changeDue ?? null,
     p_provider_invoice_number: providerInvoiceNumber || null,
+    p_cheque_number: chequeNumber || null,
+    p_cheque_bank: chequeBank || null,
+    p_cheque_date: chequeDate || null,
   });
   if (error || !data) {
     return {

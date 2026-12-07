@@ -14,12 +14,15 @@ export const CompleteRetailCheckoutSchema = z.object({
   cashTendered: z.number().finite().min(0).max(100000000).nullable().optional(),
   changeDue: z.number().finite().min(0).max(100000000).nullable().optional(),
   providerInvoiceNumber: z.string().trim().max(80).nullable().optional(),
+  chequeNumber: z.string().trim().max(60).nullable().optional(),
+  chequeBank: z.string().trim().max(120).nullable().optional(),
+  chequeDate: z.string().trim().max(20).nullable().optional(),
   customer: z.object({
     name: z.string().trim().min(1).max(160),
     phone: RetailPhoneSchema,
   }).strict().nullable().optional(),
   tenders: z.array(z.object({
-    method: z.enum(['cash', 'card', 'uber', 'pickme']),
+    method: z.enum(['cash', 'card', 'credit', 'bank_transfer', 'uber', 'pickme', 'cheque']),
     amount: z.number().finite().positive().max(100000000)
       .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, 'Tender amounts must use no more than 2 decimal places.'),
   }).strict()).min(1).max(4).superRefine((tenders, context) => {

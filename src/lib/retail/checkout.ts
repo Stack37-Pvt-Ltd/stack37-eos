@@ -6,7 +6,7 @@ export type BarcodeProduct = {
   quantity: number;
 };
 
-export type RetailTenderMethod = 'cash' | 'card' | 'uber' | 'pickme';
+export type RetailTenderMethod = 'cash' | 'card' | 'credit' | 'bank_transfer' | 'uber' | 'pickme' | 'cheque';
 
 export function findProductByBarcode<T extends BarcodeProduct>(products: readonly T[], scannedValue: string): T | null {
   const barcode = scannedValue.trim().toLocaleLowerCase();

@@ -19,6 +19,9 @@ export type DailySaleEntry = {
   cash_tendered?: number | null;
   change_due?: number | null;
   provider_invoice_number?: string | null;
+  cheque_number?: string | null;
+  cheque_bank?: string | null;
+  cheque_date?: string | null;
   created_at: string;
   branch_name: string | null;
   items: Array<{
@@ -59,6 +62,9 @@ function formatTime(iso: string, timeZone = 'Asia/Colombo') {
 function formatPaymentMethod(method: string) {
   if (method === 'external_card') return 'Card';
   if (method === 'cash') return 'Cash';
+  if (method === 'bank_transfer') return 'Account Transfer';
+  if (method === 'credit') return 'Credit';
+  if (method === 'cheque') return 'Cheque';
   return method.replace(/_/g, ' ');
 }
 
@@ -173,6 +179,9 @@ export function DailySalesLog({
         cashTendered: sale.cash_tendered ?? undefined,
         changeDue: sale.change_due ?? undefined,
         providerInvoiceNumber: sale.provider_invoice_number || undefined,
+        chequeNumber: sale.cheque_number || undefined,
+        chequeBank: sale.cheque_bank || undefined,
+        chequeDate: sale.cheque_date || undefined,
       });
     } finally {
       setPrintingId(null);
@@ -475,6 +484,11 @@ export function DailySalesLog({
                       {sale.provider_invoice_number && (
                         <span className="ml-1.5 text-xs font-mono text-slate-500">
                           (#{sale.provider_invoice_number})
+                        </span>
+                      )}
+                      {sale.cheque_number && (
+                        <span className="ml-1.5 text-xs font-mono text-slate-500">
+                          (Chq #{sale.cheque_number})
                         </span>
                       )}
                     </td>

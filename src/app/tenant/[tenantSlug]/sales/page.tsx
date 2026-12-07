@@ -48,7 +48,7 @@ export default async function SalesPage(props: {
   let query = supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organization.id)
     .gte('created_at', startOfDay)
@@ -112,6 +112,9 @@ export default async function SalesPage(props: {
       cash_tendered: row.cash_tendered != null ? Number(row.cash_tendered) : null,
       change_due: row.change_due != null ? Number(row.change_due) : null,
       provider_invoice_number: (row as { provider_invoice_number?: string | null }).provider_invoice_number || null,
+      cheque_number: (row as { cheque_number?: string | null }).cheque_number || null,
+      cheque_bank: (row as { cheque_bank?: string | null }).cheque_bank || null,
+      cheque_date: (row as { cheque_date?: string | null }).cheque_date || null,
       created_at: row.created_at,
       branch_name: branchNameById.get(row.branch_id) || null,
       items,
