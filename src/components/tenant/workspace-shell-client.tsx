@@ -43,13 +43,36 @@ export function WorkspaceShellClient({
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
+  const printingRef = React.useRef(false);
+
   React.useEffect(() => {
     const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
     syncFs();
     document.addEventListener('fullscreenchange', syncFs);
 
+    let printResetTimer: ReturnType<typeof setTimeout> | null = null;
+    const onBeforePrint = () => {
+      printingRef.current = true;
+      if (printResetTimer) clearTimeout(printResetTimer);
+      printResetTimer = setTimeout(() => {
+        printingRef.current = false;
+      }, 15000);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+    const onAfterPrint = () => {
+      printingRef.current = false;
+      if (printResetTimer) {
+        clearTimeout(printResetTimer);
+        printResetTimer = null;
+      }
+    };
+    window.addEventListener('stackies-before-print', onBeforePrint);
+    window.addEventListener('stackies-after-print', onAfterPrint);
+
     const onPosInteract = (e: MouseEvent) => {
-      if (!isPosRoute) return;
+      if (!isPosRoute || printingRef.current) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('[data-fs-toggle], select, option')) return;
       if (!document.fullscreenElement) {
@@ -61,6 +84,9 @@ export function WorkspaceShellClient({
     return () => {
       document.removeEventListener('fullscreenchange', syncFs);
       document.removeEventListener('click', onPosInteract);
+      window.removeEventListener('stackies-before-print', onBeforePrint);
+      window.removeEventListener('stackies-after-print', onAfterPrint);
+      if (printResetTimer) clearTimeout(printResetTimer);
     };
   }, [isPosRoute]);
 

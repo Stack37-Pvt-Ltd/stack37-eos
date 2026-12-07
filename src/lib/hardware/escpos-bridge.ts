@@ -214,6 +214,12 @@ export async function sendBytesViaWebSerial(bytes: Uint8Array, baudRate = 9600):
   }
 }
 
+let lastLocalBridgeSucceeded = false;
+
+export function hasCachedSilentPrinter(): boolean {
+  return Boolean(webUsbDevice) || lastLocalBridgeSucceeded;
+}
+
 export async function sendToLocalPrintBridge(bytes: Uint8Array): Promise<boolean> {
   if (typeof fetch === 'undefined') return false;
   try {
@@ -231,8 +237,10 @@ export async function sendToLocalPrintBridge(bytes: Uint8Array): Promise<boolean
       signal: controller.signal,
     });
     clearTimeout(timer);
+    lastLocalBridgeSucceeded = res.ok;
     return res.ok;
   } catch {
+    lastLocalBridgeSucceeded = false;
     return false;
   }
 }
@@ -311,25 +319,60 @@ async function resolveLogoDataUrl(url: string): Promise<string> {
 }
 
 let webUsbDevice: any = null;
+let usbDisconnectListenerAttached = false;
 
-export async function connectWebUsbPrinter(): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
-  try {
-    const device = await (navigator as any).usb.requestDevice({ filters: [] });
-    if (!device) return false;
-    await device.open();
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
+function ensureUsbDisconnectListener() {
+  if (usbDisconnectListenerAttached) return;
+  const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
+  if (!nav?.usb?.addEventListener) return;
+  usbDisconnectListenerAttached = true;
+  nav.usb.addEventListener('disconnect', (event: any) => {
+    if (!webUsbDevice || event?.device === webUsbDevice) {
+      webUsbDevice = null;
     }
-    await device.claimInterface(0);
-    webUsbDevice = device;
-    return true;
+  });
+}
+
+async function hasPairedWebUsbDevice(): Promise<boolean> {
+  if (webUsbDevice) return true;
+  const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
+  if (!nav?.usb) return false;
+  try {
+    const devices = await nav.usb.getDevices();
+    return Array.isArray(devices) && devices.length > 0;
   } catch {
     return false;
   }
 }
 
+function withUsbTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(label)), ms)),
+  ]);
+}
+
+export async function connectWebUsbPrinter(): Promise<boolean> {
+  ensureUsbDisconnectListener();
+  if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
+  try {
+    const device = await (navigator as any).usb.requestDevice({ filters: [] });
+    if (!device) return false;
+    await withUsbTimeout(device.open(), 3500, 'WebUSB open timeout');
+    if (device.configuration === null) {
+      await device.selectConfiguration(1);
+    }
+    await withUsbTimeout(device.claimInterface(0), 3500, 'WebUSB claim timeout');
+    webUsbDevice = device;
+    return true;
+  } catch {
+    webUsbDevice = null;
+    return false;
+  }
+}
+
 async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
+  ensureUsbDisconnectListener();
   if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
   try {
     let device = webUsbDevice;
@@ -339,16 +382,16 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
       device = devices[0];
     }
     if (!device.opened) {
-      await device.open();
+      await withUsbTimeout(device.open(), 3500, 'WebUSB open timeout');
     }
     if (device.configuration === null) {
       await device.selectConfiguration(1);
     }
-    await device.claimInterface(0);
+    await withUsbTimeout(device.claimInterface(0), 3500, 'WebUSB claim timeout');
     const iface = device.configuration.interfaces[0].alternate;
     const outEndpoint = iface.endpoints.find((ep: any) => ep.direction === 'out');
     if (!outEndpoint) return false;
-    await device.transferOut(outEndpoint.endpointNumber, bytes);
+    await withUsbTimeout(device.transferOut(outEndpoint.endpointNumber, bytes), 3500, 'WebUSB transfer timeout');
     webUsbDevice = device;
     return true;
   } catch {
@@ -417,32 +460,51 @@ async function imageToEscPosRaster(url: string, maxWidthPx = 360): Promise<Uint8
   }
 }
 
-// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then iframe fallback
-export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): Promise<void> {
+// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then popup/iframe fallback
+export async function printThermalReceiptIframe(
+  payload: EscPosReceiptPayload,
+  preOpenedPrintWin?: Window | null
+): Promise<void> {
   if (typeof document === 'undefined') return;
+  const closePreOpened = () => {
+    if (preOpenedPrintWin && !preOpenedPrintWin.closed) {
+      try {
+        preOpenedPrintWin.close();
+      } catch {}
+    }
+  };
 
   const escPosBytes = buildEscPosBytes(payload);
   const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
-  if (sentToBridge) return;
-
-  let usbBytes = escPosBytes;
-  if (payload.logoUrl) {
-    const logoRaster = await imageToEscPosRaster(payload.logoUrl);
-    if (logoRaster) {
-      // Prepend center-align + logo raster + line feed before ESC @ (or after ESC @)
-      const prefix = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01]);
-      const lf = new Uint8Array([0x0a]);
-      const combined = new Uint8Array(prefix.length + logoRaster.length + lf.length + escPosBytes.length);
-      combined.set(prefix, 0);
-      combined.set(logoRaster, prefix.length);
-      combined.set(lf, prefix.length + logoRaster.length);
-      combined.set(escPosBytes, prefix.length + logoRaster.length + lf.length);
-      usbBytes = combined;
-    }
+  if (sentToBridge) {
+    closePreOpened();
+    return;
   }
 
-  const sentToUsb = await sendViaWebUSB(usbBytes);
-  if (sentToUsb) return;
+  const usbReady = await hasPairedWebUsbDevice();
+  if (usbReady) {
+    let usbBytes = escPosBytes;
+    if (payload.logoUrl) {
+      const logoRaster = await imageToEscPosRaster(payload.logoUrl);
+      if (logoRaster) {
+        // Prepend center-align + logo raster + line feed before ESC @ (or after ESC @)
+        const prefix = new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x01]);
+        const lf = new Uint8Array([0x0a]);
+        const combined = new Uint8Array(prefix.length + logoRaster.length + lf.length + escPosBytes.length);
+        combined.set(prefix, 0);
+        combined.set(logoRaster, prefix.length);
+        combined.set(lf, prefix.length + logoRaster.length);
+        combined.set(escPosBytes, prefix.length + logoRaster.length + lf.length);
+        usbBytes = combined;
+      }
+    }
+
+    const sentToUsb = await sendViaWebUSB(usbBytes);
+    if (sentToUsb) {
+      closePreOpened();
+      return;
+    }
+  }
 
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -582,35 +644,62 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
 </html>`;
 
   window.dispatchEvent(new Event('stackies-before-print'));
-  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
+  const printWin =
+    preOpenedPrintWin && !preOpenedPrintWin.closed
+      ? preOpenedPrintWin
+      : window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
   if (!printWin) {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '80mm';
+    iframe.style.height = '1px';
+    iframe.style.opacity = '0';
     iframe.style.border = '0';
+    iframe.style.pointerEvents = 'none';
     document.body.appendChild(iframe);
     const doc = iframe.contentWindow?.document;
     if (!doc) {
       iframe.remove();
+      window.dispatchEvent(new Event('stackies-after-print'));
       return;
     }
     doc.open();
     doc.write(html);
     doc.close();
-    setTimeout(() => {
+    const iframeImgs = Array.from(doc.images || []);
+    const waitForIframeImgs = Promise.all(
+      iframeImgs.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener('load', () => resolve(), { once: true });
+              img.addEventListener('error', () => resolve(), { once: true });
+            })
+      )
+    );
+    await Promise.race([waitForIframeImgs, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+
+    let cleaned = false;
+    const cleanupIframe = () => {
+      if (cleaned) return;
+      cleaned = true;
       try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        setTimeout(() => {
-          iframe.remove();
-          window.dispatchEvent(new Event('stackies-after-print'));
-        }, 500);
-      }
-    }, 250);
+        iframe.remove();
+      } catch {}
+      window.dispatchEvent(new Event('stackies-after-print'));
+    };
+    try {
+      iframe.contentWindow?.addEventListener('afterprint', cleanupIframe, { once: true });
+    } catch {}
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      setTimeout(cleanupIframe, 60000);
+    }
     return;
   }
 
@@ -634,11 +723,20 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
   await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
   await new Promise<void>((resolve) => setTimeout(resolve, 100));
 
-  printWin.print();
-  setTimeout(() => {
-    try { printWin.close(); } catch {}
+  let winCleaned = false;
+  const cleanupWin = () => {
+    if (winCleaned) return;
+    winCleaned = true;
+    try {
+      printWin.close();
+    } catch {}
     window.dispatchEvent(new Event('stackies-after-print'));
-  }, 500);
+  };
+  try {
+    printWin.addEventListener('afterprint', cleanupWin, { once: true });
+  } catch {}
+  printWin.print();
+  setTimeout(cleanupWin, 1500);
 }
 
 export type ShiftClosingPayload = {

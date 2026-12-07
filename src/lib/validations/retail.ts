@@ -43,6 +43,14 @@ export const CompleteRetailCheckoutSchema = z.object({
       path: ['discountPercent'],
     });
   }
+  const hasCreditTender = data.tenders.some((tender) => tender.method === 'credit');
+  if (hasCreditTender && (!data.customer || !data.customer.name.trim() || !data.customer.phone.trim())) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Credit orders require a registered customer with name and phone number.',
+      path: ['customer'],
+    });
+  }
 });
 export const RecordRetailSaleSchema = CompleteRetailCheckoutSchema;
 export type CompleteRetailCheckoutInput = z.infer<typeof CompleteRetailCheckoutSchema>;

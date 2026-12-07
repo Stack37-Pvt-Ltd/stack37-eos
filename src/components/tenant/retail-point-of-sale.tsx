@@ -33,11 +33,11 @@ import {
   toMinorUnits,
 } from '../../lib/retail/checkout';
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
-import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction } from '../../lib/actions/retail';
+import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction, upsertRetailCustomerAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, hasCachedSilentPrinter, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
@@ -259,6 +259,10 @@ export function RetailPointOfSale({
 
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [showCustomerModal, setShowCustomerModal] = React.useState(false);
+  const [showPaymentModal, setShowPaymentModal] = React.useState(false);
+  const [paymentModalMethod, setPaymentModalMethod] = React.useState<RetailTenderMethod>('cash');
+  const [creditAddCustomerOpen, setCreditAddCustomerOpen] = React.useState(false);
+  const [needsReload, setNeedsReload] = React.useState(false);
   const [customerSearchQuery, setCustomerSearchQuery] = React.useState('');
   const [customerSearchResults, setCustomerSearchResults] = React.useState<
     Array<{ id: string; name: string; phone: string | null }>
@@ -270,10 +274,11 @@ export function RetailPointOfSale({
   const [customerPhone, setCustomerPhone] = React.useState('');
 
   React.useEffect(() => {
-    if (!showCustomerModal) return;
+    if (!showCustomerModal && !(showPaymentModal && paymentModalMethod === 'credit')) return;
     let active = true;
     const term = customerSearchQuery.trim();
-    if (term.length < 7) {
+    const normalized = term.replace(/[\s().-]/g, '');
+    if (normalized.length < 7) {
       setCustomerSearchResults([]);
       setCustomerSearchBusy(false);
       return;
@@ -286,7 +291,7 @@ export function RetailPointOfSale({
           .from('customers')
           .select('id, name, phone')
           .eq('organization_id', organizationId)
-          .eq('phone', term)
+          .in('phone', Array.from(new Set([term, normalized])))
           .limit(5);
         if (active) setCustomerSearchResults(data || []);
       } finally {
@@ -297,32 +302,29 @@ export function RetailPointOfSale({
       active = false;
       clearTimeout(timer);
     };
-  }, [showCustomerModal, customerSearchQuery, organizationId]);
+  }, [showCustomerModal, showPaymentModal, paymentModalMethod, customerSearchQuery, organizationId]);
 
-  async function handleSaveNewCustomer() {
+  async function handleSaveNewCustomer(): Promise<boolean> {
     const name = customerName.trim();
     const phone = customerPhone.trim();
     if (!name || !phone) {
       setNewCustomerError('Please enter both customer name and phone number.');
-      return;
+      return false;
     }
     setNewCustomerBusy(true);
     setNewCustomerError(null);
     try {
-      const sb = createClient();
-      const { data, error: insertErr } = await sb
-        .from('customers')
-        .insert({ organization_id: organizationId, name, phone })
-        .select('id, name, phone')
-        .single();
-      if (insertErr) {
-        setNewCustomerError(insertErr.message);
-        return;
+      const res = await upsertRetailCustomerAction({ organizationId, name, phone });
+      if (!res.success || !res.data) {
+        setNewCustomerError(res.error || 'Customer could not be saved.');
+        return false;
       }
-      setCustomerName(data.name);
-      setCustomerPhone(data.phone || '');
+      setCustomerName(res.data.name);
+      setCustomerPhone(res.data.phone || phone);
       setIncludeCustomer(true);
       setShowCustomerModal(false);
+      setCreditAddCustomerOpen(false);
+      return true;
     } finally {
       setNewCustomerBusy(false);
     }
@@ -353,8 +355,6 @@ export function RetailPointOfSale({
   const [chequeNumber, setChequeNumber] = React.useState<string>('');
   const [chequeBank, setChequeBank] = React.useState<string>('');
   const [chequeDate, setChequeDate] = React.useState<string>('');
-  const [showPaymentModal, setShowPaymentModal] = React.useState(false);
-  const [paymentModalMethod, setPaymentModalMethod] = React.useState<RetailTenderMethod>('cash');
   const [chequeNumberDraft, setChequeNumberDraft] = React.useState<string>('');
   const [chequeBankDraft, setChequeBankDraft] = React.useState<string>('');
   const [chequeDateDraft, setChequeDateDraft] = React.useState<string>('');
@@ -372,7 +372,6 @@ export function RetailPointOfSale({
   const scanInput = React.useRef<HTMLInputElement>(null);
   const customerPhoneInput = React.useRef<HTMLInputElement>(null);
   const payButtonRef = React.useRef<HTMLButtonElement>(null);
-  const printAfterSave = React.useRef(false);
 
   // Live Colombo Clock
   React.useEffect(() => {
@@ -483,6 +482,9 @@ export function RetailPointOfSale({
   });
 
   const missingProviderRate = providerSettlements.some((row) => row.rate === null);
+  const hasCreditTender = tenderRows.some((tender) => tender.method === 'credit');
+  const hasValidCustomer = includeCustomer && Boolean(customerName.trim()) && Boolean(customerPhone.trim());
+  const creditMissingCustomer = hasCreditTender && !hasValidCustomer;
 
   // Broadcast live cart to dual-screen Customer Display (local + Supabase Realtime)
   const displayChannelRef = React.useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
@@ -673,32 +675,50 @@ export function RetailPointOfSale({
     };
   }, [organizationId, isBellaItalia, isUkSuper]);
 
-  React.useEffect(() => {
-    if (!receipt || !printAfterSave.current) return;
-    printAfterSave.current = false;
-    printThermalReceiptIframe({
-      storeName: organizationName,
-      branchName,
-      ...receiptBranding,
-      receiptNumber: receipt.receiptNumber,
-      createdAt: receipt.createdAt,
-      currency,
-      lines: receipt.lines,
-      subtotal: receipt.subtotal,
-      discountAmount: receipt.discountAmount,
-      total: receipt.total,
-      customerName: receipt.customer?.name || null,
-      customerPhone: receipt.customer?.phone || null,
-      tenders: receipt.tenders,
-      cashTendered: lastReceiptCash?.given ?? null,
-      changeDue: lastReceiptCash?.balance ?? null,
-      providerInvoiceNumber: receipt.providerInvoiceNumber || null,
-      chequeNumber: receipt.chequeNumber || null,
-      chequeBank: receipt.chequeBank || null,
-      chequeDate: receipt.chequeDate || null,
-      paperWidth: 80,
-    });
-  }, [receipt, organizationName, branchName, currency, lastReceiptCash, receiptBranding]);
+  const printReceiptNow = React.useCallback(
+    (
+      targetReceipt: Receipt,
+      givenVal: number | null,
+      balanceVal: number | null,
+      preOpenedPrintWin?: Window | null
+    ) => {
+      return printThermalReceiptIframe(
+        {
+          storeName: organizationName,
+          branchName,
+          ...receiptBranding,
+          receiptNumber: targetReceipt.receiptNumber,
+          createdAt: targetReceipt.createdAt,
+          currency,
+          lines: targetReceipt.lines,
+          subtotal: targetReceipt.subtotal,
+          discountAmount: targetReceipt.discountAmount,
+          total: targetReceipt.total,
+          customerName: targetReceipt.customer?.name || null,
+          customerPhone: targetReceipt.customer?.phone || null,
+          tenders: targetReceipt.tenders,
+          cashTendered: givenVal,
+          changeDue: balanceVal,
+          providerInvoiceNumber: targetReceipt.providerInvoiceNumber || null,
+          chequeNumber: targetReceipt.chequeNumber || null,
+          chequeBank: targetReceipt.chequeBank || null,
+          chequeDate: targetReceipt.chequeDate || null,
+          paperWidth: 80,
+        },
+        preOpenedPrintWin
+      );
+    },
+    [organizationName, branchName, currency, receiptBranding]
+  );
+
+  function handleReprintLastBill() {
+    if (!receipt) return;
+    void printReceiptNow(
+      receipt,
+      lastReceiptCash?.given ?? null,
+      lastReceiptCash?.balance ?? null
+    );
+  }
 
   function triggerAddFeedback(productId: string) {
     setJustAddedId(productId);
@@ -886,8 +906,33 @@ export function RetailPointOfSale({
       );
       return;
     }
+    if (creditMissingCustomer) {
+      setError('Credit orders require a registered customer. Click "+ Add Customer" to select or register one.');
+      return;
+    }
+
+    // Pre-open popup synchronously inside the user click/Space gesture so browser print is never blocked after async checkout
+    let preOpenedPrintWin: Window | null = null;
+    if (printPhysicalBill && typeof window !== 'undefined' && !hasCachedSilentPrinter()) {
+      preOpenedPrintWin = window.open(
+        '',
+        '_blank',
+        'width=380,height=680,menubar=no,toolbar=no,location=no,status=no'
+      );
+      if (preOpenedPrintWin) {
+        try {
+          preOpenedPrintWin.document.open();
+          preOpenedPrintWin.document.write(
+            '<!doctype html><html><body style="font-family:Arial,sans-serif;padding:16px;font-size:12px;color:#334155;">Completing sale &amp; preparing receipt...</body></html>'
+          );
+          preOpenedPrintWin.document.close();
+        } catch {}
+      }
+    }
+
     setBusy(true);
     setError(null);
+    setNeedsReload(false);
     setNotice(null);
     try {
       const tenderedInput = cashTendered ? Number(cashTendered) : discount.total;
@@ -909,6 +954,7 @@ export function RetailPointOfSale({
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
       });
       if (!result.success || !result.data) {
+        try { preOpenedPrintWin?.close(); } catch {}
         setError(result.error || 'Checkout could not be completed. No sale was recorded.');
         return;
       }
@@ -917,7 +963,11 @@ export function RetailPointOfSale({
       const balanceVal = cashChangeDue != null ? cashChangeDue : Math.max(0, Math.round((givenVal - savedReceipt.total) * 100) / 100);
       setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
-      printAfterSave.current = printPhysicalBill;
+      if (printPhysicalBill) {
+        void printReceiptNow(savedReceipt, givenVal, balanceVal, preOpenedPrintWin);
+      } else {
+        try { preOpenedPrintWin?.close(); } catch {}
+      }
       basketRef.current = {};
       setBasket({});
       setDiscountPercent('0');
@@ -942,8 +992,19 @@ export function RetailPointOfSale({
         return next;
       });
       void refreshMetrics();
-    } catch {
-      setError('Checkout could not be completed. Refresh the page and try again.');
+    } catch (caught) {
+      try { preOpenedPrintWin?.close(); } catch {}
+      const msg = caught instanceof Error ? caught.message : '';
+      const isActionMismatch =
+        msg.includes('Failed to find Server Action') ||
+        msg.includes('older or newer deployment') ||
+        msg.includes('NEXT_NOT_FOUND');
+      setNeedsReload(isActionMismatch);
+      setError(
+        isActionMismatch
+          ? 'A newer POS version was deployed. Click "Reload POS" below to sync without signing out.'
+          : 'Checkout could not be completed. Refresh the page and try again.'
+      );
     } finally {
       setBusy(false);
       if (scanInput.current) {
@@ -968,7 +1029,20 @@ export function RetailPointOfSale({
         {!branchId && <Alert variant="warning">Choose an assigned branch before checkout.</Alert>}
         {error && !unmatchedBarcode && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)] shadow-lg">
-            <Alert variant="error" title="Checkout needs attention">{error}</Alert>
+            <Alert variant="error" title="Checkout needs attention">
+              <div className="space-y-2">
+                <p>{error}</p>
+                {needsReload && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="rounded-lg bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-800 cursor-pointer"
+                  >
+                    Reload POS
+                  </button>
+                )}
+              </div>
+            </Alert>
           </div>
         )}
         {unmatchedBarcode && branchId && (
@@ -1169,8 +1243,18 @@ export function RetailPointOfSale({
                     {cartLines.length} {cartLines.length === 1 ? 'item' : 'items'}
                   </span>
                 </div>
-                {cartLines.length > 0 && (
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
+                  {receipt && (
+                    <button
+                      type="button"
+                      onClick={handleReprintLastBill}
+                      className="flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-brand-blue hover:text-brand-blue transition cursor-pointer"
+                      title={`Reprint ${receipt.receiptNumber}`}
+                    >
+                      <Printer className="h-3 w-3" /> Reprint
+                    </button>
+                  )}
+                  {cartLines.length > 0 && (
                     <button
                       type="button"
                       onClick={clearBill}
@@ -1178,8 +1262,8 @@ export function RetailPointOfSale({
                     >
                       <RotateCcw className="h-3.5 w-3.5" /> Clear Bill
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               {/* Bill Cart Items */}
@@ -1242,13 +1326,25 @@ export function RetailPointOfSale({
                     </div>
                   ))
                 ) : (
-                  <div className="py-8 text-center">
+                  <div className="py-8 text-center space-y-2.5">
                     <p className="text-sm font-medium text-slate-500">
                       Scan or select products to build bill
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="text-xs text-slate-400">
                       Hardware barcode scanner is live and ready
                     </p>
+                    {receipt && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={handleReprintLastBill}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-blue/30 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-blue-100 transition cursor-pointer"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Reprint Last Bill ({receipt.receiptNumber})
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1585,6 +1681,37 @@ export function RetailPointOfSale({
                   </div>
                 )}
 
+                {hasCreditTender && (
+                  <div
+                    className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs ${
+                      hasValidCustomer
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : 'border-rose-200 bg-rose-50/80'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800 truncate">
+                        {hasValidCustomer
+                          ? `Credit Customer: ${customerName}`
+                          : 'Customer required for Credit order'}
+                      </p>
+                      {hasValidCustomer && (
+                        <p className="text-[11px] text-slate-600 truncate">{customerPhone}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewCustomerError(null);
+                        setShowCustomerModal(true);
+                      }}
+                      className="shrink-0 rounded-md border border-brand-blue/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-blue hover:bg-blue-50 cursor-pointer"
+                    >
+                      {hasValidCustomer ? 'Change' : '+ Add Customer'}
+                    </button>
+                  </div>
+                )}
+
                 {tenders.some((t) => t.method === 'uber' || t.method === 'pickme') && (
                   <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs">
                     <span className="font-semibold text-slate-700 truncate">
@@ -1915,6 +2042,7 @@ export function RetailPointOfSale({
                   !cartLines.length ||
                   (counterMode === 'liquor' && !ageVerified) ||
                   (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                  creditMissingCustomer ||
                   remaining !== 0 ||
                   missingProviderRate ||
                   busy
@@ -1978,7 +2106,13 @@ export function RetailPointOfSale({
                     onClick={() => {
                       setPaymentModalMethod(id);
                       setPaymentModalError(null);
-                      if (id !== 'uber' && id !== 'pickme' && id !== 'cheque') {
+                      setNewCustomerError(null);
+                      if (id === 'credit') {
+                        setCreditAddCustomerOpen(!hasValidCustomer);
+                      } else {
+                        setCreditAddCustomerOpen(false);
+                      }
+                      if (id !== 'uber' && id !== 'pickme' && id !== 'cheque' && id !== 'credit') {
                         setTenders([{ method: id, amount: discount.total.toFixed(2) }]);
                         setProviderInvoiceNumber('');
                         setChequeNumber('');
@@ -2071,11 +2205,172 @@ export function RetailPointOfSale({
               </div>
             )}
 
+            {paymentModalMethod === 'credit' && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-800">
+                    Registered Customer (Required for Credit) *
+                  </p>
+                  {!hasValidCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewCustomerError(null);
+                        setCreditAddCustomerOpen((open) => !open);
+                      }}
+                      className="rounded-md border border-brand-blue/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-blue hover:bg-blue-50 cursor-pointer"
+                    >
+                      {creditAddCustomerOpen ? 'Search Existing' : '+ Add Customer'}
+                    </button>
+                  )}
+                </div>
+
+                {hasValidCustomer && !creditAddCustomerOpen ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 truncate">{customerName}</p>
+                      <p className="text-[11px] text-slate-600 truncate">{customerPhone}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIncludeCustomer(false);
+                        setCustomerName('');
+                        setCustomerPhone('');
+                        setCreditAddCustomerOpen(true);
+                      }}
+                      className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {!creditAddCustomerOpen ? (
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                          <input
+                            type="search"
+                            autoFocus
+                            placeholder="Enter registered phone number..."
+                            value={customerSearchQuery}
+                            onChange={(e) => {
+                              setCustomerSearchQuery(e.target.value);
+                              setPaymentModalError(null);
+                            }}
+                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                          />
+                        </div>
+                        {customerSearchQuery.trim().length > 0 && (
+                          <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                            {customerSearchBusy ? (
+                              <p className="p-2.5 text-xs text-slate-500">Verifying...</p>
+                            ) : customerSearchResults.length === 0 ? (
+                              <div className="flex items-center justify-between gap-2 p-2.5 text-xs text-slate-500">
+                                <span>
+                                  {customerSearchQuery.trim().replace(/[\s().-]/g, '').length < 7
+                                    ? 'Enter full phone number to verify.'
+                                    : 'No registered customer found.'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomerPhone(customerSearchQuery.trim());
+                                    setCreditAddCustomerOpen(true);
+                                  }}
+                                  className="shrink-0 font-semibold text-brand-blue hover:underline cursor-pointer"
+                                >
+                                  + Add Customer
+                                </button>
+                              </div>
+                            ) : (
+                              customerSearchResults.map((c) => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomerName(c.name);
+                                    setCustomerPhone(c.phone || '');
+                                    setIncludeCustomer(true);
+                                    setCreditAddCustomerOpen(false);
+                                    setPaymentModalError(null);
+                                  }}
+                                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <span className="font-semibold text-slate-900">
+                                    {c.name} {c.phone ? `(${c.phone})` : ''}
+                                  </span>
+                                  <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {newCustomerError && (
+                          <p className="text-xs text-rose-600">{newCustomerError}</p>
+                        )}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            placeholder="Customer Name *"
+                            value={customerName}
+                            onChange={(e) => {
+                              setCustomerName(e.target.value);
+                              setNewCustomerError(null);
+                              setPaymentModalError(null);
+                            }}
+                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                          />
+                          <input
+                            type="tel"
+                            placeholder="Phone Number *"
+                            value={customerPhone}
+                            onChange={(e) => {
+                              setCustomerPhone(e.target.value);
+                              setNewCustomerError(null);
+                              setPaymentModalError(null);
+                            }}
+                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                          />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCreditAddCustomerOpen(false)}
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                          >
+                            Search Existing
+                          </button>
+                          <button
+                            type="button"
+                            disabled={newCustomerBusy}
+                            onClick={async () => {
+                              const saved = await handleSaveNewCustomer();
+                              if (saved) {
+                                setPaymentModalError(null);
+                              }
+                            }}
+                            className="rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-50 cursor-pointer"
+                          >
+                            {newCustomerBusy ? 'Registering...' : '+ Save & Select Customer'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {paymentModalError && (
               <p className="text-xs font-medium text-rose-600">{paymentModalError}</p>
             )}
 
-            {(paymentModalMethod === 'uber' || paymentModalMethod === 'pickme' || paymentModalMethod === 'cheque') && (
+            {(paymentModalMethod === 'uber' || paymentModalMethod === 'pickme' || paymentModalMethod === 'cheque' || paymentModalMethod === 'credit') && (
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
@@ -2088,7 +2383,7 @@ export function RetailPointOfSale({
                   type="button"
                   size="sm"
                   className="min-h-9 px-4"
-                  onClick={() => {
+                  onClick={async () => {
                     if (paymentModalMethod === 'uber' || paymentModalMethod === 'pickme') {
                       if (!providerInvoiceDraft.trim()) {
                         setPaymentModalError(`Enter the ${paymentModalMethod === 'uber' ? 'Uber' : 'PickMe'} invoice number.`);
@@ -2107,6 +2402,23 @@ export function RetailPointOfSale({
                       setChequeBank(chequeBankDraft.trim());
                       setChequeDate(chequeDateDraft.trim());
                       setProviderInvoiceNumber('');
+                    } else if (paymentModalMethod === 'credit') {
+                      if (!includeCustomer || !customerName.trim() || !customerPhone.trim()) {
+                        if (creditAddCustomerOpen && customerName.trim() && customerPhone.trim()) {
+                          const saved = await handleSaveNewCustomer();
+                          if (!saved) {
+                            setPaymentModalError('Register or select a valid customer before confirming Credit payment.');
+                            return;
+                          }
+                        } else {
+                          setPaymentModalError('Select or register a customer for Credit orders.');
+                          return;
+                        }
+                      }
+                      setProviderInvoiceNumber('');
+                      setChequeNumber('');
+                      setChequeBank('');
+                      setChequeDate('');
                     }
                     setTenders([{ method: paymentModalMethod, amount: discount.total.toFixed(2) }]);
                     setShowPaymentModal(false);

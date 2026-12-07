@@ -59,6 +59,19 @@ describe('retail operation validation', () => {
     expect(UpsertRetailCustomerSchema.safeParse({ organizationId: ids.organizationId, name: 'Alice', phone: '0771234567', email: 'alice@example.com' }).success).toBe(false);
   });
 
+  it('requires a registered customer when credit payment is used', () => {
+    expect(CompleteRetailCheckoutSchema.safeParse({
+      ...ids,
+      tenders: [{ method: 'credit', amount: 90 }],
+      customer: null,
+    }).success).toBe(false);
+    expect(CompleteRetailCheckoutSchema.safeParse({
+      ...ids,
+      tenders: [{ method: 'credit', amount: 90 }],
+      customer: { name: 'Alice', phone: '+94 77 123 4567' },
+    }).success).toBe(true);
+  });
+
   it('requires a non-zero stock adjustment with a reason', () => {
     const adjustment = { organizationId: ids.organizationId, branchId: ids.branchId, productId: '30000000-0000-4000-8000-000000000003' };
     expect(AdjustInventorySchema.safeParse({ ...adjustment, quantityDelta: 2, reason: 'Physical count' }).success).toBe(true);
