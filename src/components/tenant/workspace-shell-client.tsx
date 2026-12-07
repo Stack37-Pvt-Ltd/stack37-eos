@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
 import { connectWebUsbPrinter, getConnectedUsbPrinterLabel } from '../../lib/hardware/escpos-bridge';
 import { WorkspaceNavigation } from './workspace-navigation';
+import { VirtualPosKeyboard } from './virtual-pos-keyboard';
 import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
 
 const ACCENTS: Array<{ key: UiAccentColor; label: string; color: string }> = [
@@ -370,6 +371,7 @@ export function WorkspaceShellClient({
           )}
         </main>
       </div>
+      <VirtualPosKeyboard />
     </div>
   );
 }
