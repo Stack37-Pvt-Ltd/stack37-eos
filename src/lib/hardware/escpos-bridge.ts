@@ -874,6 +874,9 @@ export type ShiftClosingPayload = {
   cashSales: number;
   cashInDrawer: number;
   cardSales: number;
+  bankTransferSales?: number;
+  creditSales?: number;
+  chequeSales?: number;
   uberSales: number;
   pickmeSales: number;
   totalSales: number;
@@ -927,6 +930,9 @@ export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint
   pushBytes(ESC, 0x45, 0x00);
   pushLine(divider);
   pushLine(padLR('Card Sales', `${payload.currency} ${payload.cardSales.toFixed(2)}`));
+  if ((payload.bankTransferSales ?? 0) > 0) pushLine(padLR('Account Transfer', `${payload.currency} ${(payload.bankTransferSales ?? 0).toFixed(2)}`));
+  if ((payload.creditSales ?? 0) > 0) pushLine(padLR('Credit Sales', `${payload.currency} ${(payload.creditSales ?? 0).toFixed(2)}`));
+  if ((payload.chequeSales ?? 0) > 0) pushLine(padLR('Cheque Sales', `${payload.currency} ${(payload.chequeSales ?? 0).toFixed(2)}`));
   pushLine(padLR('Uber Sales', `${payload.currency} ${payload.uberSales.toFixed(2)}`));
   pushLine(padLR('PickMe Sales', `${payload.currency} ${payload.pickmeSales.toFixed(2)}`));
   pushBytes(ESC, 0x45, 0x01);
@@ -988,6 +994,9 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">
     <tr><td style="padding:2px 0;">Card Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.cardSales.toFixed(2)}</td></tr>
+    ${(payload.bankTransferSales ?? 0) > 0 ? `<tr><td style="padding:2px 0;">Account Transfer</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${(payload.bankTransferSales ?? 0).toFixed(2)}</td></tr>` : ''}
+    ${(payload.creditSales ?? 0) > 0 ? `<tr><td style="padding:2px 0;">Credit Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${(payload.creditSales ?? 0).toFixed(2)}</td></tr>` : ''}
+    ${(payload.chequeSales ?? 0) > 0 ? `<tr><td style="padding:2px 0;">Cheque Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${(payload.chequeSales ?? 0).toFixed(2)}</td></tr>` : ''}
     <tr><td style="padding:2px 0;">Uber Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.uberSales.toFixed(2)}</td></tr>
     <tr><td style="padding:2px 0;">PickMe Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.pickmeSales.toFixed(2)}</td></tr>
     <tr style="font-size:14px;font-weight:800;"><td style="padding:2px 0;">TOTAL SALES</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.totalSales.toFixed(2)}</td></tr>

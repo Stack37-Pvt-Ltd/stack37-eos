@@ -116,6 +116,15 @@ export function DailySalesLog({
   const cardSales = sales
     .filter((s) => s.payment_method === 'card' || s.payment_method === 'external_card')
     .reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const bankTransferSales = sales
+    .filter((s) => s.payment_method === 'bank_transfer')
+    .reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const creditSales = sales
+    .filter((s) => s.payment_method === 'credit')
+    .reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const chequeSales = sales
+    .filter((s) => s.payment_method === 'cheque')
+    .reduce((sum, s) => sum + Number(s.total || 0), 0);
   const uberSales = sales
     .filter((s) => s.payment_method === 'uber')
     .reduce((sum, s) => sum + Number(s.total || 0), 0);
@@ -360,12 +369,28 @@ export function DailySalesLog({
                 <span className="font-semibold font-mono text-slate-900">{formatCurrency(cardSales, currency)}</span>
               </div>
               <div className="flex items-center justify-between px-3 py-1">
+                <span className="text-slate-600">Account Transfer</span>
+                <span className="font-semibold font-mono text-slate-900">{formatCurrency(bankTransferSales, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between px-3 py-1">
+                <span className="text-slate-600">Credit Sales</span>
+                <span className="font-semibold font-mono text-slate-900">{formatCurrency(creditSales, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between px-3 py-1">
+                <span className="text-slate-600">Cheque Sales</span>
+                <span className="font-semibold font-mono text-slate-900">{formatCurrency(chequeSales, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between px-3 py-1">
                 <span className="text-slate-600">Uber Sales</span>
                 <span className="font-semibold font-mono text-slate-900">{formatCurrency(uberSales, currency)}</span>
               </div>
               <div className="flex items-center justify-between px-3 py-1">
                 <span className="text-slate-600">PickMe Sales</span>
                 <span className="font-semibold font-mono text-slate-900">{formatCurrency(pickmeSales, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
+                <span className="text-slate-800">Total Sales</span>
+                <span className="font-mono text-brand-blue">{formatCurrency(totalRevenue, currency)}</span>
               </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
@@ -418,6 +443,9 @@ export function DailySalesLog({
                     cashSales,
                     cashInDrawer: openingCash + cashSales,
                     cardSales,
+                    bankTransferSales,
+                    creditSales,
+                    chequeSales,
                     uberSales,
                     pickmeSales,
                     totalSales: totalRevenue,
