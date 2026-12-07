@@ -229,7 +229,7 @@ export async function sendToLocalPrintBridge(bytes: Uint8Array): Promise<boolean
     }
     const base64Bytes = btoa(binary);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 500);
+    const timer = setTimeout(() => controller.abort(), 250);
     const res = await fetch('http://127.0.0.1:18181/print', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -318,6 +318,20 @@ async function resolveLogoDataUrl(url: string): Promise<string> {
   }
 }
 
+export async function preloadReceiptLogo(url?: string): Promise<void> {
+  if (!url || typeof window === 'undefined') return;
+  await resolveLogoDataUrl(url);
+}
+
+const SAVED_USB_PRINTER_KEY = 'stackies_webusb_printer';
+
+type UsbEndpointMatch = {
+  interfaceNumber: number;
+  alternateSetting: number;
+  outEndpointNumber: number;
+  isPrinterClass: boolean;
+};
+
 let webUsbDevice: any = null;
 let usbDisconnectListenerAttached = false;
 
@@ -333,15 +347,103 @@ function ensureUsbDisconnectListener() {
   });
 }
 
+function readSavedUsbIds(): { vendorId: number; productId: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SAVED_USB_PRINTER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.vendorId === 'number' && typeof parsed?.productId === 'number') {
+      return { vendorId: parsed.vendorId, productId: parsed.productId };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveUsbIds(device: any) {
+  if (typeof window === 'undefined' || !device) return;
+  try {
+    if (typeof device.vendorId === 'number' && typeof device.productId === 'number') {
+      window.localStorage.setItem(
+        SAVED_USB_PRINTER_KEY,
+        JSON.stringify({ vendorId: device.vendorId, productId: device.productId })
+      );
+    }
+  } catch {}
+}
+
+function findPrinterInterfaceAndEndpoint(device: any): UsbEndpointMatch | null {
+  const configs = device?.configuration?.interfaces
+    ? [device.configuration]
+    : Array.isArray(device?.configurations)
+      ? device.configurations
+      : [];
+  let fallback: UsbEndpointMatch | null = null;
+  for (const cfg of configs) {
+    const interfaces = Array.isArray(cfg?.interfaces) ? cfg.interfaces : [];
+    for (const iface of interfaces) {
+      const alternates = Array.isArray(iface?.alternates) && iface.alternates.length > 0
+        ? iface.alternates
+        : iface?.alternate
+          ? [iface.alternate]
+          : [];
+      for (const alt of alternates) {
+        const endpoints = Array.isArray(alt?.endpoints) ? alt.endpoints : [];
+        const bulkOut =
+          endpoints.find((ep: any) => ep.direction === 'out' && ep.type === 'bulk') ||
+          endpoints.find((ep: any) => ep.direction === 'out');
+        if (!bulkOut) continue;
+        const match: UsbEndpointMatch = {
+          interfaceNumber: iface.interfaceNumber ?? 0,
+          alternateSetting: alt.alternateSetting ?? 0,
+          outEndpointNumber: bulkOut.endpointNumber,
+          isPrinterClass: alt.interfaceClass === 7,
+        };
+        if (match.isPrinterClass) return match;
+        if (!fallback) fallback = match;
+      }
+    }
+  }
+  return fallback;
+}
+
+function pickPreferredUsbDevice(devices: any[]): any | null {
+  if (!Array.isArray(devices) || devices.length === 0) return null;
+  const saved = readSavedUsbIds();
+  if (saved) {
+    const exact = devices.find((d) => d.vendorId === saved.vendorId && d.productId === saved.productId);
+    if (exact) return exact;
+  }
+  const printerClassDev = devices.find((d) => findPrinterInterfaceAndEndpoint(d)?.isPrinterClass);
+  if (printerClassDev) return printerClassDev;
+  const anyOutDev = devices.find((d) => Boolean(findPrinterInterfaceAndEndpoint(d)));
+  return anyOutDev || devices[0];
+}
+
 async function hasPairedWebUsbDevice(): Promise<boolean> {
   if (webUsbDevice) return true;
   const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
   if (!nav?.usb) return false;
   try {
     const devices = await nav.usb.getDevices();
-    return Array.isArray(devices) && devices.length > 0;
+    return Boolean(pickPreferredUsbDevice(devices));
   } catch {
     return false;
+  }
+}
+
+export async function getConnectedUsbPrinterLabel(): Promise<string | null> {
+  ensureUsbDisconnectListener();
+  const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
+  if (!nav?.usb) return null;
+  try {
+    const dev = webUsbDevice || pickPreferredUsbDevice(await nav.usb.getDevices());
+    if (!dev) return null;
+    return dev.productName || dev.manufacturerName || 'USB Printer';
+  } catch {
+    return null;
   }
 }
 
@@ -352,22 +454,79 @@ function withUsbTimeout<T>(promise: Promise<T>, ms: number, label: string): Prom
   ]);
 }
 
-export async function connectWebUsbPrinter(): Promise<boolean> {
+async function openAndClaimUsbPrinter(device: any): Promise<UsbEndpointMatch | null> {
+  if (!device.opened) {
+    await withUsbTimeout(device.open(), 3500, 'WebUSB open timeout');
+  }
+  if (device.configuration === null) {
+    const firstConfigValue = device.configurations?.[0]?.configurationValue ?? 1;
+    await withUsbTimeout(device.selectConfiguration(firstConfigValue), 3500, 'WebUSB config timeout');
+  }
+  const target = findPrinterInterfaceAndEndpoint(device);
+  if (!target) return null;
+  await withUsbTimeout(device.claimInterface(target.interfaceNumber), 3500, 'WebUSB claim timeout');
+  if (target.alternateSetting !== 0 && typeof device.selectAlternateInterface === 'function') {
+    await withUsbTimeout(
+      device.selectAlternateInterface(target.interfaceNumber, target.alternateSetting),
+      3500,
+      'WebUSB alternate timeout'
+    );
+  }
+  return target;
+}
+
+async function writeWebUsbChunked(device: any, endpointNumber: number, bytes: Uint8Array): Promise<void> {
+  const CHUNK_SIZE = 512;
+  for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
+    const chunk = bytes.subarray(offset, Math.min(offset + CHUNK_SIZE, bytes.length));
+    await withUsbTimeout(device.transferOut(endpointNumber, chunk), 3500, 'WebUSB transfer timeout');
+  }
+}
+
+export type WebUsbConnectResult = {
+  ok: boolean;
+  cancelled?: boolean;
+  label?: string;
+  message?: string;
+};
+
+export async function connectWebUsbPrinter(): Promise<WebUsbConnectResult> {
   ensureUsbDisconnectListener();
-  if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
+  if (typeof navigator === 'undefined' || !(navigator as any).usb) {
+    return {
+      ok: false,
+      message: 'WebUSB is unavailable in this browser. System browser print will be used.',
+    };
+  }
   try {
     const device = await (navigator as any).usb.requestDevice({ filters: [] });
-    if (!device) return false;
-    await withUsbTimeout(device.open(), 3500, 'WebUSB open timeout');
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
+    if (!device) return { ok: false, cancelled: true };
+    const target = await openAndClaimUsbPrinter(device);
+    if (!target) {
+      return {
+        ok: false,
+        message: 'Selected USB device has no thermal print output endpoint.',
+      };
     }
-    await withUsbTimeout(device.claimInterface(0), 3500, 'WebUSB claim timeout');
     webUsbDevice = device;
-    return true;
-  } catch {
+    saveUsbIds(device);
+    const label = device.productName || device.manufacturerName || 'USB Printer';
+    return { ok: true, label };
+  } catch (err: any) {
     webUsbDevice = null;
-    return false;
+    if (err?.name === 'NotFoundError') {
+      return { ok: false, cancelled: true };
+    }
+    if (err?.name === 'SecurityError' || err?.name === 'NetworkError' || err?.name === 'InvalidStateError') {
+      return {
+        ok: false,
+        message: 'USB printer is locked by Windows driver or another Android app — using browser print.',
+      };
+    }
+    return {
+      ok: false,
+      message: err?.message || 'Could not claim USB printer — using browser print.',
+    };
   }
 }
 
@@ -378,21 +537,14 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
     let device = webUsbDevice;
     if (!device) {
       const devices = await (navigator as any).usb.getDevices();
-      if (!devices || devices.length === 0) return false;
-      device = devices[0];
+      device = pickPreferredUsbDevice(devices);
+      if (!device) return false;
     }
-    if (!device.opened) {
-      await withUsbTimeout(device.open(), 3500, 'WebUSB open timeout');
-    }
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
-    }
-    await withUsbTimeout(device.claimInterface(0), 3500, 'WebUSB claim timeout');
-    const iface = device.configuration.interfaces[0].alternate;
-    const outEndpoint = iface.endpoints.find((ep: any) => ep.direction === 'out');
-    if (!outEndpoint) return false;
-    await withUsbTimeout(device.transferOut(outEndpoint.endpointNumber, bytes), 3500, 'WebUSB transfer timeout');
+    const target = await openAndClaimUsbPrinter(device);
+    if (!target) return false;
+    await writeWebUsbChunked(device, target.outEndpointNumber, bytes);
     webUsbDevice = device;
+    saveUsbIds(device);
     return true;
   } catch {
     webUsbDevice = null;
@@ -460,26 +612,67 @@ async function imageToEscPosRaster(url: string, maxWidthPx = 360): Promise<Uint8
   }
 }
 
-// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then popup/iframe fallback
+async function printHtmlInPage(receiptFragmentHtml: string): Promise<void> {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  window.dispatchEvent(new Event('stackies-before-print'));
+
+  const existing = document.getElementById('stackies-print-root');
+  if (existing) existing.remove();
+
+  const root = document.createElement('div');
+  root.id = 'stackies-print-root';
+  root.innerHTML = receiptFragmentHtml;
+  document.body.appendChild(root);
+  document.body.classList.add('stackies-printing');
+
+  const imgs = Array.from(root.querySelectorAll('img'));
+  const waitForImages = Promise.all(
+    imgs.map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+          })
+    )
+  );
+  await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
+  await new Promise<void>((resolve) => setTimeout(resolve, 80));
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    window.removeEventListener('afterprint', cleanup);
+    document.body.classList.remove('stackies-printing');
+    try {
+      root.remove();
+    } catch {}
+    window.dispatchEvent(new Event('stackies-after-print'));
+  };
+
+  window.addEventListener('afterprint', cleanup, { once: true });
+  // Long 60s safety net so Android's async print spooler is never aborted mid-print
+  setTimeout(cleanup, 60000);
+  window.print();
+}
+
+// Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then in-page @media print
 export async function printThermalReceiptIframe(
   payload: EscPosReceiptPayload,
   preOpenedPrintWin?: Window | null
 ): Promise<void> {
   if (typeof document === 'undefined') return;
-  const closePreOpened = () => {
-    if (preOpenedPrintWin && !preOpenedPrintWin.closed) {
-      try {
-        preOpenedPrintWin.close();
-      } catch {}
-    }
-  };
+  if (preOpenedPrintWin && !preOpenedPrintWin.closed) {
+    try {
+      preOpenedPrintWin.close();
+    } catch {}
+  }
 
   const escPosBytes = buildEscPosBytes(payload);
   const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
-  if (sentToBridge) {
-    closePreOpened();
-    return;
-  }
+  if (sentToBridge) return;
 
   const usbReady = await hasPairedWebUsbDevice();
   if (usbReady) {
@@ -500,10 +693,7 @@ export async function printThermalReceiptIframe(
     }
 
     const sentToUsb = await sendViaWebUSB(usbBytes);
-    if (sentToUsb) {
-      closePreOpened();
-      return;
-    }
+    if (sentToUsb) return;
   }
 
   const esc = (s: string) =>
@@ -537,37 +727,8 @@ export async function printThermalReceiptIframe(
     : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
   const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
-  const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <style>
-    @page { size: 80mm auto; margin: 0; }
-    @media print {
-      @page { size: 80mm auto; margin: 0; }
-      html, body { margin: 0 auto !important; padding-bottom: 20mm !important; }
-    }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body {
-      width: 72mm;
-      margin: 0 auto;
-      padding: 6mm 4mm 22mm 4mm;
-      font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.35;
-      color: #000;
-      background: #fff;
-    }
-    .center { text-align: center; }
-    .hr { border-top: 1.5px dashed #000; margin: 6px 0; }
-    table { width: 100%; border-collapse: collapse; }
-    .tot { font-size: 15px; font-weight: 800; }
-  </style>
-</head>
-<body>
-  <div class="center">
+  const fragmentHtml = `
+  <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>`}
     ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
@@ -607,10 +768,10 @@ export async function printThermalReceiptIframe(
     })()
   )}</div>
   ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
-  <div class="hr"></div>
-  <table>${rowsHtml}</table>
-  <div class="hr"></div>
-  <table>
+  <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
+  <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
+  <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
+  <table style="width:100%;border-collapse:collapse;">
     <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
     ${
       payload.discountAmount > 0
@@ -624,119 +785,24 @@ export async function printThermalReceiptIframe(
           })()
         : ''
     }
-    <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
+    <tr style="font-size:15px;font-weight:800;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
     <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>
     ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
     ${payload.chequeNumber ? `<tr><td style="font-size:11px;">Cheque #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.chequeNumber)}${payload.chequeBank ? ` (${esc(payload.chequeBank)})` : ''}</td></tr>` : ''}
     ${payload.chequeDate ? `<tr><td style="font-size:11px;">Cheque Date</td><td style="text-align:right;font-size:11px;">${esc(payload.chequeDate)}</td></tr>` : ''}
     <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
-  <div class="hr"></div>
-  <div class="center">
+  <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
+  <div style="text-align:center;">
     ${renderCode128Svg(invoiceNo)}
     <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;">${esc(invoiceNo)}</div>
   </div>
-  <div class="center" style="font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
-  <div class="center" style="font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
+  <div style="text-align:center;font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
+  <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
-</body>
-</html>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
-  window.dispatchEvent(new Event('stackies-before-print'));
-  const printWin =
-    preOpenedPrintWin && !preOpenedPrintWin.closed
-      ? preOpenedPrintWin
-      : window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
-  if (!printWin) {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.left = '-9999px';
-    iframe.style.top = '0';
-    iframe.style.width = '80mm';
-    iframe.style.height = '1px';
-    iframe.style.opacity = '0';
-    iframe.style.border = '0';
-    iframe.style.pointerEvents = 'none';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      iframe.remove();
-      window.dispatchEvent(new Event('stackies-after-print'));
-      return;
-    }
-    doc.open();
-    doc.write(html);
-    doc.close();
-    const iframeImgs = Array.from(doc.images || []);
-    const waitForIframeImgs = Promise.all(
-      iframeImgs.map((img) =>
-        img.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              img.addEventListener('load', () => resolve(), { once: true });
-              img.addEventListener('error', () => resolve(), { once: true });
-            })
-      )
-    );
-    await Promise.race([waitForIframeImgs, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-
-    let cleaned = false;
-    const cleanupIframe = () => {
-      if (cleaned) return;
-      cleaned = true;
-      try {
-        iframe.remove();
-      } catch {}
-      window.dispatchEvent(new Event('stackies-after-print'));
-    };
-    try {
-      iframe.contentWindow?.addEventListener('afterprint', cleanupIframe, { once: true });
-    } catch {}
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } finally {
-      setTimeout(cleanupIframe, 60000);
-    }
-    return;
-  }
-
-  printWin.document.open();
-  printWin.document.write(html);
-  printWin.document.close();
-  printWin.focus();
-
-  const imgs = Array.from(printWin.document.images || []);
-  const waitForImages = Promise.all(
-    imgs.map(
-      (img) =>
-        img.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              img.addEventListener('load', () => resolve(), { once: true });
-              img.addEventListener('error', () => resolve(), { once: true });
-            })
-    )
-  );
-  await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
-  await new Promise<void>((resolve) => setTimeout(resolve, 100));
-
-  let winCleaned = false;
-  const cleanupWin = () => {
-    if (winCleaned) return;
-    winCleaned = true;
-    try {
-      printWin.close();
-    } catch {}
-    window.dispatchEvent(new Event('stackies-after-print'));
-  };
-  try {
-    printWin.addEventListener('afterprint', cleanupWin, { once: true });
-  } catch {}
-  printWin.print();
-  setTimeout(cleanupWin, 1500);
+  await printHtmlInPage(fragmentHtml);
 }
 
 export type ShiftClosingPayload = {
@@ -821,19 +887,14 @@ export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint
 
 export async function printShiftClosingBill(payload: ShiftClosingPayload): Promise<void> {
   if (typeof document === 'undefined') return;
-  // Open popup synchronously inside user click gesture BEFORE any await
-  const printWin = window.open('', '_blank', 'width=380,height=680,menubar=no,toolbar=no,location=no,status=no');
 
   const escPosBytes = buildShiftClosingEscPosBytes(payload);
   const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
-  if (sentToBridge) {
-    try { printWin?.close(); } catch {}
-    return;
-  }
-  const sentToUsb = await sendViaWebUSB(escPosBytes);
-  if (sentToUsb) {
-    try { printWin?.close(); } catch {}
-    return;
+  if (sentToBridge) return;
+  const usbReady = await hasPairedWebUsbDevice();
+  if (usbReady) {
+    const sentToUsb = await sendViaWebUSB(escPosBytes);
+    if (sentToUsb) return;
   }
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -850,116 +911,34 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
     hour12: true,
   }).format(new Date(payload.closedAt));
 
-  const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <style>
-    @page { size: 80mm auto; margin: 0; }
-    @media print {
-      @page { size: 80mm auto; margin: 0; }
-      html, body { margin: 0 auto !important; padding-bottom: 20mm !important; }
-    }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body {
-      width: 72mm;
-      margin: 0 auto;
-      padding: 6mm 4mm 22mm 4mm;
-      font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
-      font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.4;
-      color: #000;
-      background: #fff;
-    }
-    .center { text-align: center; }
-    .hr { border-top: 1.5px dashed #000; margin: 8px 0; }
-    table { width: 100%; border-collapse: collapse; }
-    td { padding: 2px 0; }
-    .tot { font-size: 14px; font-weight: 800; }
-  </style>
-</head>
-<body>
-  <div class="center">
+  const fragmentHtml = `
+  <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     <div style="font-size:15px;font-weight:800;">${esc(payload.storeName)}</div>
     ${payload.storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(payload.storeAddress)}</div>` : ''}
     ${payload.storePhone ? `<div style="font-size:11px;font-weight:700;">${esc(payload.storePhone)}</div>` : ''}
   </div>
-  <div class="hr"></div>
-  <div class="center" style="font-size:14px;font-weight:800;letter-spacing:0.3px;">SHIFT CLOSING REPORT</div>
-  <div class="center" style="font-size:11px;margin-top:2px;">Shift Date: ${esc(payload.dateLabel)}</div>
-  <div class="center" style="font-size:11px;">Closed: ${esc(closedAtStr)}</div>
-  <div class="hr"></div>
-  <table>
-    <tr><td>Transactions</td><td style="text-align:right;font-weight:800;">${payload.transactionCount}</td></tr>
-    <tr><td>Starting Balance</td><td style="text-align:right;">${esc(payload.currency)} ${payload.openingCash.toFixed(2)}</td></tr>
-    <tr><td>Cash Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cashSales.toFixed(2)}</td></tr>
-    <tr class="tot"><td>Cash in Drawer</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cashInDrawer.toFixed(2)}</td></tr>
+  <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
+  <div style="text-align:center;font-size:14px;font-weight:800;letter-spacing:0.3px;">SHIFT CLOSING REPORT</div>
+  <div style="text-align:center;font-size:11px;margin-top:2px;">Shift Date: ${esc(payload.dateLabel)}</div>
+  <div style="text-align:center;font-size:11px;">Closed: ${esc(closedAtStr)}</div>
+  <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr><td style="padding:2px 0;">Transactions</td><td style="padding:2px 0;text-align:right;font-weight:800;">${payload.transactionCount}</td></tr>
+    <tr><td style="padding:2px 0;">Starting Balance</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.openingCash.toFixed(2)}</td></tr>
+    <tr><td style="padding:2px 0;">Cash Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.cashSales.toFixed(2)}</td></tr>
+    <tr style="font-size:14px;font-weight:800;"><td style="padding:2px 0;">Cash in Drawer</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.cashInDrawer.toFixed(2)}</td></tr>
   </table>
-  <div class="hr"></div>
-  <table>
-    <tr><td>Card Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.cardSales.toFixed(2)}</td></tr>
-    <tr><td>Uber Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.uberSales.toFixed(2)}</td></tr>
-    <tr><td>PickMe Sales</td><td style="text-align:right;">${esc(payload.currency)} ${payload.pickmeSales.toFixed(2)}</td></tr>
-    <tr class="tot"><td>TOTAL SALES</td><td style="text-align:right;">${esc(payload.currency)} ${payload.totalSales.toFixed(2)}</td></tr>
+  <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr><td style="padding:2px 0;">Card Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.cardSales.toFixed(2)}</td></tr>
+    <tr><td style="padding:2px 0;">Uber Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.uberSales.toFixed(2)}</td></tr>
+    <tr><td style="padding:2px 0;">PickMe Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.pickmeSales.toFixed(2)}</td></tr>
+    <tr style="font-size:14px;font-weight:800;"><td style="padding:2px 0;">TOTAL SALES</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.totalSales.toFixed(2)}</td></tr>
   </table>
-  <div class="hr"></div>
-  <div class="center" style="font-size:11px;font-weight:700;">Billed with Stackies</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
-</body>
-</html>`;
+  <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
+  <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
-  if (!printWin) {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      iframe.remove();
-      return;
-    }
-    doc.open();
-    doc.write(html);
-    doc.close();
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        setTimeout(() => iframe.remove(), 500);
-      }
-    }, 250);
-    return;
-  }
-
-  printWin.document.open();
-  printWin.document.write(html);
-  printWin.document.close();
-  printWin.focus();
-  const imgs = Array.from(printWin.document.images || []);
-  await Promise.race([
-    Promise.all(
-      imgs.map((img) =>
-        img.complete
-          ? Promise.resolve()
-          : new Promise<void>((resolve) => {
-              img.addEventListener('load', () => resolve(), { once: true });
-              img.addEventListener('error', () => resolve(), { once: true });
-            })
-      )
-    ),
-    new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-  ]);
-  await new Promise<void>((resolve) => setTimeout(resolve, 100));
-  printWin.print();
-  setTimeout(() => {
-    try { printWin.close(); } catch {}
-  }, 500);
+  await printHtmlInPage(fragmentHtml);
 }

@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
-import { connectWebUsbPrinter } from '../../lib/hardware/escpos-bridge';
+import { connectWebUsbPrinter, getConnectedUsbPrinterLabel } from '../../lib/hardware/escpos-bridge';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { updateUserUiAccentAction, type UiAccentColor } from '../../lib/actions/stackies';
 
@@ -42,6 +42,41 @@ export function WorkspaceShellClient({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
   const [isFullscreen, setIsFullscreen] = React.useState(false);
+  const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
+  const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!isPosRoute) return;
+    let active = true;
+    const syncUsb = () => {
+      void getConnectedUsbPrinterLabel().then((label) => {
+        if (active) setUsbPrinterLabel(label);
+      });
+    };
+    syncUsb();
+    const usbApi = typeof navigator !== 'undefined' ? (navigator as any).usb : null;
+    usbApi?.addEventListener?.('connect', syncUsb);
+    usbApi?.addEventListener?.('disconnect', syncUsb);
+    return () => {
+      active = false;
+      usbApi?.removeEventListener?.('connect', syncUsb);
+      usbApi?.removeEventListener?.('disconnect', syncUsb);
+    };
+  }, [isPosRoute]);
+
+  async function handleConnectPrinterClick() {
+    setUsbStatusHint(null);
+    const res = await connectWebUsbPrinter();
+    if (res.ok) {
+      setUsbPrinterLabel(res.label || 'USB Printer');
+      setUsbStatusHint(`Connected: ${res.label || 'USB Printer'}`);
+      setTimeout(() => setUsbStatusHint(null), 4000);
+    } else if (!res.cancelled && res.message) {
+      setUsbPrinterLabel(null);
+      setUsbStatusHint(res.message);
+      setTimeout(() => setUsbStatusHint(null), 7000);
+    }
+  }
 
   const printingRef = React.useRef(false);
 
@@ -125,7 +160,7 @@ export function WorkspaceShellClient({
   const [showBackToTop, setShowBackToTop] = React.useState(false);
 
   return (
-    <div className="h-dvh overflow-hidden bg-[#F9FAFB] flex">
+    <div className="h-dvh overflow-hidden bg-[#F9FAFB] flex print:h-auto print:overflow-visible print:block">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden md:flex print:hidden flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
@@ -241,7 +276,7 @@ export function WorkspaceShellClient({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col print:block">
         <header className="bg-white border-b border-[#E5E7EB] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -259,15 +294,28 @@ export function WorkspaceShellClient({
 
           <div className="flex items-center gap-2.5">
             {isPosRoute && (
-              <button
-                type="button"
-                onClick={() => void connectWebUsbPrinter()}
-                title="Connect USB Thermal Printer (Xprinter M804)"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB] cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span className="hidden sm:inline">Connect Printer</span>
-              </button>
+              <div className="relative flex items-center gap-1.5">
+                {usbStatusHint && (
+                  <span className="hidden lg:inline-block max-w-[240px] truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700">
+                    {usbStatusHint}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleConnectPrinterClick()}
+                  title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
+                  className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border text-xs font-medium cursor-pointer transition ${
+                    usbPrinterLabel
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      : 'border-[#E5E7EB] text-slate-600 hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">
+                    {usbPrinterLabel ? 'USB Printer Ready' : 'Connect Printer'}
+                  </span>
+                </button>
+              </div>
             )}
             <button
               type="button"
@@ -309,7 +357,7 @@ export function WorkspaceShellClient({
               setShowBackToTop(e.currentTarget.scrollTop > 300);
             }
           }}
-          className={`flex-1 min-w-0 overflow-x-clip ${isPosRoute ? 'p-3 lg:overflow-hidden' : 'p-4 sm:p-6 overflow-y-auto'}`}
+          className={`flex-1 min-w-0 overflow-x-clip print:p-0 print:overflow-visible ${isPosRoute ? 'p-3 lg:overflow-hidden' : 'p-4 sm:p-6 overflow-y-auto'}`}
         >
           <div className={isPosRoute ? 'w-full' : 'max-w-[1240px] mx-auto w-full'}>{children}</div>
           {!isPosRoute && showBackToTop && (

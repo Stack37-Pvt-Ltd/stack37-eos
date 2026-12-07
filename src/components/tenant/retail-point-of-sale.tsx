@@ -37,7 +37,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProdu
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, hasCachedSilentPrinter, kickCashDrawerViaSerial, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, hasCachedSilentPrinter, kickCashDrawerViaSerial, preloadReceiptLogo, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
@@ -679,37 +679,37 @@ export function RetailPointOfSale({
     (
       targetReceipt: Receipt,
       givenVal: number | null,
-      balanceVal: number | null,
-      preOpenedPrintWin?: Window | null
+      balanceVal: number | null
     ) => {
-      return printThermalReceiptIframe(
-        {
-          storeName: organizationName,
-          branchName,
-          ...receiptBranding,
-          receiptNumber: targetReceipt.receiptNumber,
-          createdAt: targetReceipt.createdAt,
-          currency,
-          lines: targetReceipt.lines,
-          subtotal: targetReceipt.subtotal,
-          discountAmount: targetReceipt.discountAmount,
-          total: targetReceipt.total,
-          customerName: targetReceipt.customer?.name || null,
-          customerPhone: targetReceipt.customer?.phone || null,
-          tenders: targetReceipt.tenders,
-          cashTendered: givenVal,
-          changeDue: balanceVal,
-          providerInvoiceNumber: targetReceipt.providerInvoiceNumber || null,
-          chequeNumber: targetReceipt.chequeNumber || null,
-          chequeBank: targetReceipt.chequeBank || null,
-          chequeDate: targetReceipt.chequeDate || null,
-          paperWidth: 80,
-        },
-        preOpenedPrintWin
-      );
+      return printThermalReceiptIframe({
+        storeName: organizationName,
+        branchName,
+        ...receiptBranding,
+        receiptNumber: targetReceipt.receiptNumber,
+        createdAt: targetReceipt.createdAt,
+        currency,
+        lines: targetReceipt.lines,
+        subtotal: targetReceipt.subtotal,
+        discountAmount: targetReceipt.discountAmount,
+        total: targetReceipt.total,
+        customerName: targetReceipt.customer?.name || null,
+        customerPhone: targetReceipt.customer?.phone || null,
+        tenders: targetReceipt.tenders,
+        cashTendered: givenVal,
+        changeDue: balanceVal,
+        providerInvoiceNumber: targetReceipt.providerInvoiceNumber || null,
+        chequeNumber: targetReceipt.chequeNumber || null,
+        chequeBank: targetReceipt.chequeBank || null,
+        chequeDate: targetReceipt.chequeDate || null,
+        paperWidth: 80,
+      });
     },
     [organizationName, branchName, currency, receiptBranding]
   );
+
+  React.useEffect(() => {
+    void preloadReceiptLogo(receiptBranding.logoUrl);
+  }, [receiptBranding.logoUrl]);
 
   function handleReprintLastBill() {
     if (!receipt) return;
@@ -911,23 +911,9 @@ export function RetailPointOfSale({
       return;
     }
 
-    // Pre-open popup synchronously inside the user click/Space gesture so browser print is never blocked after async checkout
-    let preOpenedPrintWin: Window | null = null;
+    // Pause auto-fullscreen right inside user gesture before saving if browser print may open
     if (printPhysicalBill && typeof window !== 'undefined' && !hasCachedSilentPrinter()) {
-      preOpenedPrintWin = window.open(
-        '',
-        '_blank',
-        'width=380,height=680,menubar=no,toolbar=no,location=no,status=no'
-      );
-      if (preOpenedPrintWin) {
-        try {
-          preOpenedPrintWin.document.open();
-          preOpenedPrintWin.document.write(
-            '<!doctype html><html><body style="font-family:Arial,sans-serif;padding:16px;font-size:12px;color:#334155;">Completing sale &amp; preparing receipt...</body></html>'
-          );
-          preOpenedPrintWin.document.close();
-        } catch {}
-      }
+      window.dispatchEvent(new Event('stackies-before-print'));
     }
 
     setBusy(true);
@@ -954,7 +940,7 @@ export function RetailPointOfSale({
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
       });
       if (!result.success || !result.data) {
-        try { preOpenedPrintWin?.close(); } catch {}
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('stackies-after-print'));
         setError(result.error || 'Checkout could not be completed. No sale was recorded.');
         return;
       }
@@ -964,9 +950,9 @@ export function RetailPointOfSale({
       setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
       if (printPhysicalBill) {
-        void printReceiptNow(savedReceipt, givenVal, balanceVal, preOpenedPrintWin);
-      } else {
-        try { preOpenedPrintWin?.close(); } catch {}
+        void printReceiptNow(savedReceipt, givenVal, balanceVal);
+      } else if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('stackies-after-print'));
       }
       basketRef.current = {};
       setBasket({});
@@ -993,7 +979,7 @@ export function RetailPointOfSale({
       });
       void refreshMetrics();
     } catch (caught) {
-      try { preOpenedPrintWin?.close(); } catch {}
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('stackies-after-print'));
       const msg = caught instanceof Error ? caught.message : '';
       const isActionMismatch =
         msg.includes('Failed to find Server Action') ||

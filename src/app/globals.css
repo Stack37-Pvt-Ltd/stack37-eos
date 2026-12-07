@@ -200,3 +200,51 @@ html.dark img,
 html.dark video {
   filter: invert(1) hue-rotate(180deg);
 }
+
+#stackies-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  html,
+  html.dark,
+  body {
+    filter: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html.dark img {
+    filter: none !important;
+  }
+
+  body.stackies-printing > *:not(#stackies-print-root) {
+    display: none !important;
+  }
+
+  body.stackies-printing #stackies-print-root {
+    display: block !important;
+    width: 72mm;
+    margin: 0 auto;
+    padding: 4mm 3mm 0 3mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: Arial, 'Segoe UI', Helvetica, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
