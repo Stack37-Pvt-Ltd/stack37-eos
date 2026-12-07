@@ -92,9 +92,6 @@ export function WorkspaceShellClient({
       printResetTimer = setTimeout(() => {
         printingRef.current = false;
       }, 15000);
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
     };
     const onAfterPrint = () => {
       printingRef.current = false;

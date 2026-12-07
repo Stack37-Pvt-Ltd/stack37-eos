@@ -333,6 +333,7 @@ type UsbEndpointMatch = {
 };
 
 let webUsbDevice: any = null;
+let webUsbEndpointNumber: number | null = null;
 let usbDisconnectListenerAttached = false;
 
 function ensureUsbDisconnectListener() {
@@ -343,6 +344,7 @@ function ensureUsbDisconnectListener() {
   nav.usb.addEventListener('disconnect', (event: any) => {
     if (!webUsbDevice || event?.device === webUsbDevice) {
       webUsbDevice = null;
+      webUsbEndpointNumber = null;
     }
   });
 }
@@ -516,11 +518,13 @@ export async function connectWebUsbPrinter(): Promise<WebUsbConnectResult> {
       };
     }
     webUsbDevice = device;
+    webUsbEndpointNumber = target.outEndpointNumber;
     saveUsbIds(device);
     const label = device.productName || device.manufacturerName || 'USB Printer';
     return { ok: true, label };
   } catch (err: any) {
     webUsbDevice = null;
+    webUsbEndpointNumber = null;
     if (err?.name === 'NotFoundError') {
       return { ok: false, cancelled: true };
     }
@@ -542,6 +546,10 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
   if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
   let device = webUsbDevice;
   try {
+    if (device && device.opened && webUsbEndpointNumber !== null) {
+      await writeWebUsbChunked(device, webUsbEndpointNumber, bytes);
+      return true;
+    }
     if (!device) {
       const devices = await (navigator as any).usb.getDevices();
       device = pickPreferredUsbDevice(devices);
@@ -551,6 +559,7 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
     if (!target) return false;
     await writeWebUsbChunked(device, target.outEndpointNumber, bytes);
     webUsbDevice = device;
+    webUsbEndpointNumber = target.outEndpointNumber;
     saveUsbIds(device);
     return true;
   } catch {
@@ -560,6 +569,7 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
       } catch {}
     }
     webUsbDevice = null;
+    webUsbEndpointNumber = null;
     return false;
   }
 }
