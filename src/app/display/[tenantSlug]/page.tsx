@@ -330,8 +330,13 @@ export default function PublicCustomerDisplayPage() {
                 {currency} {total.toFixed(2)}
               </span>
             </div>
-            <div className="text-right pt-1 text-xs font-medium text-slate-500">
-              Billed with Stackies
+            <div className="flex items-center justify-end gap-1.5 pt-1 text-xs font-medium text-slate-500">
+              <span>Billed with</span>
+              <img
+                src="/logos/stackies-logo-transparent.png"
+                alt="Stackies"
+                className="h-4 w-auto object-contain"
+              />
             </div>
           </div>
         </div>
