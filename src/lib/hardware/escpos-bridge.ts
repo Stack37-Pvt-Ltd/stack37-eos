@@ -140,7 +140,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushBytes(GS, 0x21, 0x00);
   pushBytes(ESC, 0x45, 0x00);
 
-  const paidByLabel = (payload.tenders || []).map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
+  const tendersList = payload.tenders || [];
   const givenAmount =
     payload.cashTendered !== undefined && payload.cashTendered !== null && payload.cashTendered > 0
       ? payload.cashTendered
@@ -150,7 +150,15 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
       ? payload.changeDue
       : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
-  pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
+  if (tendersList.length > 1) {
+    for (const t of tendersList) {
+      const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase();
+      pushLine(padLR(`Paid by ${label}`, `(${payload.currency} ${Number(t.amount).toFixed(2)})`));
+    }
+  } else {
+    const paidByLabel = tendersList.map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
+    pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
+  }
   if (payload.providerInvoiceNumber) {
     pushLine(padLR('Ref Invoice #', payload.providerInvoiceNumber));
   }
@@ -773,13 +781,23 @@ export async function printThermalReceiptIframe(
   const storeAddress = payload.storeAddress || '';
   const storePhone = payload.storePhone || '';
   const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';
-  const paidByLabel = (payload.tenders || []).map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
+  const tendersList = payload.tenders || [];
+  const paidByLabel = tendersList.map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
   const givenAmount = payload.cashTendered != null && payload.cashTendered > 0
     ? payload.cashTendered
-    : (payload.tenders || []).reduce((s, t) => s + t.amount, 0) || payload.total;
+    : tendersList.reduce((s, t) => s + t.amount, 0) || payload.total;
   const balanceAmount = payload.changeDue != null && payload.changeDue >= 0
     ? payload.changeDue
     : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
+  const paidByRowsHtml =
+    tendersList.length > 1
+      ? tendersList
+          .map((t) => {
+            const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase();
+            return `<tr><td style="font-size:11px;">Paid by ${esc(label)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(Number(t.amount).toFixed(2))})</td></tr>`;
+          })
+          .join('')
+      : `<tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>`;
 
   const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
   const fragmentHtml = `
@@ -841,7 +859,7 @@ export async function printThermalReceiptIframe(
         : ''
     }
     <tr style="font-size:15px;font-weight:800;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>
+    ${paidByRowsHtml}
     ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
     ${payload.chequeNumber ? `<tr><td style="font-size:11px;">Cheque #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.chequeNumber)}${payload.chequeBank ? ` (${esc(payload.chequeBank)})` : ''}</td></tr>` : ''}
     ${payload.chequeDate ? `<tr><td style="font-size:11px;">Cheque Date</td><td style="text-align:right;font-size:11px;">${esc(payload.chequeDate)}</td></tr>` : ''}
