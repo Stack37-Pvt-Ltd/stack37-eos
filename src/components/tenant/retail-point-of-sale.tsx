@@ -263,6 +263,11 @@ export function RetailPointOfSale({
   const [paymentModalMethod, setPaymentModalMethod] = React.useState<RetailTenderMethod>('cash');
   const [creditAddCustomerOpen, setCreditAddCustomerOpen] = React.useState(false);
   const [needsReload, setNeedsReload] = React.useState(false);
+  const [pendingPrintReceipt, setPendingPrintReceipt] = React.useState<{
+    receipt: Receipt;
+    given: number | null;
+    balance: number | null;
+  } | null>(null);
   const [customerSearchQuery, setCustomerSearchQuery] = React.useState('');
   const [customerSearchResults, setCustomerSearchResults] = React.useState<
     Array<{ id: string; name: string; phone: string | null }>
@@ -640,7 +645,7 @@ export function RetailPointOfSale({
       } else if (e.key === 'F12') {
         e.preventDefault();
         setTenders((prev) => [{ method: 'pickme', amount: prev[0]?.amount || '0.00' }]);
-      } else if (e.key === ' ' && !inField) {
+      } else if (e.key === ' ' && !inField && tag !== 'BUTTON') {
         e.preventDefault();
         payButtonRef.current?.click();
       }
@@ -950,7 +955,11 @@ export function RetailPointOfSale({
       setLastReceiptCash({ given: givenVal, balance: balanceVal });
       setReceipt(savedReceipt);
       if (printPhysicalBill) {
-        void printReceiptNow(savedReceipt, givenVal, balanceVal);
+        void printReceiptNow(savedReceipt, givenVal, balanceVal).then((printResult) => {
+          if (printResult?.activationLost) {
+            setPendingPrintReceipt({ receipt: savedReceipt, given: givenVal, balance: balanceVal });
+          }
+        });
       } else if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('stackies-after-print'));
       }
@@ -1031,6 +1040,41 @@ export function RetailPointOfSale({
             </Alert>
           </div>
         )}
+        {pendingPrintReceipt && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden">
+            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4 text-center">
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">Ready to Print Receipt</h3>
+                <p className="text-xs text-slate-600">
+                  Bill <span className="font-mono font-bold text-brand-blue">{pendingPrintReceipt.receipt.receiptNumber}</span> was saved. Tap below to open the print dialog.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPendingPrintReceipt(null)}
+                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Skip
+                </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="min-h-10 px-5"
+                  onClick={() => {
+                    const target = pendingPrintReceipt;
+                    setPendingPrintReceipt(null);
+                    void printReceiptNow(target.receipt, target.given, target.balance);
+                  }}
+                >
+                  <Printer className="h-4 w-4 mr-1.5" />
+                  Print Receipt Now
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {unmatchedBarcode && branchId && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
             <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-center">

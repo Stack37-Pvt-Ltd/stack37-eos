@@ -479,7 +479,14 @@ async function writeWebUsbChunked(device: any, endpointNumber: number, bytes: Ui
   const CHUNK_SIZE = 512;
   for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
     const chunk = bytes.subarray(offset, Math.min(offset + CHUNK_SIZE, bytes.length));
-    await withUsbTimeout(device.transferOut(endpointNumber, chunk), 3500, 'WebUSB transfer timeout');
+    const res = await withUsbTimeout<{ status?: string } | undefined>(
+      device.transferOut(endpointNumber, chunk),
+      3500,
+      'WebUSB transfer timeout'
+    );
+    if (res && typeof res.status === 'string' && res.status !== 'ok') {
+      throw new Error(`WebUSB transfer ${res.status}`);
+    }
   }
 }
 
@@ -533,8 +540,8 @@ export async function connectWebUsbPrinter(): Promise<WebUsbConnectResult> {
 async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
   ensureUsbDisconnectListener();
   if (typeof navigator === 'undefined' || !(navigator as any).usb) return false;
+  let device = webUsbDevice;
   try {
-    let device = webUsbDevice;
     if (!device) {
       const devices = await (navigator as any).usb.getDevices();
       device = pickPreferredUsbDevice(devices);
@@ -547,6 +554,11 @@ async function sendViaWebUSB(bytes: Uint8Array): Promise<boolean> {
     saveUsbIds(device);
     return true;
   } catch {
+    if (device && typeof device.close === 'function') {
+      try {
+        await device.close();
+      } catch {}
+    }
     webUsbDevice = null;
     return false;
   }
@@ -612,8 +624,24 @@ async function imageToEscPosRaster(url: string, maxWidthPx = 360): Promise<Uint8
   }
 }
 
-async function printHtmlInPage(receiptFragmentHtml: string): Promise<void> {
-  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+export type PrintReceiptResult = {
+  method: 'bridge' | 'webusb' | 'browser';
+  activationLost?: boolean;
+};
+
+let currentPrintJobId = 0;
+let currentPrintCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function printHtmlInPage(receiptFragmentHtml: string): Promise<{ activationLost: boolean }> {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return { activationLost: false };
+  }
+
+  const jobId = ++currentPrintJobId;
+  if (currentPrintCleanupTimer) {
+    clearTimeout(currentPrintCleanupTimer);
+    currentPrintCleanupTimer = null;
+  }
 
   window.dispatchEvent(new Event('stackies-before-print'));
 
@@ -627,43 +655,60 @@ async function printHtmlInPage(receiptFragmentHtml: string): Promise<void> {
   document.body.classList.add('stackies-printing');
 
   const imgs = Array.from(root.querySelectorAll('img'));
-  const waitForImages = Promise.all(
-    imgs.map((img) =>
-      img.complete
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => {
+  const pendingImgs = imgs.filter((img) => !img.complete);
+  if (pendingImgs.length > 0) {
+    const waitForImages = Promise.all(
+      pendingImgs.map(
+        (img) =>
+          new Promise<void>((resolve) => {
             img.addEventListener('load', () => resolve(), { once: true });
             img.addEventListener('error', () => resolve(), { once: true });
           })
-    )
-  );
-  await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
-  await new Promise<void>((resolve) => setTimeout(resolve, 80));
+      )
+    );
+    await Promise.race([waitForImages, new Promise<void>((resolve) => setTimeout(resolve, 1500))]);
+  }
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
   let cleaned = false;
+  let didAfterPrint = false;
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    didAfterPrint = true;
     window.removeEventListener('afterprint', cleanup);
-    document.body.classList.remove('stackies-printing');
     try {
       root.remove();
     } catch {}
-    window.dispatchEvent(new Event('stackies-after-print'));
+    if (jobId === currentPrintJobId) {
+      if (currentPrintCleanupTimer) {
+        clearTimeout(currentPrintCleanupTimer);
+        currentPrintCleanupTimer = null;
+      }
+      document.body.classList.remove('stackies-printing');
+      window.dispatchEvent(new Event('stackies-after-print'));
+    }
   };
 
   window.addEventListener('afterprint', cleanup, { once: true });
   // Long 60s safety net so Android's async print spooler is never aborted mid-print
-  setTimeout(cleanup, 60000);
+  currentPrintCleanupTimer = setTimeout(cleanup, 60000);
+
+  const userActivation = (navigator as any)?.userActivation;
+  const wasInactive = userActivation ? userActivation.isActive === false : false;
+  const t0 = Date.now();
   window.print();
+  const elapsed = Date.now() - t0;
+  const activationLost = wasInactive && !didAfterPrint && elapsed < 120;
+  return { activationLost };
 }
 
 // Permanent 80mm Thermal Receipt Printer: tries Silent Local Print Bridge, then WebUSB, then in-page @media print
 export async function printThermalReceiptIframe(
   payload: EscPosReceiptPayload,
   preOpenedPrintWin?: Window | null
-): Promise<void> {
-  if (typeof document === 'undefined') return;
+): Promise<PrintReceiptResult> {
+  if (typeof document === 'undefined') return { method: 'browser' };
   if (preOpenedPrintWin && !preOpenedPrintWin.closed) {
     try {
       preOpenedPrintWin.close();
@@ -672,7 +717,7 @@ export async function printThermalReceiptIframe(
 
   const escPosBytes = buildEscPosBytes(payload);
   const sentToBridge = await sendToLocalPrintBridge(escPosBytes);
-  if (sentToBridge) return;
+  if (sentToBridge) return { method: 'bridge' };
 
   const usbReady = await hasPairedWebUsbDevice();
   if (usbReady) {
@@ -693,7 +738,7 @@ export async function printThermalReceiptIframe(
     }
 
     const sentToUsb = await sendViaWebUSB(usbBytes);
-    if (sentToUsb) return;
+    if (sentToUsb) return { method: 'webusb' };
   }
 
   const esc = (s: string) =>
@@ -802,7 +847,8 @@ export async function printThermalReceiptIframe(
   <div style="height:14mm;">&nbsp;</div>
   <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
-  await printHtmlInPage(fragmentHtml);
+  const { activationLost } = await printHtmlInPage(fragmentHtml);
+  return { method: 'browser', activationLost };
 }
 
 export type ShiftClosingPayload = {
