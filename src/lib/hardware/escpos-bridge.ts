@@ -554,7 +554,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
         : ''
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(givenAmount.toFixed(2))})</td></tr>
+    <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>
     <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>

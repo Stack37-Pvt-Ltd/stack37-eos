@@ -859,12 +859,16 @@ export function RetailPointOfSale({
     setError(null);
     setNotice(null);
     try {
+      const tenderedInput = cashTendered ? Number(cashTendered) : discount.total;
+      const changeDueInput = cashChangeDue != null ? cashChangeDue : Math.max(0, Math.round((tenderedInput - discount.total) * 100) / 100);
       const result = await recordRetailSaleAction({
         organizationId,
         branchId,
         idempotencyKey: crypto.randomUUID(),
         discountPercent: Number(discountPercent),
         managerApproved: Number(discountPercent) > DEFAULT_CASHIER_DISCOUNT_LIMIT,
+        cashTendered: tenderedInput,
+        changeDue: changeDueInput,
         customer: includeCustomer ? { name: customerName, phone: customerPhone } : null,
         tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
