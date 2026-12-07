@@ -103,6 +103,18 @@ export function RetailLiveWorkspace({
   const [stockRemovalOpen, setStockRemovalOpen] = React.useState(false);
 
   const [addProductOpen, setAddProductOpen] = React.useState(false);
+  const [prefillBarcode, setPrefillBarcode] = React.useState('');
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const addBarcode = params.get('addBarcode');
+    if (addBarcode && addBarcode.trim()) {
+      setPrefillBarcode(addBarcode.trim());
+      setActiveTab('inventory');
+      setAddProductOpen(true);
+    }
+  }, []);
   const [editProductTarget, setEditProductTarget] = React.useState<Product | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<Product | null>(null);
   const [stocktakeOpen, setStocktakeOpen] = React.useState(false);
@@ -571,9 +583,14 @@ export function RetailLiveWorkspace({
         <AddProductModal
           organizationId={organizationId}
           branchId={branchId}
-          onClose={() => setAddProductOpen(false)}
+          initialBarcode={prefillBarcode}
+          onClose={() => {
+            setAddProductOpen(false);
+            setPrefillBarcode('');
+          }}
           onSuccess={(newProduct) => {
             setAddProductOpen(false);
+            setPrefillBarcode('');
             setNotice({
               kind: 'success',
               message: `Product “${newProduct.name}” created successfully.`,
@@ -1044,11 +1061,13 @@ function StockRemovalModal({
 function AddProductModal({
   organizationId,
   branchId,
+  initialBarcode = '',
   onClose,
   onSuccess,
 }: {
   organizationId: string;
   branchId: string;
+  initialBarcode?: string;
   onClose: () => void;
   onSuccess: (product: any) => void;
 }) {
@@ -1056,10 +1075,11 @@ function AddProductModal({
   const [categoryName, setCategoryName] = React.useState('');
   const [sellingPrice, setSellingPrice] = React.useState('');
   const [costPrice, setCostPrice] = React.useState('');
-  const [barcode, setBarcode] = React.useState('');
+  const [barcode, setBarcode] = React.useState(initialBarcode);
   const [sku, setSku] = React.useState('');
   const [initialStock, setInitialStock] = React.useState('');
   const [expiryDate, setExpiryDate] = React.useState('');
+  const [noExpiry, setNoExpiry] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -1223,16 +1243,32 @@ function AddProductModal({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold uppercase text-slate-700">
-              Expiry Date *
-            </label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold uppercase text-slate-700">
+                Expiry Date {!noExpiry && '*'}
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={noExpiry}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setNoExpiry(checked);
+                    if (checked) setExpiryDate('');
+                  }}
+                  className="h-3.5 w-3.5 accent-brand-blue"
+                />
+                <span>This product doesn&apos;t have an expiry date</span>
+              </label>
+            </div>
             <input
-              required
+              required={!noExpiry}
+              disabled={noExpiry}
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+              className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
             />
           </div>
 
