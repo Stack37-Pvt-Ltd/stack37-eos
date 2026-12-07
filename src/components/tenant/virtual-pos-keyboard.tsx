@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Delete, GripHorizontal, Keyboard, Minus, X } from 'lucide-react';
 
-type KeyboardMode = 'numbers' | 'letters';
+type KeyboardMode = 'numbers' | 'letters' | 'symbols';
 
 const STORAGE_KEY = 'stackies_virtual_keyboard_v1';
 
@@ -85,6 +85,12 @@ const LETTER_ROWS = [
   ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
   ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
   ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+];
+
+const SYMBOL_ROWS = [
+  ['!', '@', '#', '$', '%', '^', '&', '*', '(', ')'],
+  ['_', '+', '-', '=', '{', '}', '[', ']', '\\', '|'],
+  [':', ';', '"', "'", '<', '>', ',', '.', '?', '/'],
 ];
 
 export function VirtualPosKeyboard() {
@@ -259,12 +265,13 @@ export function VirtualPosKeyboard() {
     );
   }
 
-  function toggleMode() {
+  function toggleMode(targetMode?: KeyboardMode) {
     setMode((prev) => {
-      const next: KeyboardMode = prev === 'numbers' ? 'letters' : 'numbers';
+      const next: KeyboardMode =
+        targetMode ?? (prev === 'numbers' ? 'letters' : 'numbers');
       setSize((prevSize) => {
         const nextW =
-          next === 'letters'
+          next === 'letters' || next === 'symbols'
             ? clamp(Math.max(prevSize.w, 396), 340, Math.min(640, window.innerWidth - 16))
             : clamp(Math.min(prevSize.w, 300), 250, Math.min(640, window.innerWidth - 16));
         setPos((prevPos) => ({
@@ -317,16 +324,26 @@ export function VirtualPosKeyboard() {
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold">
           <GripHorizontal className="h-3.5 w-3.5 text-slate-400" />
-          <span>{mode === 'numbers' ? '123 Keypad' : 'ABC Keyboard'}</span>
+          <span>
+            {mode === 'numbers' ? '123 Keypad' : mode === 'symbols' ? 'Symbols' : 'ABC Keyboard'}
+          </span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={toggleMode}
+            onClick={() => toggleMode()}
             className="rounded bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white hover:bg-blue-600 cursor-pointer"
             title="Switch between Numbers and Letters"
           >
             {mode === 'numbers' ? 'ABC' : '123'}
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleMode(mode === 'symbols' ? 'letters' : 'symbols')}
+            className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-100 hover:bg-slate-600 cursor-pointer"
+            title="Symbols"
+          >
+            #+=
           </button>
           <button
             type="button"
@@ -387,7 +404,7 @@ export function VirtualPosKeyboard() {
               </button>
               <button
                 type="button"
-                onClick={toggleMode}
+                onClick={() => toggleMode()}
                 className="rounded-lg border border-blue-200 bg-blue-50 text-[11px] font-bold text-brand-blue hover:bg-blue-100 active:scale-[0.97] cursor-pointer"
               >
                 ABC
@@ -398,6 +415,61 @@ export function VirtualPosKeyboard() {
                 className="rounded-lg bg-brand-blue text-[11px] font-bold text-white hover:bg-blue-700 active:scale-[0.97] cursor-pointer"
               >
                 ENT
+              </button>
+            </div>
+          </div>
+        ) : mode === 'symbols' ? (
+          <div className="flex-1 grid grid-rows-4 gap-1">
+            {SYMBOL_ROWS.map((row, rIdx) => (
+              <div key={rIdx} className="flex gap-1">
+                {row.map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    onClick={() => insertText(sym)}
+                    className="flex-1 min-w-0 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-900 shadow-2xs hover:bg-slate-50 active:scale-[0.97] cursor-pointer"
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
+            ))}
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => toggleMode('letters')}
+                className="px-2 rounded-md border border-blue-200 bg-blue-50 text-[10px] font-bold text-brand-blue hover:bg-blue-100 cursor-pointer"
+              >
+                ABC
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleMode('numbers')}
+                className="px-2 rounded-md border border-slate-300 bg-slate-200 text-[10px] font-bold text-slate-800 hover:bg-slate-300 cursor-pointer"
+              >
+                123
+              </button>
+              <button
+                type="button"
+                onClick={() => insertText(' ')}
+                className="flex-1 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Space
+              </button>
+              <button
+                type="button"
+                onClick={handleBackspace}
+                className="px-2 flex items-center justify-center rounded-md border border-slate-300 bg-slate-200 text-slate-800 hover:bg-slate-300 cursor-pointer"
+                title="Backspace"
+              >
+                <Delete className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleEnter}
+                className="px-3 rounded-md bg-brand-blue text-[10px] font-bold text-white hover:bg-blue-700 cursor-pointer"
+              >
+                Enter
               </button>
             </div>
           </div>
@@ -446,10 +518,17 @@ export function VirtualPosKeyboard() {
             <div className="flex gap-1">
               <button
                 type="button"
-                onClick={toggleMode}
+                onClick={() => toggleMode('numbers')}
                 className="px-2.5 rounded-md border border-blue-200 bg-blue-50 text-[10px] font-bold text-brand-blue hover:bg-blue-100 cursor-pointer"
               >
                 123
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleMode('symbols')}
+                className="px-2 rounded-md border border-slate-300 bg-slate-200 text-[10px] font-bold text-slate-800 hover:bg-slate-300 cursor-pointer"
+              >
+                #+=
               </button>
               <button
                 type="button"
