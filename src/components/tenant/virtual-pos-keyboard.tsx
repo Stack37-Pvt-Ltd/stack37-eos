@@ -185,9 +185,11 @@ export function VirtualPosKeyboard() {
     };
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     };
   }, [pos, size, persistLayout]);
 
@@ -305,9 +307,13 @@ export function VirtualPosKeyboard() {
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
           e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
           dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
         }}
-        className="flex items-center justify-between gap-2 bg-slate-800 px-2.5 py-1 text-white cursor-grab active:cursor-grabbing shrink-0"
+        style={{ touchAction: 'none' }}
+        className="flex items-center justify-between gap-2 bg-slate-800 px-2.5 py-1.5 text-white cursor-grab active:cursor-grabbing shrink-0"
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold">
           <GripHorizontal className="h-3.5 w-3.5 text-slate-400" />
@@ -476,8 +482,12 @@ export function VirtualPosKeyboard() {
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
           resizeRef.current = { startX: e.clientX, startY: e.clientY, origW: size.w, origH: size.h };
         }}
+        style={{ touchAction: 'none' }}
         title="Drag to resize"
         className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize flex items-end justify-end p-0.5 text-slate-400 hover:text-slate-700"
       >
