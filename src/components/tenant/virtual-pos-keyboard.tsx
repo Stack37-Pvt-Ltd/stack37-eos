@@ -103,8 +103,10 @@ export function VirtualPosKeyboard() {
 
   const activeInputRef = React.useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const dragRef = React.useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const pillRef = React.useRef<HTMLButtonElement | null>(null);
+  const dragRef = React.useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   const resizeRef = React.useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
+  const blurTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
     try {
@@ -146,8 +148,12 @@ export function VirtualPosKeyboard() {
   React.useEffect(() => {
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as Element | null;
-      if (containerRef.current?.contains(target)) return;
+      if (containerRef.current?.contains(target) || pillRef.current?.contains(target)) return;
       if (!isTextEditableElement(target)) return;
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
       activeInputRef.current = target;
       setMode((prevMode) => {
         const nextMode: KeyboardMode = shouldDefaultToLetters(target) ? 'letters' : 'numbers';
@@ -162,42 +168,90 @@ export function VirtualPosKeyboard() {
       setVisible(true);
     };
 
+    const onFocusOut = () => {
+      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = setTimeout(() => {
+        const active = document.activeElement;
+        if (
+          containerRef.current?.contains(active) ||
+          pillRef.current?.contains(active) ||
+          isTextEditableElement(active)
+        ) {
+          return;
+        }
+        setVisible(false);
+      }, 120);
+    };
+
     document.addEventListener('focusin', onFocusIn);
-    return () => document.removeEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+    };
   }, []);
 
   React.useEffect(() => {
-    const onPointerMove = (e: PointerEvent) => {
+    const handleMove = (clientX: number, clientY: number) => {
       if (dragRef.current) {
-        const dx = e.clientX - dragRef.current.startX;
-        const dy = e.clientY - dragRef.current.startY;
-        const nextX = clamp(dragRef.current.origX + dx, 4, Math.max(4, window.innerWidth - size.w - 4));
-        const nextY = clamp(dragRef.current.origY + dy, 4, Math.max(4, window.innerHeight - size.h - 4));
+        const dx = clientX - dragRef.current.startX;
+        const dy = clientY - dragRef.current.startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          dragRef.current.moved = true;
+        }
+        const maxW = minimized ? 130 : size.w;
+        const maxH = minimized ? 44 : size.h;
+        const nextX = clamp(dragRef.current.origX + dx, 4, Math.max(4, window.innerWidth - maxW - 4));
+        const nextY = clamp(dragRef.current.origY + dy, 4, Math.max(4, window.innerHeight - maxH - 4));
         setPos({ x: nextX, y: nextY });
       } else if (resizeRef.current) {
-        const dx = e.clientX - resizeRef.current.startX;
-        const dy = e.clientY - resizeRef.current.startY;
+        const dx = clientX - resizeRef.current.startX;
+        const dy = clientY - resizeRef.current.startY;
         const nextW = clamp(resizeRef.current.origW + dx, 250, Math.min(640, window.innerWidth - pos.x - 4));
         const nextH = clamp(resizeRef.current.origH + dy, 175, Math.min(380, window.innerHeight - pos.y - 4));
         setSize({ w: nextW, h: nextH });
       }
     };
+    const onPointerMove = (e: PointerEvent) => handleMove(e.clientX, e.clientY);
+    const onMouseMove = (e: MouseEvent) => handleMove(e.clientX, e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (!dragRef.current && !resizeRef.current) return;
+      const t = e.touches[0];
+      if (!t) return;
+      if (e.cancelable) e.preventDefault();
+      handleMove(t.clientX, t.clientY);
+    };
     const onPointerUp = () => {
       if (dragRef.current || resizeRef.current) {
+        const wasPillTap = minimized && dragRef.current && !dragRef.current.moved;
         dragRef.current = null;
         resizeRef.current = null;
         persistLayout(pos, size);
+        if (wasPillTap) {
+          setMinimized(false);
+        }
       }
     };
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+    window.addEventListener('touchcancel', onPointerUp);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onPointerUp);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onPointerUp);
+      window.removeEventListener('touchcancel', onPointerUp);
     };
-  }, [pos, size, persistLayout]);
+  }, [pos, size, minimized, persistLayout]);
 
   function getActiveInput(): HTMLInputElement | HTMLTextAreaElement | null {
     const el = activeInputRef.current;
@@ -289,12 +343,23 @@ export function VirtualPosKeyboard() {
   if (minimized) {
     return (
       <button
+        ref={pillRef}
         type="button"
-        onPointerDown={(e) => e.preventDefault()}
-        onClick={() => setMinimized(false)}
-        style={{ left: pos.x, top: pos.y }}
-        className="fixed z-50 print:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-lg backdrop-blur hover:border-brand-blue hover:text-brand-blue cursor-pointer"
-        title="Restore On-Screen Keyboard"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
+          dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, moved: false };
+        }}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (!t || dragRef.current) return;
+          dragRef.current = { startX: t.clientX, startY: t.clientY, origX: pos.x, origY: pos.y, moved: false };
+        }}
+        style={{ left: pos.x, top: pos.y, touchAction: 'none' }}
+        className="fixed z-50 print:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-lg backdrop-blur hover:border-brand-blue hover:text-brand-blue cursor-grab active:cursor-grabbing select-none"
+        title="Drag to move or tap to restore Keyboard"
       >
         <Keyboard className="h-3.5 w-3.5 text-brand-blue" />
         <span>Keyboard</span>
@@ -317,7 +382,13 @@ export function VirtualPosKeyboard() {
           try {
             e.currentTarget.setPointerCapture(e.pointerId);
           } catch {}
-          dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
+          dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y, moved: false };
+        }}
+        onTouchStart={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
+          const t = e.touches[0];
+          if (!t || dragRef.current) return;
+          dragRef.current = { startX: t.clientX, startY: t.clientY, origX: pos.x, origY: pos.y, moved: false };
         }}
         style={{ touchAction: 'none' }}
         className="flex items-center justify-between gap-2 bg-slate-800 px-2.5 py-1.5 text-white cursor-grab active:cursor-grabbing shrink-0"
@@ -565,6 +636,12 @@ export function VirtualPosKeyboard() {
             e.currentTarget.setPointerCapture(e.pointerId);
           } catch {}
           resizeRef.current = { startX: e.clientX, startY: e.clientY, origW: size.w, origH: size.h };
+        }}
+        onTouchStart={(e) => {
+          e.stopPropagation();
+          const t = e.touches[0];
+          if (!t || resizeRef.current) return;
+          resizeRef.current = { startX: t.clientX, startY: t.clientY, origW: size.w, origH: size.h };
         }}
         style={{ touchAction: 'none' }}
         title="Drag to resize"
