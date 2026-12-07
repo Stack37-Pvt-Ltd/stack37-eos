@@ -18,6 +18,7 @@ export type DailySaleEntry = {
   total: number;
   cash_tendered?: number | null;
   change_due?: number | null;
+  provider_invoice_number?: string | null;
   created_at: string;
   branch_name: string | null;
   items: Array<{
@@ -171,6 +172,7 @@ export function DailySalesLog({
         })),
         cashTendered: sale.cash_tendered ?? undefined,
         changeDue: sale.change_due ?? undefined,
+        providerInvoiceNumber: sale.provider_invoice_number || undefined,
       });
     } finally {
       setPrintingId(null);
@@ -470,6 +472,11 @@ export function DailySalesLog({
                     )}
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                       {formatPaymentMethod(sale.payment_method)}
+                      {sale.provider_invoice_number && (
+                        <span className="ml-1.5 text-xs font-mono text-slate-500">
+                          (#{sale.provider_invoice_number})
+                        </span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right text-slate-600">
                       {formatCurrency(Number(sale.subtotal || 0), currency)}

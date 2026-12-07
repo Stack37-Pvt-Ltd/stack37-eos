@@ -65,6 +65,7 @@ type Receipt = {
   total: number;
   customer: { id: string; name: string; phone: string } | null;
   tenders: Array<{ method: RetailTenderMethod; amount: number }>;
+  providerInvoiceNumber?: string | null;
   providerSettlements: Array<{
     provider: 'uber' | 'pickme';
     commissionRate: number;
@@ -336,6 +337,13 @@ export function RetailPointOfSale({
   }
   const [tenders, setTenders] = React.useState<Tender[]>([{ method: 'cash', amount: '0.00' }]);
   const [cashTendered, setCashTendered] = React.useState<string>('');
+  const [providerInvoiceNumber, setProviderInvoiceNumber] = React.useState<string>('');
+  const [providerInvoiceModal, setProviderInvoiceModal] = React.useState<{
+    provider: 'uber' | 'pickme';
+    tenderIndex: number;
+    prevMethod: RetailTenderMethod;
+  } | null>(null);
+  const [providerInvoiceDraft, setProviderInvoiceDraft] = React.useState<string>('');
   const [showStock, setShowStock] = React.useState(showStockBalances);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -669,6 +677,7 @@ export function RetailPointOfSale({
       tenders: receipt.tenders,
       cashTendered: lastReceiptCash?.given ?? null,
       changeDue: lastReceiptCash?.balance ?? null,
+      providerInvoiceNumber: receipt.providerInvoiceNumber || null,
       paperWidth: 80,
     });
   }, [receipt, organizationName, branchName, currency, lastReceiptCash, receiptBranding]);
@@ -804,6 +813,7 @@ export function RetailPointOfSale({
     setBasket({});
     setDiscountPercent('0');
     setCashTendered('');
+    setProviderInvoiceNumber('');
     setError(null);
     setNotice(null);
     if (scanInput.current) {
@@ -869,6 +879,7 @@ export function RetailPointOfSale({
         managerApproved: Number(discountPercent) > DEFAULT_CASHIER_DISCOUNT_LIMIT,
         cashTendered: tenderedInput,
         changeDue: changeDueInput,
+        providerInvoiceNumber: providerInvoiceNumber.trim() || null,
         customer: includeCustomer ? { name: customerName, phone: customerPhone } : null,
         tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
@@ -891,6 +902,7 @@ export function RetailPointOfSale({
       setCustomerName('');
       setCustomerPhone('');
       setTenders([{ method: 'cash', amount: '0.00' }]);
+      setProviderInvoiceNumber('');
       setQuery('');
       setNotice(
         `Sale recorded as ${savedReceipt.receiptNumber}. The receipt is ready to print again below.`
@@ -1507,6 +1519,16 @@ export function RetailPointOfSale({
                             setShowSplitModal(true);
                             return;
                           }
+                          if (val === 'uber' || val === 'pickme') {
+                            const prevMethod = tender.method;
+                            updateTender(index, { method: val });
+                            setProviderInvoiceDraft(providerInvoiceNumber);
+                            setProviderInvoiceModal({ provider: val, tenderIndex: index, prevMethod });
+                            return;
+                          }
+                          if (tender.method === 'uber' || tender.method === 'pickme') {
+                            setProviderInvoiceNumber('');
+                          }
                           updateTender(index, { method: val as RetailTenderMethod });
                         }}
                         className="min-h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs"
@@ -1558,6 +1580,29 @@ export function RetailPointOfSale({
                 ))}
 
                 {/* Cash Change Calculator (Single Cash Tender) */}
+                {tenders.some((t) => t.method === 'uber' || t.method === 'pickme') && (
+                  <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs">
+                    <span className="font-semibold text-slate-700 truncate">
+                      {tenders.some((t) => t.method === 'uber') ? 'Uber' : 'PickMe'} Invoice #:{' '}
+                      <span className="font-mono text-brand-blue">
+                        {providerInvoiceNumber || 'Not set'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const idx = tenders.findIndex((t) => t.method === 'uber' || t.method === 'pickme');
+                        const method = tenders[idx]?.method === 'uber' ? 'uber' : 'pickme';
+                        setProviderInvoiceDraft(providerInvoiceNumber);
+                        setProviderInvoiceModal({ provider: method, tenderIndex: idx, prevMethod: method });
+                      }}
+                      className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                    >
+                      {providerInvoiceNumber ? 'Edit' : 'Add'}
+                    </button>
+                  </div>
+                )}
+
                 {tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0 && (
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs space-y-1">
                     <div className="flex items-center justify-between">
@@ -1889,6 +1934,77 @@ export function RetailPointOfSale({
         </div>
       </section>
 
+      {providerInvoiceModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                {providerInvoiceModal.provider === 'uber' ? 'Uber' : 'PickMe'} Invoice Number
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!providerInvoiceNumber) {
+                    updateTender(providerInvoiceModal.tenderIndex, { method: providerInvoiceModal.prevMethod });
+                  }
+                  setProviderInvoiceModal(null);
+                }}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-600">
+                Enter {providerInvoiceModal.provider === 'uber' ? 'Uber' : 'PickMe'} Order / Invoice #
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={providerInvoiceDraft}
+                onChange={(e) => setProviderInvoiceDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (providerInvoiceDraft.trim()) {
+                      setProviderInvoiceNumber(providerInvoiceDraft.trim());
+                      setProviderInvoiceModal(null);
+                    }
+                  }
+                }}
+                placeholder={providerInvoiceModal.provider === 'uber' ? 'e.g. #8F3A2' : 'e.g. PM-123456'}
+                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono outline-none focus:border-brand-blue"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!providerInvoiceNumber) {
+                    updateTender(providerInvoiceModal.tenderIndex, { method: providerInvoiceModal.prevMethod });
+                  }
+                  setProviderInvoiceModal(null);
+                }}
+                className="min-h-9 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <Button
+                type="button"
+                size="sm"
+                className="min-h-9 px-4"
+                disabled={!providerInvoiceDraft.trim()}
+                onClick={() => {
+                  setProviderInvoiceNumber(providerInvoiceDraft.trim());
+                  setProviderInvoiceModal(null);
+                }}
+              >
+                Save Invoice #
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       {shiftModalOpen && branchId && (
         <PosShiftDrawer
           organizationId={organizationId}

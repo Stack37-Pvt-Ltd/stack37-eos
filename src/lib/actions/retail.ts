@@ -98,7 +98,7 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
   if (previewBlock) return { success: false, error: previewBlock.error };
   const parsed = CompleteRetailCheckoutSchema.safeParse(rawInput);
   if (!parsed.success) return { success: false, error: 'Check the basket, customer, discount and tender amounts.', fieldErrors: parsed.error.flatten().fieldErrors };
-  const { organizationId, branchId, idempotencyKey, discountPercent, customer, tenders, lines, cashTendered, changeDue } = parsed.data;
+  const { organizationId, branchId, idempotencyKey, discountPercent, customer, tenders, lines, cashTendered, changeDue, providerInvoiceNumber } = parsed.data;
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
@@ -113,6 +113,7 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     p_lines: lines.map(({ productId, quantity }) => ({ product_id: productId, quantity })),
     p_cash_tendered: cashTendered ?? null,
     p_change_due: changeDue ?? null,
+    p_provider_invoice_number: providerInvoiceNumber || null,
   });
   if (error || !data) {
     return {

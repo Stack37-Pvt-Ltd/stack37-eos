@@ -13,6 +13,7 @@ export const CompleteRetailCheckoutSchema = z.object({
   managerApproved: z.boolean().optional(),
   cashTendered: z.number().finite().min(0).max(100000000).nullable().optional(),
   changeDue: z.number().finite().min(0).max(100000000).nullable().optional(),
+  providerInvoiceNumber: z.string().trim().max(80).nullable().optional(),
   customer: z.object({
     name: z.string().trim().min(1).max(160),
     phone: RetailPhoneSchema,

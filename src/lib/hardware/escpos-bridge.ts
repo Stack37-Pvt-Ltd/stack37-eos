@@ -35,6 +35,7 @@ export type EscPosReceiptPayload = {
   tenders?: Array<{ method: string; amount: number }>;
   cashTendered?: number | null;
   changeDue?: number | null;
+  providerInvoiceNumber?: string | null;
   paperWidth?: 80 | 58;
   openDrawer?: boolean;
   bottomMarginMm?: number;
@@ -150,6 +151,9 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
       : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
   pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
+  if (payload.providerInvoiceNumber) {
+    pushLine(padLR('Ref Invoice #', payload.providerInvoiceNumber));
+  }
   pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   pushLine(divider);
 
@@ -555,6 +559,7 @@ export async function printThermalReceiptIframe(payload: EscPosReceiptPayload): 
     }
     <tr class="tot"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
     <tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>
+    ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
     <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div class="hr"></div>
