@@ -219,7 +219,11 @@ export function RetailPointOfSale({
   const [unmatchedBarcode, setUnmatchedBarcode] = React.useState<string | null>(null);
   const [quickName, setQuickName] = React.useState('');
   const [quickPrice, setQuickPrice] = React.useState('');
-  const [quickStock, setQuickStock] = React.useState('0');
+  const [quickCostPrice, setQuickCostPrice] = React.useState('');
+  const [quickCategory, setQuickCategory] = React.useState('');
+  const [quickStock, setQuickStock] = React.useState('1');
+  const [quickExpiryDate, setQuickExpiryDate] = React.useState('');
+  const [quickNoExpiry, setQuickNoExpiry] = React.useState(false);
   const [quickBusy, setQuickBusy] = React.useState(false);
   const [extraProducts, setExtraProducts] = React.useState<Product[]>([]);
   const [soldDeltaById, setSoldDeltaById] = React.useState<Record<string, number>>({});
@@ -716,7 +720,6 @@ export function RetailPointOfSale({
     showPaymentModal ||
     showDiscount ||
     showSplitModal ||
-    Boolean(unmatchedBarcode) ||
     shiftModalOpen ||
     Boolean(providerInvoiceModal);
 
@@ -1077,49 +1080,6 @@ export function RetailPointOfSale({
             </Alert>
           </div>
         )}
-        {unmatchedBarcode && branchId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-center">
-              <div className="space-y-1.5">
-                <h3 className="text-base font-bold text-slate-900">Product Not in Inventory</h3>
-                <p className="text-xs text-slate-600">
-                  No product matches <span className="font-mono font-semibold text-brand-blue">{unmatchedBarcode}</span> in your inventory.
-                </p>
-              </div>
-              <div className="flex items-center justify-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUnmatchedBarcode(null);
-                    setError(null);
-                    scanInput.current?.focus();
-                  }}
-                  className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Go Back
-                </button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="min-h-10 px-4"
-                  onClick={() => {
-                    const inventoryBase =
-                      settingsHref && settingsHref.includes('/settings')
-                        ? settingsHref.replace(/\/settings.*$/, '/inventory')
-                        : `${window.location.pathname.replace(/\/retail.*$/, '/inventory')}`;
-                    const targetUrl = `${inventoryBase}?addBarcode=${encodeURIComponent(unmatchedBarcode)}`;
-                    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                    setUnmatchedBarcode(null);
-                    setError(null);
-                    scanInput.current?.focus();
-                  }}
-                >
-                  Add to Inventory
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
         <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_330px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
@@ -1182,6 +1142,210 @@ export function RetailPointOfSale({
                 )}
               </div>
             </div>
+
+            {/* Inline Horizontal Add New Product (when scanned barcode is not in inventory) */}
+            {unmatchedBarcode && branchId && (
+              <div className="rounded-xl border-2 border-brand-blue/40 bg-blue-50/40 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-bold text-brand-navy">
+                      Add New Product — Barcode <span className="font-mono text-brand-blue">{unmatchedBarcode}</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Save directly to inventory and add to the current bill.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUnmatchedBarcode(null);
+                      setError(null);
+                      scanInput.current?.focus();
+                    }}
+                    className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
+                    aria-label="Close Add Product"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="col-span-2 space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">Product Name *</label>
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="e.g. Anchor Milk 400g"
+                      value={quickName}
+                      onChange={(e) => setQuickName(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">Selling Price *</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="1050.00"
+                      value={quickPrice}
+                      onChange={(e) => setQuickPrice(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">Cost Price</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="950.00"
+                      value={quickCostPrice}
+                      onChange={(e) => setQuickCostPrice(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">Category</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Dairy"
+                      value={quickCategory}
+                      onChange={(e) => setQuickCategory(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">Initial Stock *</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={quickStock}
+                      onChange={(e) => setQuickStock(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="col-span-2 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[10px] font-semibold uppercase text-slate-600">
+                        Expiry Date {!quickNoExpiry && '*'}
+                      </label>
+                      <label className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={quickNoExpiry}
+                          onChange={(e) => {
+                            setQuickNoExpiry(e.target.checked);
+                            if (e.target.checked) setQuickExpiryDate('');
+                          }}
+                          className="h-3 w-3 accent-brand-blue"
+                        />
+                        No expiry
+                      </label>
+                    </div>
+                    <input
+                      type="date"
+                      disabled={quickNoExpiry}
+                      value={quickExpiryDate}
+                      onChange={(e) => setQuickExpiryDate(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUnmatchedBarcode(null);
+                      setError(null);
+                      scanInput.current?.focus();
+                    }}
+                    className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    isLoading={quickBusy}
+                    disabled={quickBusy}
+                    onClick={async () => {
+                      const trimmedName = quickName.trim();
+                      const parsedPrice = Number(quickPrice);
+                      if (!trimmedName || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+                        setError('Enter a valid product name and selling price.');
+                        return;
+                      }
+                      if (!quickNoExpiry && !quickExpiryDate) {
+                        setError('Select an expiry date or tick "No expiry".');
+                        return;
+                      }
+                      setQuickBusy(true);
+                      setError(null);
+                      try {
+                        const res = await createCustomProductAction({
+                          organizationId,
+                          branchId,
+                          name: trimmedName,
+                          sellingPrice: parsedPrice,
+                          costPrice: quickCostPrice ? Number(quickCostPrice) : 0,
+                          barcode: unmatchedBarcode,
+                          sku: null,
+                          categoryName: quickCategory.trim() || null,
+                          expiryDate: quickNoExpiry ? null : (quickExpiryDate || null),
+                          initialStock: quickStock ? Number(quickStock) : 1,
+                        });
+                        if (!res.success || !res.data) {
+                          setError(res.error || 'Could not add product.');
+                          return;
+                        }
+                        const created = res.data as {
+                          id: string;
+                          name: string;
+                          sku: string;
+                          barcode: string | null;
+                          selling_price: number;
+                          cost_price?: number;
+                          category_name?: string;
+                          quantity?: number;
+                        };
+                        const newProd: Product = {
+                          id: created.id,
+                          name: created.name,
+                          sku: created.sku,
+                          barcode: created.barcode,
+                          selling_price: Number(created.selling_price),
+                          cost_price: created.cost_price != null ? Number(created.cost_price) : undefined,
+                          category_name: created.category_name || undefined,
+                          quantity: Number(created.quantity ?? (quickStock ? Number(quickStock) : 1)),
+                        };
+                        setExtraProducts((prev) => [newProd, ...prev]);
+                        const nextBasket = { ...basketRef.current, [newProd.id]: (basketRef.current[newProd.id] || 0) + 1 };
+                        basketRef.current = nextBasket;
+                        setBasket(nextBasket);
+                        setUnmatchedBarcode(null);
+                        setQuickName('');
+                        setQuickPrice('');
+                        setQuickCostPrice('');
+                        setQuickCategory('');
+                        setQuickStock('1');
+                        setQuickExpiryDate('');
+                        setQuickNoExpiry(false);
+                        setQuery('');
+                        scanInput.current?.focus();
+                      } finally {
+                        setQuickBusy(false);
+                      }
+                    }}
+                    className="min-h-8 px-4"
+                  >
+                    Continue
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {/* Category Filter Strip */}
             {categories.length > 1 && (
