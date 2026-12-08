@@ -767,10 +767,10 @@ export async function printThermalReceiptIframe(
       (l) => `
       <tr>
         <td style="padding:3px 0;vertical-align:top;">
-          <div style="font-weight:700;font-size:12px;color:#000;">${esc(l.name)}</div>
-          <div style="font-size:11px;font-weight:600;color:#000;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
+          <div style="font-weight:400;font-size:12px;color:#1e293b;">${esc(l.name)}</div>
+          <div style="font-size:11px;font-weight:400;color:#475569;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
         </td>
-        <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:700;font-size:12px;color:#000;">
+        <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:400;font-size:12px;color:#1e293b;">
           ${l.lineTotal.toFixed(2)}
         </td>
       </tr>`
@@ -794,32 +794,32 @@ export async function printThermalReceiptIframe(
       ? tendersList
           .map((t) => {
             const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase();
-            return `<tr><td style="font-size:11px;">Paid by ${esc(label)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(Number(t.amount).toFixed(2))})</td></tr>`;
+            return `<tr><td style="font-size:11px;">Paid by ${esc(label)}</td><td style="text-align:right;font-size:11px;font-weight:400;">(${esc(payload.currency)} ${esc(Number(t.amount).toFixed(2))})</td></tr>`;
           })
           .join('')
-      : `<tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:800;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>`;
+      : `<tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:400;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>`;
 
   const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
   const fragmentHtml = `
   <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
-    ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">${esc(payload.storeName)}</div>`}
-    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:700;">${esc(payload.branchName)}</div>` : ''}
-    ${storeAddress ? `<div style="font-size:11px;font-weight:700;">${esc(storeAddress)}</div>` : ''}
+    ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:15px;font-weight:500;letter-spacing:0.2px;color:#1e293b;">${esc(payload.storeName)}</div>`}
+    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:400;color:#334155;">${esc(payload.branchName)}</div>` : ''}
+    ${storeAddress ? `<div style="font-size:11px;font-weight:400;color:#334155;">${esc(storeAddress)}</div>` : ''}
     ${
       storePhone
         ? storePhone
             .split('/')
             .map((p) => p.trim())
             .filter(Boolean)
-            .map((p) => `<div style="font-size:12px;font-weight:700;">${esc(p)}</div>`)
+            .map((p) => `<div style="font-size:11px;font-weight:400;color:#334155;">${esc(p)}</div>`)
             .join('')
         : ''
     }
-    ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:700;">Open: 10 AM - 11 PM</div>` : ''}
+    ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:400;color:#334155;">Open: 10 AM - 11 PM</div>` : ''}
   </div>
-  <div style="margin-top:34px;font-size:12px;font-weight:800;">${esc(invoiceNo)}</div>
-  <div style="font-size:11px;font-weight:600;">${esc(
+  <div style="margin-top:34px;font-size:12px;font-weight:400;color:#1e293b;">${esc(invoiceNo)}</div>
+  <div style="font-size:11px;font-weight:400;color:#475569;">${esc(
     (() => {
       const d = new Date(payload.createdAt);
       const dateStr = new Intl.DateTimeFormat('en-CA', {
@@ -840,7 +840,7 @@ export async function printThermalReceiptIframe(
       return `${dateStr}, ${timeStr}`;
     })()
   )}</div>
-  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:700;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
+  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:400;color:#334155;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
