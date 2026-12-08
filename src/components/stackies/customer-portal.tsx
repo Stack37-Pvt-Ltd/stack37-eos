@@ -859,22 +859,23 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </form>
           )}
 
-          <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
-            <span>
-              A product by{' '}
-              <a
-                href="https://stack37.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-sky-700 hover:underline"
-              >
-                Stack37
-              </a>
-            </span>
-          </div>
         </div>
         )}
+
+        <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
+          <span>
+            A product by{' '}
+            <a
+              href="https://stack37.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-sky-700 hover:underline"
+            >
+              Stack37
+            </a>
+          </span>
+        </div>
       </div>
     </div>
   );
