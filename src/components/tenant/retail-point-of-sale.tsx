@@ -1147,26 +1147,104 @@ export function RetailPointOfSale({
             {unmatchedBarcode && branchId && (
               <div className="rounded-xl border-2 border-brand-blue/40 bg-blue-50/40 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-bold text-brand-navy">
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-brand-navy truncate">
                       Add New Product — Barcode <span className="font-mono text-brand-blue">{unmatchedBarcode}</span>
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       Save directly to inventory and add to the current bill.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUnmatchedBarcode(null);
-                      setError(null);
-                      scanInput.current?.focus();
-                    }}
-                    className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700 cursor-pointer"
-                    aria-label="Close Add Product"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUnmatchedBarcode(null);
+                        setError(null);
+                        scanInput.current?.focus();
+                      }}
+                      className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      isLoading={quickBusy}
+                      disabled={quickBusy}
+                      onClick={async () => {
+                        const trimmedName = quickName.trim();
+                        const parsedPrice = Number(quickPrice);
+                        if (!trimmedName || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+                          setError('Enter a valid product name and selling price.');
+                          return;
+                        }
+                        if (!quickNoExpiry && !quickExpiryDate) {
+                          setError('Select an expiry date or tick "No expiry".');
+                          return;
+                        }
+                        setQuickBusy(true);
+                        setError(null);
+                        try {
+                          const res = await createCustomProductAction({
+                            organizationId,
+                            branchId,
+                            name: trimmedName,
+                            sellingPrice: parsedPrice,
+                            costPrice: quickCostPrice ? Number(quickCostPrice) : 0,
+                            barcode: unmatchedBarcode,
+                            sku: null,
+                            categoryName: quickCategory.trim() || null,
+                            expiryDate: quickNoExpiry ? null : (quickExpiryDate || null),
+                            initialStock: quickStock ? Number(quickStock) : 1,
+                          });
+                          if (!res.success || !res.data) {
+                            setError(res.error || 'Could not add product.');
+                            return;
+                          }
+                          const created = res.data as {
+                            id: string;
+                            name: string;
+                            sku: string;
+                            barcode: string | null;
+                            selling_price: number;
+                            cost_price?: number;
+                            category_name?: string;
+                            quantity?: number;
+                          };
+                          const newProd: Product = {
+                            id: created.id,
+                            name: created.name,
+                            sku: created.sku,
+                            barcode: created.barcode,
+                            selling_price: Number(created.selling_price),
+                            cost_price: created.cost_price != null ? Number(created.cost_price) : undefined,
+                            category_name: created.category_name || undefined,
+                            quantity: Number(created.quantity ?? (quickStock ? Number(quickStock) : 1)),
+                          };
+                          setExtraProducts((prev) => [newProd, ...prev]);
+                          const nextBasket = { ...basketRef.current, [newProd.id]: (basketRef.current[newProd.id] || 0) + 1 };
+                          basketRef.current = nextBasket;
+                          setBasket(nextBasket);
+                          setUnmatchedBarcode(null);
+                          setQuickName('');
+                          setQuickPrice('');
+                          setQuickCostPrice('');
+                          setQuickCategory('');
+                          setQuickStock('1');
+                          setQuickExpiryDate('');
+                          setQuickNoExpiry(false);
+                          setQuery('');
+                          scanInput.current?.focus();
+                        } finally {
+                          setQuickBusy(false);
+                        }
+                      }}
+                      className="min-h-8 px-4"
+                    >
+                      Continue
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1252,97 +1330,6 @@ export function RetailPointOfSale({
                       className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400"
                     />
                   </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUnmatchedBarcode(null);
-                      setError(null);
-                      scanInput.current?.focus();
-                    }}
-                    className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    isLoading={quickBusy}
-                    disabled={quickBusy}
-                    onClick={async () => {
-                      const trimmedName = quickName.trim();
-                      const parsedPrice = Number(quickPrice);
-                      if (!trimmedName || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-                        setError('Enter a valid product name and selling price.');
-                        return;
-                      }
-                      if (!quickNoExpiry && !quickExpiryDate) {
-                        setError('Select an expiry date or tick "No expiry".');
-                        return;
-                      }
-                      setQuickBusy(true);
-                      setError(null);
-                      try {
-                        const res = await createCustomProductAction({
-                          organizationId,
-                          branchId,
-                          name: trimmedName,
-                          sellingPrice: parsedPrice,
-                          costPrice: quickCostPrice ? Number(quickCostPrice) : 0,
-                          barcode: unmatchedBarcode,
-                          sku: null,
-                          categoryName: quickCategory.trim() || null,
-                          expiryDate: quickNoExpiry ? null : (quickExpiryDate || null),
-                          initialStock: quickStock ? Number(quickStock) : 1,
-                        });
-                        if (!res.success || !res.data) {
-                          setError(res.error || 'Could not add product.');
-                          return;
-                        }
-                        const created = res.data as {
-                          id: string;
-                          name: string;
-                          sku: string;
-                          barcode: string | null;
-                          selling_price: number;
-                          cost_price?: number;
-                          category_name?: string;
-                          quantity?: number;
-                        };
-                        const newProd: Product = {
-                          id: created.id,
-                          name: created.name,
-                          sku: created.sku,
-                          barcode: created.barcode,
-                          selling_price: Number(created.selling_price),
-                          cost_price: created.cost_price != null ? Number(created.cost_price) : undefined,
-                          category_name: created.category_name || undefined,
-                          quantity: Number(created.quantity ?? (quickStock ? Number(quickStock) : 1)),
-                        };
-                        setExtraProducts((prev) => [newProd, ...prev]);
-                        const nextBasket = { ...basketRef.current, [newProd.id]: (basketRef.current[newProd.id] || 0) + 1 };
-                        basketRef.current = nextBasket;
-                        setBasket(nextBasket);
-                        setUnmatchedBarcode(null);
-                        setQuickName('');
-                        setQuickPrice('');
-                        setQuickCostPrice('');
-                        setQuickCategory('');
-                        setQuickStock('1');
-                        setQuickExpiryDate('');
-                        setQuickNoExpiry(false);
-                        setQuery('');
-                        scanInput.current?.focus();
-                      } finally {
-                        setQuickBusy(false);
-                      }
-                    }}
-                    className="min-h-8 px-4"
-                  >
-                    Continue
-                  </Button>
                 </div>
               </div>
             )}
