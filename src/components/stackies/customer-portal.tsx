@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
+  buildThermalReceiptHtml,
   formatInvoiceNumber,
   renderCode128Svg,
 } from '../../lib/hardware/escpos-bridge';
@@ -644,141 +645,76 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 <button
                   type="button"
                   onClick={async () => {
-                    const { jsPDF } = await import('jspdf');
+                    const [{ jsPDF }, html2canvasModule] = await Promise.all([
+                      import('jspdf'),
+                      import('html2canvas'),
+                    ]);
+                    const html2canvas = html2canvasModule.default;
                     const inv = formatInvoiceNumber(selectedBill.receiptNumber);
                     const isBella = selectedBill.vendorName.toLowerCase().includes('bella');
                     const isUk = selectedBill.vendorName.toLowerCase().includes('uk');
-                    const addr = isBella
-                      ? 'No 47 Pagoda Road, Nugegoda'
-                      : isUk
-                      ? '272 Kotte Rd, Nugegoda'
-                      : '';
-                    const phones = isBella
-                      ? ['074 255 1725']
-                      : isUk
-                      ? ['078 381 7872', '077 166 6661']
-                      : [];
-                    const estHeight = Math.max(170, 125 + selectedBill.items.length * 10);
-                    const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
-                    let y = 10;
+                    const receiptHtml = await buildThermalReceiptHtml({
+                      storeName: selectedBill.vendorName,
+                      branchName: selectedBill.vendorName,
+                      storeAddress: isBella
+                        ? 'No 47 Pagoda Road, Nugegoda'
+                        : isUk
+                        ? '272 Kotte Rd, Nugegoda'
+                        : undefined,
+                      storePhone: isBella
+                        ? '074 255 1725'
+                        : isUk
+                        ? '078 381 7872 / 077 166 6661'
+                        : undefined,
+                      logoUrl: isBella
+                        ? `${window.location.origin}/bella-italia-bw.png`
+                        : isUk
+                        ? `${window.location.origin}/logos/uk-super-receipt.png`
+                        : undefined,
+                      receiptNumber: selectedBill.receiptNumber,
+                      createdAt: selectedBill.date,
+                      currency: selectedBill.currency,
+                      subtotal: selectedBill.subtotal,
+                      discountAmount: selectedBill.discountAmount,
+                      total: selectedBill.total,
+                      cashTendered: selectedBill.cashTendered ?? undefined,
+                      changeDue: selectedBill.changeDue ?? undefined,
+                      tenders:
+                        selectedBill.tenders && selectedBill.tenders.length > 0
+                          ? selectedBill.tenders
+                          : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }],
+                      customerName: session ? `${session.firstName} ${session.lastName}` : undefined,
+                      bottomMarginMm: 4,
+                      lines: selectedBill.items.map((it) => ({
+                        name: it.name,
+                        quantity: it.quantity,
+                        unitPrice: it.unitPrice,
+                        lineTotal: it.lineTotal,
+                      })),
+                    });
 
-                    // Bold Top Header (matches POS receipt)
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(14);
-                    doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
-                    y += 5;
-                    doc.setFontSize(8.5);
-                    if (addr) {
-                      doc.text(addr, 40, y, { align: 'center' });
-                      y += 4;
+                    const container = document.createElement('div');
+                    container.style.position = 'fixed';
+                    container.style.left = '-9999px';
+                    container.style.top = '0';
+                    container.style.width = '302px';
+                    container.style.padding = '12px';
+                    container.style.background = '#ffffff';
+                    container.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+                    container.innerHTML = receiptHtml;
+                    document.body.appendChild(container);
+
+                    try {
+                      const canvas = await html2canvas(container, { scale: 2, backgroundColor: '#ffffff' });
+                      const imgData = canvas.toDataURL('image/png');
+                      const pdfWidth = 80;
+                      const pdfHeight = Math.max(100, (canvas.height * pdfWidth) / canvas.width);
+                      const doc = new jsPDF({ unit: 'mm', format: [pdfWidth, pdfHeight] });
+                      doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                      doc.save(`${inv}.pdf`);
+                    } finally {
+                      container.remove();
                     }
-                    for (const p of phones) {
-                      doc.text(p, 40, y, { align: 'center' });
-                      y += 4;
-                    }
-                    if (isUk) {
-                      doc.text('Open: 10 AM - 11 PM', 40, y, { align: 'center' });
-                      y += 4;
-                    }
-
-                    y += 5;
-                    doc.setFontSize(10);
-                    doc.text(inv, 6, y);
-                    y += 4.5;
-                    doc.setFontSize(8.5);
-                    doc.text(selectedBill.date, 6, y);
-                    y += 4.5;
-                    if (session) {
-                      doc.text(`Customer: ${session.firstName} ${session.lastName}`, 6, y);
-                      y += 4.5;
-                    }
-                    doc.setFont('helvetica', 'normal');
-                    doc.text('------------------------------------------', 6, y);
-                    y += 5;
-
-                    for (const it of selectedBill.items) {
-                      doc.setFont('helvetica', 'normal');
-                      doc.setFontSize(9);
-                      doc.text(it.name.slice(0, 26), 6, y);
-                      doc.text(it.lineTotal.toFixed(2), 74, y, { align: 'right' });
-                      y += 4;
-                      doc.setFontSize(8);
-                      doc.text(`${it.quantity} x ${it.unitPrice.toFixed(2)}`, 6, y);
-                      y += 4.5;
-                    }
-
-                    doc.setFontSize(8.5);
-                    doc.text('------------------------------------------', 6, y);
-                    y += 5;
-
-                    doc.text('Subtotal', 6, y);
-                    doc.text(`${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 4.5;
-
-                    if (selectedBill.discountAmount > 0) {
-                      doc.text('Discount', 6, y);
-                      doc.text(`-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}`, 74, y, { align: 'right' });
-                      y += 4.5;
-                    }
-
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(11);
-                    doc.text('TOTAL', 6, y);
-                    doc.text(`${selectedBill.currency} ${selectedBill.total.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 5.5;
-
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(8.5);
-                    const tenders =
-                      selectedBill.tenders && selectedBill.tenders.length > 0
-                        ? selectedBill.tenders
-                        : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }];
-                    for (const t of tenders) {
-                      const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.replace('_', ' ').toUpperCase();
-                      doc.text(`Paid by ${label}`, 6, y);
-                      doc.text(`(${selectedBill.currency} ${t.amount.toFixed(2)})`, 74, y, { align: 'right' });
-                      y += 4.5;
-                    }
-
-                    const given =
-                      selectedBill.cashTendered != null && selectedBill.cashTendered > 0
-                        ? selectedBill.cashTendered
-                        : selectedBill.total;
-                    const balance =
-                      selectedBill.changeDue != null && selectedBill.changeDue >= 0
-                        ? selectedBill.changeDue
-                        : Math.max(0, given - selectedBill.total);
-                    doc.text('Balance', 6, y);
-                    doc.text(`${selectedBill.currency} ${balance.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 5;
-                    doc.text('------------------------------------------', 6, y);
-                    y += 4;
-
-                    // Vector Code128-style barcode bars from SVG rects
-                    const svgHtml = renderCode128Svg(inv);
-                    const rectMatches = [...svgHtml.matchAll(/x="([\d.]+)"[^>]*width="([\d.]+)"/g)];
-                    if (rectMatches.length > 0) {
-                      const scale = 0.24;
-                      const startX = 16;
-                      doc.setFillColor(0, 0, 0);
-                      for (const m of rectMatches) {
-                        const rx = startX + Number(m[1]) * scale;
-                        const rw = Math.max(0.2, Number(m[2]) * scale);
-                        doc.rect(rx, y, rw, 10, 'F');
-                      }
-                      y += 13;
-                    }
-
-                    doc.setFontSize(8);
-                    doc.text(inv, 40, y, { align: 'center' });
-                    y += 5;
-                    doc.setFontSize(9);
-                    doc.text('Thank you for shopping with us!', 40, y, { align: 'center' });
-                    y += 4;
-                    doc.setFontSize(8);
-                    doc.text('Billed with Stackies', 40, y, { align: 'center' });
-
-                    doc.save(`${inv}.pdf`);
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
                 >

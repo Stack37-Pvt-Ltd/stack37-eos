@@ -759,6 +759,12 @@ export async function printThermalReceiptIframe(
     if (sentToUsb) return { method: 'webusb' };
   }
 
+  const fragmentHtml = await buildThermalReceiptHtml(payload);
+  const { activationLost } = await printHtmlInPage(fragmentHtml);
+  return { method: 'browser', activationLost };
+}
+
+export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Promise<string> {
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -877,8 +883,7 @@ export async function printThermalReceiptIframe(
   <div style="height:14mm;">&nbsp;</div>
   <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
-  const { activationLost } = await printHtmlInPage(fragmentHtml);
-  return { method: 'browser', activationLost };
+  return fragmentHtml;
 }
 
 export type ShiftClosingPayload = {
