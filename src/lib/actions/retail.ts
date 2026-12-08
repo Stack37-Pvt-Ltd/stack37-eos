@@ -299,6 +299,8 @@ async function revalidateRetailPaths(supabase: Awaited<ReturnType<typeof createC
   if (organization?.slug) {
     revalidatePath(`/tenant/${organization.slug}/retail`);
     revalidatePath(`/w/${encodeURIComponent(organization.slug)}/retail`);
+    revalidatePath(`/tenant/${organization.slug}/inventory`);
+    revalidatePath(`/w/${encodeURIComponent(organization.slug)}/inventory`);
   }
 }
 
