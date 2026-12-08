@@ -216,36 +216,37 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-8 text-slate-900 flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-blue-50 to-white px-4 py-8 text-slate-900 flex items-center justify-center">
       <div className="w-full max-w-md space-y-4">
         {/* Brand Header */}
-        <div className="text-center space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-blue-200 backdrop-blur-xs">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <span>Stackies by Stack37</span>
-          </div>
+        <div className="text-center space-y-2">
+          <img
+            src="/logos/stackies-logo-transparent.png"
+            alt="Stackies"
+            className="mx-auto h-10 w-auto"
+          />
           {shopName ? (
             <>
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 Thanks for shopping with {shopName}
               </h1>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-600">
                 Create your Stackies account for e-bills &amp; loyalty rewards
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 Stackies Customer Portal
               </h1>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-slate-600">
                 View your e-bills, paid stores &amp; loyalty points
               </p>
             </>
           )}
         </div>
 
-        <div className="rounded-3xl bg-white p-6 shadow-2xl border border-slate-200/80 space-y-5">
+        <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-200/60 border border-sky-100 space-y-5">
 
           {/* Mode Toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
