@@ -801,6 +801,7 @@ export async function printThermalReceiptIframe(
 
   const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
   const fragmentHtml = `
+  <div style="font-weight:700;color:#000;">
   <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:15px;font-weight:500;letter-spacing:0.2px;color:#1e293b;">${esc(payload.storeName)}</div>`}
@@ -873,7 +874,8 @@ export async function printThermalReceiptIframe(
   <div style="text-align:center;font-size:12px;font-weight:400;color:#334155;">Thank you for shopping with us!</div>
   <div style="text-align:center;font-size:10px;font-weight:400;margin-top:2px;color:#475569;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  </div>`;
 
   const { activationLost } = await printHtmlInPage(fragmentHtml);
   return { method: 'browser', activationLost };
@@ -1001,6 +1003,7 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   }).format(new Date(payload.closedAt));
 
   const fragmentHtml = `
+  <div style="font-weight:700;color:#000;">
   <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
     <div style="font-size:15px;font-weight:800;">${esc(payload.storeName)}</div>
@@ -1032,7 +1035,8 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   </table>
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  </div>`;
 
   await printHtmlInPage(fragmentHtml);
 }
