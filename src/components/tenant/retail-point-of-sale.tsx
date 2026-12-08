@@ -1306,15 +1306,26 @@ export function RetailPointOfSale({
                       key={product.id}
                       className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/60 p-2 text-sm"
                     >
-                      <p className="text-xs font-semibold text-brand-navy leading-snug">
-                        {product.name}
-                      </p>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-[11px] text-slate-500">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 flex-1 text-xs font-semibold text-brand-navy leading-snug">
+                          {product.name}
+                        </p>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${product.name} from bill`}
+                          onClick={() => removeProductFromCart(product.id)}
+                          className="shrink-0 text-slate-400 hover:text-rose-600 transition p-0.5 cursor-pointer"
+                          title="Remove from cart"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <p className="min-w-0 truncate text-[11px] text-slate-500">
                           {formatter.format(Number(product.selling_price))}
                         </p>
 
-                        {/* Quantity Stepper + Line Total + Remove */}
+                        {/* Quantity Stepper + Line Total */}
                         <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
@@ -1331,7 +1342,7 @@ export function RetailPointOfSale({
                             aria-label={`Quantity for ${product.name}`}
                             value={quantity}
                             onChange={(e) => setExactQuantity(product, e.target.value)}
-                            className="w-12 rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-xs font-bold font-mono focus:border-brand-blue focus:outline-none"
+                            className="w-11 rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-xs font-bold font-mono focus:border-brand-blue focus:outline-none"
                           />
                           <button
                             type="button"
@@ -1344,15 +1355,6 @@ export function RetailPointOfSale({
                           <span className="text-right text-xs font-bold text-slate-900 font-mono">
                             {formatter.format(Number(product.selling_price) * quantity)}
                           </span>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${product.name} from bill`}
-                            onClick={() => removeProductFromCart(product.id)}
-                            className="text-slate-400 hover:text-rose-600 transition p-0.5 cursor-pointer"
-                            title="Remove from cart"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
                         </div>
                       </div>
                     </div>
