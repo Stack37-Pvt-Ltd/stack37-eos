@@ -31,14 +31,25 @@ type PaidVendor = {
   points: number;
 };
 
+type EBillItem = {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+};
+
 type EBill = {
   id: string;
   receiptNumber: string;
   vendorName: string;
   date: string;
+  subtotal: number;
+  discountAmount: number;
+  taxTotal: number;
   total: number;
   currency: string;
   paymentMethod: string;
+  items: EBillItem[];
 };
 
 const BUSINESS_WHATSAPP = '94726656670';
@@ -89,6 +100,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
   const [paidVendors, setPaidVendors] = React.useState<PaidVendor[]>([]);
   const [ebills, setEbills] = React.useState<EBill[]>([]);
+  const [selectedBill, setSelectedBill] = React.useState<EBill | null>(null);
   const [editingName, setEditingName] = React.useState(false);
   const [editFirstName, setEditFirstName] = React.useState('');
   const [editLastName, setEditLastName] = React.useState('');
@@ -382,22 +394,96 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             ) : (
               <div className="space-y-2">
                 {ebills.map((bill) => (
-                  <div key={bill.id} className="flex items-center justify-between rounded-xl border border-sky-100 p-3">
+                  <button
+                    key={bill.id}
+                    type="button"
+                    onClick={() => setSelectedBill(bill)}
+                    className="flex w-full items-center justify-between rounded-xl border border-sky-100 p-3 text-left hover:bg-sky-50/70 transition"
+                  >
                     <div>
                       <p className="text-xs font-bold text-slate-900">{bill.receiptNumber}</p>
                       <p className="text-[11px] text-slate-500">
                         {bill.vendorName} · {bill.date}
                       </p>
                     </div>
-                    <p className="text-sm font-bold text-slate-900">
-                      {bill.currency} {bill.total.toFixed(2)}
-                    </p>
-                  </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-slate-900">
+                        {bill.currency} {bill.total.toFixed(2)}
+                      </p>
+                      <p className="text-[10px] font-semibold text-sky-600">View bill →</p>
+                    </div>
+                  </button>
                 ))}
               </div>
             )}
           </div>
         </div>
+
+        {selectedBill && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            onClick={() => setSelectedBill(null)}
+          >
+            <div
+              className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-sky-600">{selectedBill.vendorName}</p>
+                  <h3 className="text-base font-bold text-slate-900">{selectedBill.receiptNumber}</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {selectedBill.date} · {selectedBill.paymentMethod.toUpperCase()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBill(null)}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
+                {selectedBill.items.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2">
+                    <div>
+                      <p className="font-semibold text-slate-800">{item.name}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {item.quantity} × {item.unitPrice.toFixed(2)}
+                      </p>
+                    </div>
+                    <p className="font-semibold text-slate-900">{item.lineTotal.toFixed(2)}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span>
+                    {selectedBill.currency} {selectedBill.subtotal.toFixed(2)}
+                  </span>
+                </div>
+                {selectedBill.discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Discount</span>
+                    <span>
+                      -{selectedBill.currency} {selectedBill.discountAmount.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-100">
+                  <span>Total</span>
+                  <span>
+                    {selectedBill.currency} {selectedBill.total.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -416,9 +502,20 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
         {mode === 'choose' ? (
           <div className="rounded-3xl border border-sky-200/80 bg-white p-6 sm:p-7 shadow-xl shadow-sky-100/80 space-y-5">
-            <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {shopName ? `Thanks for shopping with ${shopName}` : 'Welcome to Stackies'}
-            </h1>
+            {shopName ? (
+              <div className="text-center space-y-0.5">
+                <p className="text-base sm:text-lg font-semibold text-slate-600">
+                  Thanks for shopping with us
+                </p>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-sky-600">
+                  {shopName}
+                </h1>
+              </div>
+            ) : (
+              <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Welcome to Stackies
+              </h1>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button

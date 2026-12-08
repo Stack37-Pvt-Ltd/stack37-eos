@@ -37,7 +37,7 @@ export async function GET() {
   const { data: salesRows } = await supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, total, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency)'
+      'id, receipt_number, subtotal, discount_amount, tax_total, total, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency), retail_sale_items(product_name, quantity, unit_price, line_total)'
     )
     .in('customer_id', customerIds)
     .neq('status', 'voided')
@@ -78,6 +78,14 @@ export async function GET() {
       existing.points += earnedPoints;
     }
 
+    const rawItems = Array.isArray(sale.retail_sale_items) ? sale.retail_sale_items : [];
+    const items = rawItems.map((it: { product_name: string; quantity: number; unit_price: number; line_total: number }) => ({
+      name: it.product_name,
+      quantity: Number(it.quantity || 0),
+      unitPrice: Number(it.unit_price || 0),
+      lineTotal: Number(it.line_total || 0),
+    }));
+
     return {
       id: sale.id,
       receiptNumber: sale.receipt_number,
@@ -90,9 +98,13 @@ export async function GET() {
         hour: '2-digit',
         minute: '2-digit',
       }),
+      subtotal: Number(sale.subtotal ?? total),
+      discountAmount: Number(sale.discount_amount ?? 0),
+      taxTotal: Number(sale.tax_total ?? 0),
       total,
       currency,
       paymentMethod: sale.payment_method,
+      items,
     };
   });
 
