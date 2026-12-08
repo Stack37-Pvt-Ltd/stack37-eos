@@ -841,7 +841,8 @@ export async function printThermalReceiptIframe(
       return `${dateStr}, ${timeStr}`;
     })()
   )}</div>
-  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;font-weight:400;color:#334155;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
+  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
+  </div>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
@@ -874,8 +875,7 @@ export async function printThermalReceiptIframe(
   <div style="text-align:center;font-size:12px;font-weight:400;color:#334155;">Thank you for shopping with us!</div>
   <div style="text-align:center;font-size:10px;font-weight:400;margin-top:2px;color:#475569;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
-  </div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
   const { activationLost } = await printHtmlInPage(fragmentHtml);
   return { method: 'browser', activationLost };
@@ -1035,8 +1035,7 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   </table>
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
-  </div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
   await printHtmlInPage(fragmentHtml);
 }
