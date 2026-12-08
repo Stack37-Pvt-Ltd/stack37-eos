@@ -9,6 +9,7 @@ import { getBillSettings } from '../../lib/hardware/bill-settings';
 export type DailySaleEntry = {
   id: string;
   receipt_number: string;
+  status?: string | null;
   customer_label: string;
   customer_phone?: string | null;
   payment_method: string;
@@ -113,6 +114,7 @@ export function DailySalesLog({
   const sumTender = React.useCallback(
     (methods: string[]) =>
       sales.reduce((sum, s) => {
+        if (s.status === 'voided') return sum;
         if (Array.isArray(s.tenders) && s.tenders.length > 0) {
           const matching = s.tenders
             .filter((t) => methods.includes(t.tender_type))
@@ -501,7 +503,12 @@ export function DailySalesLog({
                   <tr key={sale.id} className="hover:bg-slate-50/70">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at, timeZone)}</td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
-                      {formatInvoiceNumber(sale.receipt_number)}
+                      <span>{formatInvoiceNumber(sale.receipt_number)}</span>
+                      {sale.status === 'voided' && (
+                        <span className="ml-2 inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                          Voided
+                        </span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">{sale.customer_label}</td>
                     {branches.length > 1 && (
