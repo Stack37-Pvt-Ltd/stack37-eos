@@ -349,6 +349,8 @@ export function RetailPointOfSale({
   }
   const [tenders, setTenders] = React.useState<Tender[]>([{ method: 'cash', amount: '0.00' }]);
   const [cashTendered, setCashTendered] = React.useState<string>('');
+  const [cashRequiredModal, setCashRequiredModal] = React.useState<string | null>(null);
+  const cashTenderedInputRef = React.useRef<HTMLInputElement>(null);
   const [providerInvoiceNumber, setProviderInvoiceNumber] = React.useState<string>('');
   const [providerInvoiceModal, setProviderInvoiceModal] = React.useState<{
     provider: 'uber' | 'pickme';
@@ -950,6 +952,17 @@ export function RetailPointOfSale({
       setError('Credit orders require a registered customer. Click "+ Add Customer" to select or register one.');
       return;
     }
+    if (tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0) {
+      const cashVal = Number.parseFloat(cashTendered);
+      if (!cashTendered.trim() || !Number.isFinite(cashVal)) {
+        setCashRequiredModal('Please enter or select the cash amount received from the customer before completing this sale.');
+        return;
+      }
+      if (cashVal < discount.total) {
+        setCashRequiredModal(`Cash received (${formatter.format(cashVal)}) is less than the total due (${formatter.format(discount.total)}).`);
+        return;
+      }
+    }
 
     // Pause auto-fullscreen right inside user gesture before saving if browser print may open
     if (printPhysicalBill && typeof window !== 'undefined' && !hasCachedSilentPrinter()) {
@@ -1144,7 +1157,32 @@ export function RetailPointOfSale({
             </div>
 
             {/* Inline Horizontal Add New Product (when scanned barcode is not in inventory) */}
-            {unmatchedBarcode && branchId && (
+            {cashRequiredModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden">
+            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4 text-center">
+              <div className="space-y-1.5">
+                <h3 className="text-base font-bold text-slate-900">Cash Amount Required</h3>
+                <p className="text-xs text-slate-600">{cashRequiredModal}</p>
+              </div>
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  size="sm"
+                  autoFocus
+                  onClick={() => {
+                    setCashRequiredModal(null);
+                    setTimeout(() => cashTenderedInputRef.current?.focus(), 20);
+                  }}
+                  className="min-h-9 px-6"
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {unmatchedBarcode && branchId && (
               <div className="rounded-xl border-2 border-brand-blue/40 bg-blue-50/40 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -1963,6 +2001,7 @@ export function RetailPointOfSale({
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-700">Cash Given by Customer:</span>
                       <input
+                        ref={cashTenderedInputRef}
                         type="number"
                         min={discount.total}
                         step="0.01"
