@@ -307,36 +307,49 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-white px-4 py-8 text-slate-900 flex items-center justify-center">
-      <div className="w-full max-w-md sm:max-w-lg space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
+    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-50 px-4 py-8 text-slate-900 flex flex-col items-center justify-between">
+      <div />
+      <div className="w-full max-w-md sm:max-w-lg space-y-5">
+        {/* Stackies Brand Header */}
+        <div className="text-center space-y-2.5">
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
             className="mx-auto h-11 w-auto"
           />
-          {shopName ? (
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Thanks for shopping with {shopName}
-            </h1>
-          ) : (
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Stackies Customer Portal
-            </h1>
+          {shopName && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100/80 px-3.5 py-1 text-xs font-semibold text-sky-800">
+              <Store className="h-3.5 w-3.5 text-sky-600" />
+              <span>{shopName}</span>
+            </div>
           )}
         </div>
 
         {mode === 'choose' ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-3xl border border-sky-200/80 bg-white p-6 sm:p-7 shadow-xl shadow-sky-100/80 space-y-5">
+            <div className="text-center space-y-1.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                {shopName ? `Thanks for shopping with ${shopName}` : 'Welcome to Stackies'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500">
+                Access your digital e-bills &amp; loyalty rewards in one place
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-sky-800">
+              <span className="rounded-full bg-sky-100 px-3 py-1">Digital E-Bills</span>
+              <span className="rounded-full bg-sky-100 px-3 py-1">Loyalty Points</span>
+              <span className="rounded-full bg-sky-100 px-3 py-1">Fast Checkout</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => {
                   setMode('register');
                   setError(null);
                 }}
-                className="flex w-full items-center justify-between rounded-2xl bg-sky-600 px-5 py-4 text-left text-white shadow-md shadow-sky-200 hover:bg-sky-700 transition"
+                className="flex w-full items-center justify-between rounded-2xl bg-sky-500 px-5 py-4 text-left text-white shadow-md shadow-sky-200 hover:bg-sky-600 transition"
               >
                 <div className="flex items-center gap-3">
                   <UserPlus className="h-5 w-5 text-sky-100 shrink-0" />
@@ -354,32 +367,17 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   setMode('login');
                   setError(null);
                 }}
-                className="flex w-full items-center justify-between rounded-2xl bg-blue-600 px-5 py-4 text-left text-white shadow-md shadow-blue-200 hover:bg-blue-700 transition"
+                className="flex w-full items-center justify-between rounded-2xl border-2 border-sky-400 bg-sky-50 px-5 py-4 text-left text-sky-900 hover:bg-sky-100 transition"
               >
                 <div className="flex items-center gap-3">
-                  <LogIn className="h-5 w-5 text-blue-100 shrink-0" />
+                  <LogIn className="h-5 w-5 text-sky-600 shrink-0" />
                   <div>
                     <p className="text-base font-bold">Sign In</p>
-                    <p className="text-xs text-blue-100">Use phone &amp; PIN</p>
+                    <p className="text-xs text-sky-700">Use phone &amp; PIN</p>
                   </div>
                 </div>
-                <span className="text-lg font-semibold text-blue-100">→</span>
+                <span className="text-lg font-semibold text-sky-600">→</span>
               </button>
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 pt-1 text-xs text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
-              <span>
-                Powered by{' '}
-                <a
-                  href="https://stack37.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-sky-700 underline-offset-2 hover:underline"
-                >
-                  Stack37
-                </a>
-              </span>
             </div>
           </div>
         ) : (
