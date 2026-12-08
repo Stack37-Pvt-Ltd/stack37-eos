@@ -55,6 +55,8 @@ function formatShopName(slug?: string) {
 export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   const shopName = formatShopName(shopSlug);
   const [mode, setMode] = React.useState<'choose' | 'register' | 'login' | 'reset'>('choose');
+  const [registerStep, setRegisterStep] = React.useState<'phone' | 'details'>('phone');
+  const [checkingPhone, setCheckingPhone] = React.useState(false);
   const [session, setSession] = React.useState<CustomerSession | null>(null);
   const [checkingSession, setCheckingSession] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
@@ -129,6 +131,36 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
       }
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleCheckPhone(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (phone.replace(/\D/g, '').length < 9) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
+    setCheckingPhone(true);
+    try {
+      const res = await fetch(`/api/stackies/check-phone?phone=${encodeURIComponent(phone)}`, {
+        cache: 'no-store',
+      });
+      const data = (await res.json()) as { exists?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Please enter a valid phone number.');
+        return;
+      }
+      if (data.exists) {
+        setMode('login');
+        setError('You already have a Stackies account. Please sign in with your 4-digit PIN.');
+        return;
+      }
+      setRegisterStep('details');
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setCheckingPhone(false);
     }
   }
 
@@ -384,26 +416,16 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
         {mode === 'choose' ? (
           <div className="rounded-3xl border border-sky-200/80 bg-white p-6 sm:p-7 shadow-xl shadow-sky-100/80 space-y-5">
-            <div className="text-center space-y-1.5">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                {shopName ? `Thanks for shopping with ${shopName}` : 'Welcome to Stackies'}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Access your digital e-bills &amp; loyalty rewards in one place
-              </p>
-            </div>
+            <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              {shopName ? `Thanks for shopping with ${shopName}` : 'Welcome to Stackies'}
+            </h1>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-sky-800">
-              <span className="rounded-full bg-sky-100 px-3 py-1">Digital E-Bills</span>
-              <span className="rounded-full bg-sky-100 px-3 py-1">Loyalty Points</span>
-              <span className="rounded-full bg-sky-100 px-3 py-1">Fast Checkout</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setMode('register');
+                  setRegisterStep('phone');
                   setError(null);
                 }}
                 className="flex w-full items-center justify-between rounded-2xl bg-sky-500 px-5 py-4 text-left text-white shadow-md shadow-sky-200 hover:bg-sky-600 transition"
@@ -475,7 +497,35 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </div>
           )}
 
-          {mode === 'register' && (
+          {mode === 'register' && registerStep === 'phone' && (
+            <form onSubmit={handleCheckPhone} autoComplete="on" className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                  Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="07X XXX XXXX"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={checkingPhone}
+                className="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60 transition"
+              >
+                {checkingPhone ? 'Checking...' : 'Next →'}
+              </button>
+            </form>
+          )}
+
+          {mode === 'register' && registerStep === 'details' && (
             <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
