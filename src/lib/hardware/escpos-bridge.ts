@@ -844,7 +844,7 @@ export async function printThermalReceiptIframe(
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
-  <table style="width:100%;border-collapse:collapse;">
+  <table style="width:100%;border-collapse:collapse;font-weight:400;color:#334155;">
     <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
     ${
       payload.discountAmount > 0
@@ -858,20 +858,20 @@ export async function printThermalReceiptIframe(
           })()
         : ''
     }
-    <tr style="font-size:15px;font-weight:800;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
+    <tr style="font-size:15px;font-weight:700;color:#0f172a;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
     ${paidByRowsHtml}
-    ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
-    ${payload.chequeNumber ? `<tr><td style="font-size:11px;">Cheque #</td><td style="text-align:right;font-size:11px;font-weight:800;">${esc(payload.chequeNumber)}${payload.chequeBank ? ` (${esc(payload.chequeBank)})` : ''}</td></tr>` : ''}
+    ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:400;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
+    ${payload.chequeNumber ? `<tr><td style="font-size:11px;">Cheque #</td><td style="text-align:right;font-size:11px;font-weight:400;">${esc(payload.chequeNumber)}${payload.chequeBank ? ` (${esc(payload.chequeBank)})` : ''}</td></tr>` : ''}
     ${payload.chequeDate ? `<tr><td style="font-size:11px;">Cheque Date</td><td style="text-align:right;font-size:11px;">${esc(payload.chequeDate)}</td></tr>` : ''}
-    <tr><td style="font-size:12px;font-weight:800;">Balance</td><td style="text-align:right;font-size:12px;font-weight:800;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
+    <tr><td style="font-size:12px;font-weight:400;">Balance</td><td style="text-align:right;font-size:12px;font-weight:400;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <div style="text-align:center;">
     ${renderCode128Svg(invoiceNo)}
-    <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;">${esc(invoiceNo)}</div>
+    <div style="font-size:10px;font-weight:400;letter-spacing:0.5px;margin-bottom:6px;color:#334155;">${esc(invoiceNo)}</div>
   </div>
-  <div style="text-align:center;font-size:12px;font-weight:800;">Thank you for shopping with us!</div>
-  <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;">Billed with Stackies</div>
+  <div style="text-align:center;font-size:12px;font-weight:400;color:#334155;">Thank you for shopping with us!</div>
+  <div style="text-align:center;font-size:10px;font-weight:400;margin-top:2px;color:#475569;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
   <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
 
