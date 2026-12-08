@@ -841,6 +841,7 @@ export async function printThermalReceiptIframe(
       return `${dateStr}, ${timeStr}`;
     })()
   )}</div>
+  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;">Customer: ${esc(payload.customerName)}</div>` : ''}
   </div>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
