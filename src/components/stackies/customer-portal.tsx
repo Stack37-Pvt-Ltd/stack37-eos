@@ -615,22 +615,53 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   onClick={async () => {
                     const { jsPDF } = await import('jspdf');
                     const inv = formatInvoiceNumber(selectedBill.receiptNumber);
-                    const estHeight = Math.max(150, 95 + selectedBill.items.length * 10);
+                    const isBella = selectedBill.vendorName.toLowerCase().includes('bella');
+                    const isUk = selectedBill.vendorName.toLowerCase().includes('uk');
+                    const addr = isBella
+                      ? 'No 47 Pagoda Road, Nugegoda'
+                      : isUk
+                      ? '272 Kotte Rd, Nugegoda'
+                      : '';
+                    const phones = isBella
+                      ? ['074 255 1725']
+                      : isUk
+                      ? ['078 381 7872', '077 166 6661']
+                      : [];
+                    const estHeight = Math.max(170, 125 + selectedBill.items.length * 10);
                     const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
                     let y = 10;
 
+                    // Bold Top Header (matches POS receipt)
                     doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(13);
+                    doc.setFontSize(14);
                     doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
-                    y += 8;
+                    y += 5;
+                    doc.setFontSize(8.5);
+                    if (addr) {
+                      doc.text(addr, 40, y, { align: 'center' });
+                      y += 4;
+                    }
+                    for (const p of phones) {
+                      doc.text(p, 40, y, { align: 'center' });
+                      y += 4;
+                    }
+                    if (isUk) {
+                      doc.text('Open: 10 AM - 11 PM', 40, y, { align: 'center' });
+                      y += 4;
+                    }
 
+                    y += 5;
                     doc.setFontSize(10);
                     doc.text(inv, 6, y);
                     y += 4.5;
-                    doc.setFont('helvetica', 'normal');
                     doc.setFontSize(8.5);
                     doc.text(selectedBill.date, 6, y);
-                    y += 4;
+                    y += 4.5;
+                    if (session) {
+                      doc.text(`Customer: ${session.firstName} ${session.lastName}`, 6, y);
+                      y += 4.5;
+                    }
+                    doc.setFont('helvetica', 'normal');
                     doc.text('------------------------------------------', 6, y);
                     y += 5;
 
@@ -674,25 +705,46 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                     for (const t of tenders) {
                       const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.replace('_', ' ').toUpperCase();
                       doc.text(`Paid by ${label}`, 6, y);
-                      doc.text(`${selectedBill.currency} ${t.amount.toFixed(2)}`, 74, y, { align: 'right' });
+                      doc.text(`(${selectedBill.currency} ${t.amount.toFixed(2)})`, 74, y, { align: 'right' });
                       y += 4.5;
                     }
 
-                    if (selectedBill.cashTendered != null && selectedBill.cashTendered > 0) {
-                      doc.text('Cash Given', 6, y);
-                      doc.text(`${selectedBill.currency} ${selectedBill.cashTendered.toFixed(2)}`, 74, y, { align: 'right' });
-                      y += 4.5;
-                    }
-                    if (selectedBill.changeDue != null && selectedBill.changeDue > 0) {
-                      doc.text('Cash Balance', 6, y);
-                      doc.text(`${selectedBill.currency} ${selectedBill.changeDue.toFixed(2)}`, 74, y, { align: 'right' });
-                      y += 4.5;
+                    const given =
+                      selectedBill.cashTendered != null && selectedBill.cashTendered > 0
+                        ? selectedBill.cashTendered
+                        : selectedBill.total;
+                    const balance =
+                      selectedBill.changeDue != null && selectedBill.changeDue >= 0
+                        ? selectedBill.changeDue
+                        : Math.max(0, given - selectedBill.total);
+                    doc.text('Balance', 6, y);
+                    doc.text(`${selectedBill.currency} ${balance.toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 5;
+                    doc.text('------------------------------------------', 6, y);
+                    y += 4;
+
+                    // Vector Code128-style barcode bars from SVG rects
+                    const svgHtml = renderCode128Svg(inv);
+                    const rectMatches = [...svgHtml.matchAll(/x="([\d.]+)"[^>]*width="([\d.]+)"/g)];
+                    if (rectMatches.length > 0) {
+                      const scale = 0.24;
+                      const startX = 16;
+                      doc.setFillColor(0, 0, 0);
+                      for (const m of rectMatches) {
+                        const rx = startX + Number(m[1]) * scale;
+                        const rw = Math.max(0.2, Number(m[2]) * scale);
+                        doc.rect(rx, y, rw, 10, 'F');
+                      }
+                      y += 13;
                     }
 
-                    y += 3;
                     doc.setFontSize(8);
+                    doc.text(inv, 40, y, { align: 'center' });
+                    y += 5;
+                    doc.setFontSize(9);
                     doc.text('Thank you for shopping with us!', 40, y, { align: 'center' });
                     y += 4;
+                    doc.setFontSize(8);
                     doc.text('Billed with Stackies', 40, y, { align: 'center' });
 
                     doc.save(`${inv}.pdf`);
