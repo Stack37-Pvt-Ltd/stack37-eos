@@ -329,23 +329,15 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
     p_category_name: categoryName ? toTitleCase(categoryName) : null,
     p_branch_id: branchId || null,
     p_initial_stock: initialStock,
+    p_expiry_date: expiryDate || null,
   });
 
   if (error || !data) {
     return { success: false, error: error?.message || 'Product could not be created.' };
   }
 
-  const createdId = (data as { id?: string })?.id;
-  if (createdId && expiryDate !== undefined) {
-    await supabase
-      .from('products')
-      .update({ expiry_date: expiryDate || null })
-      .eq('organization_id', organizationId)
-      .eq('id', createdId);
-  }
-
   await revalidateRetailPaths(supabase, organizationId);
-  return { success: true, data: { ...(data as Record<string, unknown>), expiry_date: expiryDate || null } };
+  return { success: true, data: data as Record<string, unknown> };
 }
 
 export async function updateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<Record<string, unknown>>> {
@@ -366,22 +358,15 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
     p_barcode: barcode || null,
     p_sku: sku || null,
     p_category_name: categoryName ? toTitleCase(categoryName) : null,
+    p_expiry_date: expiryDate || null,
   });
 
   if (error || !data) {
     return { success: false, error: error?.message || 'Product could not be updated.' };
   }
 
-  if (expiryDate !== undefined) {
-    await supabase
-      .from('products')
-      .update({ expiry_date: expiryDate || null })
-      .eq('organization_id', organizationId)
-      .eq('id', productId);
-  }
-
   await revalidateRetailPaths(supabase, organizationId);
-  return { success: true, data: { ...(data as Record<string, unknown>), expiry_date: expiryDate || null } };
+  return { success: true, data: data as Record<string, unknown> };
 }
 
 export async function deactivateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<{ success: boolean; productId: string }>> {
