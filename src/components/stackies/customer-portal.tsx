@@ -678,8 +678,19 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                           reader.readAsDataURL(blob);
                         });
                         if (dataUrl) {
-                          doc.addImage(dataUrl, 'PNG', 20, y, 40, 16);
-                          y += 19;
+                          const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+                            const img = new Image();
+                            img.onload = () => resolve({ w: img.naturalWidth || 40, h: img.naturalHeight || 16 });
+                            img.onerror = () => resolve({ w: 40, h: 16 });
+                            img.src = dataUrl;
+                          });
+                          const maxW = 42;
+                          const maxH = 22;
+                          const ratio = Math.min(maxW / dims.w, maxH / dims.h);
+                          const drawW = dims.w * ratio;
+                          const drawH = dims.h * ratio;
+                          doc.addImage(dataUrl, 'PNG', (80 - drawW) / 2, y, drawW, drawH);
+                          y += drawH + 3;
                         }
                       } catch {}
                     }
