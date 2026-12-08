@@ -203,7 +203,10 @@ export function DailySalesLog({
     }
   }
 
-  const totalRevenue = sales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const totalRevenue = sales.reduce(
+    (sum, s) => (s.status === 'voided' ? sum : sum + Number(s.total || 0)),
+    0
+  );
   const transactionCount = sales.length;
 
   const [isPending, startTransition] = React.useTransition();
