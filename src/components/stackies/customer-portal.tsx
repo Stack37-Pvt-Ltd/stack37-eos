@@ -632,19 +632,6 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {mode === 'register' && registerStep === 'details' && (
             <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
-              <div className="flex items-center justify-between rounded-lg bg-sky-50 px-3 py-1.5 text-xs border border-sky-100">
-                <span className="font-medium text-slate-600">{phone}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRegisterStep('phone');
-                    setError(null);
-                  }}
-                  className="font-semibold text-sky-600 hover:text-sky-700 hover:underline"
-                >
-                  ← Change number
-                </button>
-              </div>
               {/* Keep phone in DOM for Google/iCloud password manager username association */}
               <input
                 type="tel"
@@ -657,9 +644,22 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 className="sr-only"
               />
               <div>
-                <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                  4-Digit Login PIN *
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                    4-Digit Login PIN *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegisterStep('phone');
+                      setError(null);
+                    }}
+                    aria-label="Change phone number"
+                    className="text-xs font-semibold text-sky-600 hover:text-sky-700"
+                  >
+                    ←
+                  </button>
+                </div>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-sky-500" />
                   <input
