@@ -133,6 +133,10 @@ export function DailySalesLog({
   const chequeSales = sumTender(['cheque']);
   const uberSales = sumTender(['uber']);
   const pickmeSales = sumTender(['pickme']);
+  const voidedSales = React.useMemo(
+    () => sales.reduce((sum, s) => (s.status === 'voided' ? sum + Number(s.total || 0) : sum), 0),
+    [sales]
+  );
 
   async function handleReprint(sale: DailySaleEntry) {
     setPrintingId(sale.id);
@@ -389,6 +393,10 @@ export function DailySalesLog({
               <div className="flex items-center justify-between px-3 py-1">
                 <span className="text-slate-600">PickMe Sales</span>
                 <span className="font-semibold font-mono text-slate-900">{formatCurrency(pickmeSales, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between bg-rose-50/70 px-3 py-1">
+                <span className="text-rose-700">Voided Sales (Excluded)</span>
+                <span className="font-semibold font-mono text-rose-700">{formatCurrency(voidedSales, currency)}</span>
               </div>
               <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
                 <span className="text-slate-800">Total Sales</span>
