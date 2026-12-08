@@ -15,6 +15,12 @@ import {
   UpsertRetailCustomerSchema,
 } from '../validations/retail';
 
+function toTitleCase(value: string): string {
+  return value
+    .trim()
+    .replace(/\S+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+}
+
 export interface RetailActionResult<T = Record<string, unknown>> {
   success: boolean;
   data?: T;
@@ -114,7 +120,7 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     p_branch_id: branchId,
     p_idempotency_key: idempotencyKey,
     p_discount_percent: discountPercent,
-    p_customer_name: customer?.name || null,
+    p_customer_name: customer?.name ? toTitleCase(customer.name) : null,
     p_customer_phone: customer?.phone || null,
     p_tenders: tenders,
     p_lines: lines.map(({ productId, quantity }) => ({ product_id: productId, quantity })),
@@ -218,7 +224,7 @@ export async function upsertRetailCustomerAction(rawInput: unknown): Promise<Ret
   const { data, error } = await supabase.rpc('upsert_retail_customer', {
     p_organization_id: organizationId,
     p_customer_id: customerId || null,
-    p_name: name,
+    p_name: toTitleCase(name),
     p_phone: phone,
   });
   if (error || !data) return { success: false, error: 'The customer could not be saved. Check your customer permissions and try again.' };
@@ -315,12 +321,12 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
 
   const { data, error } = await supabase.rpc('create_custom_product', {
     p_organization_id: organizationId,
-    p_name: name,
+    p_name: toTitleCase(name),
     p_selling_price: sellingPrice,
     p_cost_price: costPrice,
     p_barcode: barcode || null,
     p_sku: sku || null,
-    p_category_name: categoryName || null,
+    p_category_name: categoryName ? toTitleCase(categoryName) : null,
     p_branch_id: branchId || null,
     p_initial_stock: initialStock,
   });
@@ -354,12 +360,12 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
   const { data, error } = await supabase.rpc('update_custom_product', {
     p_organization_id: organizationId,
     p_product_id: productId,
-    p_name: name,
+    p_name: toTitleCase(name),
     p_selling_price: sellingPrice,
     p_cost_price: costPrice ?? null,
     p_barcode: barcode || null,
     p_sku: sku || null,
-    p_category_name: categoryName || null,
+    p_category_name: categoryName ? toTitleCase(categoryName) : null,
   });
 
   if (error || !data) {
