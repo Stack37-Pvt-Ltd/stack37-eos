@@ -106,6 +106,50 @@ export function RetailLiveWorkspace({
   const [addProductOpen, setAddProductOpen] = React.useState(false);
   const [prefillBarcode, setPrefillBarcode] = React.useState('');
 
+  // Auto-reload stale tabs when a new deployment goes live and no modal is open
+  const initialVersionRef = React.useRef<string | null>(null);
+  const [updateAvailable, setUpdateAvailable] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    const checkVersion = async () => {
+      try {
+        const res = await fetch('/api/version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { version?: string };
+        if (!active || !data.version) return;
+        if (!initialVersionRef.current) {
+          initialVersionRef.current = data.version;
+        } else if (data.version !== initialVersionRef.current) {
+          setUpdateAvailable(true);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    void checkVersion();
+    const interval = window.setInterval(checkVersion, 3 * 60 * 1000);
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') void checkVersion();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!updateAvailable) return;
+    if (addStockOpen || stockRemovalOpen || addProductOpen) return;
+    window.location.reload();
+  }, [updateAvailable, addStockOpen, stockRemovalOpen, addProductOpen]);
+
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
