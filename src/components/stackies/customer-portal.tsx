@@ -216,24 +216,36 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
-      <div className="mx-auto max-w-md space-y-5">
-        <div className="rounded-2xl bg-white p-6 shadow-xs border border-slate-200 space-y-4">
+    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-8 text-slate-900 flex items-center justify-center">
+      <div className="w-full max-w-md space-y-4">
+        {/* Brand Header */}
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-blue-200 backdrop-blur-xs">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span>Stackies by Stack37</span>
+          </div>
           {shopName ? (
-            <div className="rounded-xl bg-blue-50 border border-blue-100 p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                Thanks for shopping with {shopName}!
-              </p>
-              <h1 className="mt-1 text-lg font-bold text-slate-900">
-                Create your online portal with Stackies
+            <>
+              <h1 className="text-2xl font-bold tracking-tight text-white">
+                Thanks for shopping with {shopName}
               </h1>
-            </div>
+              <p className="text-sm text-slate-300">
+                Create your Stackies account for e-bills &amp; loyalty rewards
+              </p>
+            </>
           ) : (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">Stackies</p>
-              <h1 className="text-xl font-bold text-slate-900">Customer E-Bill &amp; Loyalty Portal</h1>
-            </div>
+            <>
+              <h1 className="text-2xl font-bold tracking-tight text-white">
+                Stackies Customer Portal
+              </h1>
+              <p className="text-sm text-slate-300">
+                View your e-bills, paid stores &amp; loyalty points
+              </p>
+            </>
           )}
+        </div>
+
+        <div className="rounded-3xl bg-white p-6 shadow-2xl border border-slate-200/80 space-y-5">
 
           {/* Mode Toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
