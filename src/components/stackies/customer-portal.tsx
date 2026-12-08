@@ -48,7 +48,7 @@ function formatShopName(slug?: string) {
   return slug
     .split('-')
     .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((w) => (w.toLowerCase() === 'uk' ? 'UK' : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ');
 }
 
@@ -451,7 +451,10 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 <input
                   type="checkbox"
                   checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
+                  onChange={(e) => {
+                    setConsent(e.target.checked);
+                    if (e.target.checked) setError(null);
+                  }}
                   className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
                 />
                 <span>
