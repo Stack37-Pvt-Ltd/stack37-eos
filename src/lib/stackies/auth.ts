@@ -60,7 +60,7 @@ export type StackiesSessionPayload = {
 export function signSessionToken(payload: Omit<StackiesSessionPayload, 'exp'>): string {
   const full: StackiesSessionPayload = {
     ...payload,
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 30, // 30 days
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 180, // 6 months (180 days)
   };
   const body = Buffer.from(JSON.stringify(full)).toString('base64url');
   const sig = crypto
@@ -100,7 +100,7 @@ export async function setStackiesSessionCookie(payload: Omit<StackiesSessionPayl
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: 60 * 60 * 24 * 180,
   });
 }
 
