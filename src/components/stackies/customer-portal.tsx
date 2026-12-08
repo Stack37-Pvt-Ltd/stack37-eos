@@ -502,8 +502,8 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
         {mode === 'choose' ? (
           <div className="rounded-3xl border border-sky-200/80 bg-white p-6 sm:p-7 shadow-xl shadow-sky-100/80 space-y-5">
-            <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Customer Portal
+            <h1 className="text-center text-lg sm:text-xl font-bold tracking-tight text-sky-700">
+              Receipts. Rewards. All in One Place.
             </h1>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
