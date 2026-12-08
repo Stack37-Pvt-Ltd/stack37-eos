@@ -85,20 +85,52 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
     };
   }, []);
 
-  const paidVendors: PaidVendor[] = shopName
-    ? [
-        {
-          id: '1',
-          name: shopName,
-          slug: shopSlug || 'uk-super',
-          visits: 1,
-          lastPaidAt: 'Today',
-          points: 35,
-        },
-      ]
-    : [];
+  const [paidVendors, setPaidVendors] = React.useState<PaidVendor[]>([]);
+  const [ebills, setEbills] = React.useState<EBill[]>([]);
+  const [editingName, setEditingName] = React.useState(false);
+  const [editFirstName, setEditFirstName] = React.useState('');
+  const [editLastName, setEditLastName] = React.useState('');
+  const [savingName, setSavingName] = React.useState(false);
 
-  const ebills: EBill[] = [];
+  React.useEffect(() => {
+    if (!session) {
+      setPaidVendors([]);
+      setEbills([]);
+      return;
+    }
+    let active = true;
+    fetch('/api/stackies/dashboard', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { paidVendors: [], ebills: [] }))
+      .then((data: { paidVendors?: PaidVendor[]; ebills?: EBill[] }) => {
+        if (!active) return;
+        setPaidVendors(data.paidVendors || []);
+        setEbills(data.ebills || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [session?.id]);
+
+  async function handleSaveName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editFirstName.trim() || !editLastName.trim()) return;
+    setSavingName(true);
+    try {
+      const res = await fetch('/api/stackies/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firstName: editFirstName, lastName: editLastName }),
+      });
+      const data = (await res.json()) as { user?: CustomerSession };
+      if (res.ok && data.user) {
+        setSession(data.user);
+        setEditingName(false);
+      }
+    } finally {
+      setSavingName(false);
+    }
+  }
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
@@ -196,22 +228,64 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
       <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 px-4 py-5 text-slate-900">
         <div className="mx-auto max-w-md space-y-4">
           {/* Header */}
-          <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">Stackies Portal</p>
-              <h1 className="text-lg font-bold text-slate-900">
-                Hi, {session.firstName} {session.lastName}
-              </h1>
-              <p className="text-xs text-slate-500">{session.phone}</p>
+          <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">Stackies Portal</p>
+                <h1 className="text-lg font-bold text-slate-900">
+                  Hi, {session.firstName} {session.lastName}
+                </h1>
+                <p className="text-xs text-slate-500">{session.phone}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditFirstName(session.firstName);
+                    setEditLastName(session.lastName);
+                    setEditingName((v) => !v);
+                  }}
+                  className="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50"
+                >
+                  Edit Name
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </button>
+            {editingName && (
+              <form onSubmit={handleSaveName} className="grid grid-cols-2 gap-2 pt-2 border-t border-sky-100">
+                <input
+                  type="text"
+                  required
+                  value={editFirstName}
+                  onChange={(e) => setEditFirstName(e.target.value)}
+                  placeholder="First name"
+                  className="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  value={editLastName}
+                  onChange={(e) => setEditLastName(e.target.value)}
+                  placeholder="Last name"
+                  className="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={savingName}
+                  className="col-span-2 rounded-lg bg-sky-600 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+                >
+                  {savingName ? 'Saving...' : 'Save Name'}
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Loyalty Points Card */}
@@ -224,7 +298,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </div>
             <p className="mt-1.5 text-3xl font-bold">{totalPoints} pts</p>
             <p className="mt-1 text-xs text-sky-100">
-              Earn points every time you check out at Stack37 partner stores.
+              Earn points every time you check out at Stackies partner stores.
             </p>
           </div>
 
@@ -300,18 +374,12 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-50 px-4 py-8 text-slate-900 flex flex-col items-center justify-center">
       <div className="w-full max-w-md sm:max-w-lg space-y-5">
         {/* Stackies Brand Header */}
-        <div className="text-center space-y-2.5">
+        <div className="text-center">
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
             className="mx-auto h-11 w-auto"
           />
-          {shopName && (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100/80 px-3.5 py-1 text-xs font-semibold text-sky-800">
-              <Store className="h-3.5 w-3.5 text-sky-600" />
-              <span>{shopName}</span>
-            </div>
-          )}
         </div>
 
         {mode === 'choose' ? (
