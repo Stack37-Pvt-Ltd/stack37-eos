@@ -655,9 +655,9 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       setError(null);
                     }}
                     aria-label="Change phone number"
-                    className="text-xs font-semibold text-sky-600 hover:text-sky-700"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition"
                   >
-                    ←
+                    ← Back
                   </button>
                 </div>
                 <div className="relative mt-1">
