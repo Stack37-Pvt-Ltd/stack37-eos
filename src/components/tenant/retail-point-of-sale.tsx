@@ -1334,6 +1334,131 @@ export function RetailPointOfSale({
               </div>
             )}
 
+            {/* Inline Horizontal Select or Add Customer */}
+            {showCustomerModal && (
+              <div className="rounded-xl border-2 border-brand-blue/40 bg-blue-50/40 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-bold text-brand-navy truncate">
+                      Select or Add Customer
+                    </h3>
+                    {newCustomerError && (
+                      <p className="text-[11px] font-medium text-rose-600">{newCustomerError}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {includeCustomer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIncludeCustomer(false);
+                          setCustomerName('');
+                          setCustomerPhone('');
+                          setShowCustomerModal(false);
+                        }}
+                        className="min-h-8 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomerModal(false)}
+                      className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={newCustomerBusy}
+                      isLoading={newCustomerBusy}
+                      onClick={() => void handleSaveNewCustomer()}
+                      className="min-h-8 px-4"
+                    >
+                      Save &amp; Select
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">
+                      Verify Existing (Phone)
+                    </label>
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        type="search"
+                        autoFocus
+                        placeholder="Full phone number..."
+                        value={customerSearchQuery}
+                        onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                        className="min-h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2.5 text-xs outline-none focus:border-brand-blue"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">
+                      Customer Name *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Customer name"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <label className="text-[10px] font-semibold uppercase text-slate-600">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="+94 77 123 4567"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                </div>
+
+                {customerSearchQuery.trim().length > 0 && (
+                  <div className="max-h-28 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                    {customerSearchBusy ? (
+                      <p className="p-2 text-xs text-slate-500">Verifying...</p>
+                    ) : customerSearchResults.length === 0 ? (
+                      <p className="p-2 text-xs text-slate-500">
+                        {customerSearchQuery.trim().replace(/[\s().-]/g, '').length < 7
+                          ? 'Type the full phone number to verify customer.'
+                          : 'No customer found with this phone number.'}
+                      </p>
+                    ) : (
+                      customerSearchResults.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setCustomerName(c.name);
+                            setCustomerPhone(c.phone || '');
+                            setIncludeCustomer(true);
+                            setShowCustomerModal(false);
+                          }}
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-900">
+                            {c.name} {c.phone ? `(${c.phone})` : ''}
+                          </span>
+                          <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Category Filter Strip */}
             {categories.length > 1 && (
               <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
@@ -1570,119 +1695,7 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Customer Search & New Customer Popup */}
-              {showCustomerModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-                  <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-base font-bold text-slate-900">Select or Add Customer</h3>
-                      <button
-                        type="button"
-                        onClick={() => setShowCustomerModal(false)}
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                        <input
-                          type="search"
-                          autoFocus
-                          placeholder="Enter full phone number to verify..."
-                          value={customerSearchQuery}
-                          onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                          className="min-h-9 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
-                        />
-                      </div>
-
-                      {customerSearchQuery.trim().length > 0 && (
-                        <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
-                          {customerSearchBusy ? (
-                            <p className="p-3 text-xs text-slate-500">Verifying...</p>
-                          ) : customerSearchResults.length === 0 ? (
-                            <p className="p-3 text-xs text-slate-500">
-                              {customerSearchQuery.trim().length < 7
-                                ? 'Type the full phone number to verify customer.'
-                                : 'No customer found with this phone number.'}
-                            </p>
-                          ) : (
-                            customerSearchResults.map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                onClick={() => {
-                                  setCustomerName(c.name);
-                                  setCustomerPhone(c.phone || '');
-                                  setIncludeCustomer(true);
-                                  setShowCustomerModal(false);
-                                }}
-                                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
-                              >
-                                <span className="font-semibold text-slate-900">{c.name}</span>
-                                <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-3 border-t border-slate-200 pt-3">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        New Customer
-                      </p>
-                      {newCustomerError && (
-                        <p className="text-xs text-rose-600">{newCustomerError}</p>
-                      )}
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          required
-                          placeholder="Customer name"
-                          value={customerName}
-                          onChange={(e) => setCustomerName(e.target.value)}
-                          className="min-h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs"
-                        />
-                        <input
-                          type="tel"
-                          required
-                          placeholder="+94 77 123 4567"
-                          value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
-                          className="min-h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs"
-                        />
-                      </div>
-                      <div className="flex justify-end gap-2">
-                        {includeCustomer && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIncludeCustomer(false);
-                              setCustomerName('');
-                              setCustomerPhone('');
-                              setShowCustomerModal(false);
-                            }}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                          >
-                            Remove Customer
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={newCustomerBusy}
-                          onClick={() => void handleSaveNewCustomer()}
-                          className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-50"
-                        >
-                          {newCustomerBusy ? 'Saving...' : 'Save & Select'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {/* Quick Action Buttons: Add Customer & Add Discount */}
 
               {/* Discount Slider Popup */}
               {showDiscount && (
