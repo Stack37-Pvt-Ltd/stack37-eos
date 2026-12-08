@@ -818,7 +818,7 @@ export async function printThermalReceiptIframe(
     }
     ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:400;color:#334155;">Open: 10 AM - 11 PM</div>` : ''}
   </div>
-  <div style="margin-top:34px;font-size:12px;font-weight:400;color:#1e293b;">${esc(invoiceNo)}</div>
+  <div style="margin-top:34px;font-size:12px;font-weight:700;color:#0f172a;">${esc(invoiceNo)}</div>
   <div style="font-size:11px;font-weight:400;color:#475569;">${esc(
     (() => {
       const d = new Date(payload.createdAt);
