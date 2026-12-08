@@ -2598,28 +2598,6 @@ export function RetailPointOfSale({
                             className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
                           />
                         </div>
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setCreditAddCustomerOpen(false)}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-                          >
-                            Search Existing
-                          </button>
-                          <button
-                            type="button"
-                            disabled={newCustomerBusy}
-                            onClick={async () => {
-                              const saved = await handleSaveNewCustomer();
-                              if (saved) {
-                                setPaymentModalError(null);
-                              }
-                            }}
-                            className="rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-50 cursor-pointer"
-                          >
-                            {newCustomerBusy ? 'Registering...' : '+ Save & Select Customer'}
-                          </button>
-                        </div>
                       </div>
                     )}
                   </div>
