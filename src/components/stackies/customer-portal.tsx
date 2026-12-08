@@ -632,6 +632,19 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {mode === 'register' && registerStep === 'details' && (
             <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
+              <div className="flex items-center justify-between rounded-lg bg-sky-50 px-3 py-1.5 text-xs border border-sky-100">
+                <span className="font-medium text-slate-600">{phone}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegisterStep('phone');
+                    setError(null);
+                  }}
+                  className="font-semibold text-sky-600 hover:text-sky-700 hover:underline"
+                >
+                  ← Change number
+                </button>
+              </div>
               {/* Keep phone in DOM for Google/iCloud password manager username association */}
               <input
                 type="tel"
@@ -717,7 +730,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   >
                     Stackies Terms &amp; Conditions
                   </a>{' '}
-                  and consent to Stack37 storing my details.
+                  and consent to Stack37 storing &amp; using my details for marketing and rewards.
                 </span>
               </label>
 
