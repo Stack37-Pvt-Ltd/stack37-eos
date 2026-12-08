@@ -547,38 +547,95 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    const { jsPDF } = await import('jspdf');
                     const inv = formatInvoiceNumber(selectedBill.receiptNumber);
-                    const itemsHtml = selectedBill.items
-                      .map(
-                        (it) =>
-                          `<tr><td style="padding:4px 0;"><div>${it.name}</div><div style="font-size:11px;color:#555;">${it.quantity} x ${it.unitPrice.toFixed(2)}</div></td><td style="text-align:right;vertical-align:top;padding:4px 0;">${it.lineTotal.toFixed(2)}</td></tr>`
-                      )
-                      .join('');
-                    const tendersHtml =
+                    const estHeight = Math.max(150, 95 + selectedBill.items.length * 10);
+                    const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
+                    let y = 10;
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(13);
+                    doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
+                    y += 8;
+
+                    doc.setFontSize(10);
+                    doc.text(inv, 6, y);
+                    y += 4.5;
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8.5);
+                    doc.text(selectedBill.date, 6, y);
+                    y += 4;
+                    doc.text('------------------------------------------', 6, y);
+                    y += 5;
+
+                    for (const it of selectedBill.items) {
+                      doc.setFont('helvetica', 'normal');
+                      doc.setFontSize(9);
+                      doc.text(it.name.slice(0, 26), 6, y);
+                      doc.text(it.lineTotal.toFixed(2), 74, y, { align: 'right' });
+                      y += 4;
+                      doc.setFontSize(8);
+                      doc.text(`${it.quantity} x ${it.unitPrice.toFixed(2)}`, 6, y);
+                      y += 4.5;
+                    }
+
+                    doc.setFontSize(8.5);
+                    doc.text('------------------------------------------', 6, y);
+                    y += 5;
+
+                    doc.text('Subtotal', 6, y);
+                    doc.text(`${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 4.5;
+
+                    if (selectedBill.discountAmount > 0) {
+                      doc.text('Discount', 6, y);
+                      doc.text(`-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}`, 74, y, { align: 'right' });
+                      y += 4.5;
+                    }
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(11);
+                    doc.text('TOTAL', 6, y);
+                    doc.text(`${selectedBill.currency} ${selectedBill.total.toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 5.5;
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8.5);
+                    const tenders =
                       selectedBill.tenders && selectedBill.tenders.length > 0
                         ? selectedBill.tenders
-                            .map(
-                              (t) =>
-                                `<tr><td>Paid by ${t.method === 'bank_transfer' ? 'Transfer' : t.method.replace('_', ' ').toUpperCase()}</td><td style="text-align:right;">${selectedBill.currency} ${t.amount.toFixed(2)}</td></tr>`
-                            )
-                            .join('')
-                        : `<tr><td>Paid by ${selectedBill.paymentMethod.replace('_', ' ').toUpperCase()}</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.total.toFixed(2)}</td></tr>`;
-                    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${inv}</title></head><body style="font-family:Arial,sans-serif;max-width:320px;margin:20px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;font-size:13px;"><div style="text-align:center;font-weight:700;font-size:16px;">${selectedBill.vendorName}</div><div style="margin-top:12px;font-weight:700;">${inv}</div><div style="font-size:11px;color:#475569;">${selectedBill.date}</div><hr style="border:none;border-top:1px dashed #94a3b8;margin:10px 0;"><table style="width:100%;border-collapse:collapse;">${itemsHtml}</table><hr style="border:none;border-top:1px dashed #94a3b8;margin:10px 0;"><table style="width:100%;border-collapse:collapse;"><tr><td>Subtotal</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}</td></tr>${selectedBill.discountAmount > 0 ? `<tr><td>Discount</td><td style="text-align:right;">-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}</td></tr>` : ''}<tr style="font-weight:700;font-size:15px;"><td>TOTAL</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.total.toFixed(2)}</td></tr>${tendersHtml}${selectedBill.cashTendered != null && selectedBill.cashTendered > 0 ? `<tr><td>Cash Given</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.cashTendered.toFixed(2)}</td></tr>` : ''}${selectedBill.changeDue != null && selectedBill.changeDue > 0 ? `<tr><td>Cash Balance</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.changeDue.toFixed(2)}</td></tr>` : ''}</table><div style="text-align:center;margin-top:14px;">${renderCode128Svg(inv)}<div style="font-size:11px;letter-spacing:1px;">${inv}</div></div><div style="text-align:center;font-size:11px;color:#64748b;margin-top:10px;">Billed with Stackies</div></body></html>`;
-                    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `${inv}.html`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    URL.revokeObjectURL(url);
+                        : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }];
+                    for (const t of tenders) {
+                      const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.replace('_', ' ').toUpperCase();
+                      doc.text(`Paid by ${label}`, 6, y);
+                      doc.text(`${selectedBill.currency} ${t.amount.toFixed(2)}`, 74, y, { align: 'right' });
+                      y += 4.5;
+                    }
+
+                    if (selectedBill.cashTendered != null && selectedBill.cashTendered > 0) {
+                      doc.text('Cash Given', 6, y);
+                      doc.text(`${selectedBill.currency} ${selectedBill.cashTendered.toFixed(2)}`, 74, y, { align: 'right' });
+                      y += 4.5;
+                    }
+                    if (selectedBill.changeDue != null && selectedBill.changeDue > 0) {
+                      doc.text('Cash Balance', 6, y);
+                      doc.text(`${selectedBill.currency} ${selectedBill.changeDue.toFixed(2)}`, 74, y, { align: 'right' });
+                      y += 4.5;
+                    }
+
+                    y += 3;
+                    doc.setFontSize(8);
+                    doc.text('Thank you for shopping with us!', 40, y, { align: 'center' });
+                    y += 4;
+                    doc.text('Billed with Stackies', 40, y, { align: 'center' });
+
+                    doc.save(`${inv}.pdf`);
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download Bill
+                  Download Bill (PDF)
                 </button>
               </div>
             </div>
