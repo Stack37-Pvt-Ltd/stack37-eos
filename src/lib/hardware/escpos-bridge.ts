@@ -281,7 +281,7 @@ const CODE128_PATTERNS = [
   '11110101110','11010000100','11010010000','11010011100','1100011101011',
 ];
 
-function renderCode128Svg(text: string): string {
+export function renderCode128Svg(text: string): string {
   const codes: number[] = [104]; // Start Code B
   let checksum = 104;
   for (let i = 0; i < text.length; i++) {

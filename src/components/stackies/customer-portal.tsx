@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   Award,
   CheckCircle2,
+  Download,
   KeyRound,
   Lock,
   LogIn,
@@ -14,6 +15,11 @@ import {
   Store,
   UserPlus,
 } from 'lucide-react';
+import {
+  formatInvoiceNumber,
+  printThermalReceiptIframe,
+  renderCode128Svg,
+} from '../../lib/hardware/escpos-bridge';
 
 type CustomerSession = {
   id: string;
@@ -523,22 +529,51 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   )}
                 </div>
 
-                {/* Receipt Barcode */}
+                {/* Real Scannable Code128 Barcode */}
                 <div className="pt-3 text-center">
-                  <div className="mx-auto flex h-10 w-48 items-stretch justify-center gap-[1.5px] overflow-hidden">
-                    {selectedBill.receiptNumber.split('').map((ch, idx) => (
-                      <React.Fragment key={idx}>
-                        <span className="w-[2px] bg-slate-900" />
-                        <span className="w-[1px] bg-transparent" />
-                        <span className={ch.charCodeAt(0) % 2 === 0 ? 'w-[3px] bg-slate-900' : 'w-[1.5px] bg-slate-900'} />
-                        <span className="w-[1.5px] bg-transparent" />
-                      </React.Fragment>
-                    ))}
-                  </div>
+                  <div
+                    className="mx-auto flex justify-center overflow-hidden"
+                    dangerouslySetInnerHTML={{
+                      __html: renderCode128Svg(formatInvoiceNumber(selectedBill.receiptNumber)),
+                    }}
+                  />
                   <p className="mt-1 font-mono text-[10px] tracking-widest text-slate-600">
-                    {selectedBill.receiptNumber}
+                    {formatInvoiceNumber(selectedBill.receiptNumber)}
                   </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void printThermalReceiptIframe({
+                      storeName: selectedBill.vendorName,
+                      branchName: selectedBill.vendorName,
+                      receiptNumber: selectedBill.receiptNumber,
+                      createdAt: selectedBill.date,
+                      currency: selectedBill.currency,
+                      subtotal: selectedBill.subtotal,
+                      discountAmount: selectedBill.discountAmount,
+                      total: selectedBill.total,
+                      cashTendered: selectedBill.cashTendered ?? undefined,
+                      changeDue: selectedBill.changeDue ?? undefined,
+                      tenders:
+                        selectedBill.tenders && selectedBill.tenders.length > 0
+                          ? selectedBill.tenders
+                          : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }],
+                      customerName: session ? `${session.firstName} ${session.lastName}` : undefined,
+                      lines: selectedBill.items.map((it) => ({
+                        name: it.name,
+                        quantity: it.quantity,
+                        unitPrice: it.unitPrice,
+                        lineTotal: it.lineTotal,
+                      })),
+                    });
+                  }}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download / Print Bill
+                </button>
               </div>
             </div>
           </div>
