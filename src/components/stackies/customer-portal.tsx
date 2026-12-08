@@ -730,7 +730,15 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   >
                     Stackies Terms &amp; Conditions
                   </a>{' '}
-                  and consent to Stack37 storing &amp; using my details for marketing and rewards.
+                  and{' '}
+                  <a
+                    href="https://stack37.com/terms-and-conditions/stackies"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800"
+                  >
+                    consent to Stack37 storing &amp; using my details for marketing and rewards
+                  </a>.
                 </span>
               </label>
 
