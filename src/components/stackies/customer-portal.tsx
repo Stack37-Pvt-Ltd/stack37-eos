@@ -693,19 +693,39 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       })),
                     });
 
-                    const container = document.createElement('div');
-                    container.style.position = 'fixed';
-                    container.style.left = '-9999px';
-                    container.style.top = '0';
-                    container.style.width = '302px';
-                    container.style.padding = '12px';
-                    container.style.background = '#ffffff';
-                    container.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-                    container.innerHTML = receiptHtml;
-                    document.body.appendChild(container);
+                    const iframe = document.createElement('iframe');
+                    iframe.style.position = 'fixed';
+                    iframe.style.left = '-9999px';
+                    iframe.style.top = '0';
+                    iframe.style.width = '326px';
+                    iframe.style.height = '1200px';
+                    iframe.style.border = '0';
+                    document.body.appendChild(iframe);
 
                     try {
-                      const canvas = await html2canvas(container, { scale: 2, backgroundColor: '#ffffff' });
+                      const docIframe = iframe.contentDocument;
+                      if (!docIframe) return;
+                      docIframe.open();
+                      docIframe.write(`<!doctype html><html><body style="margin:0;padding:12px;background:#fff;width:302px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">${receiptHtml}</body></html>`);
+                      docIframe.close();
+
+                      // Wait for logo image inside iframe to load
+                      await Promise.all(
+                        Array.from(docIframe.images).map((img) =>
+                          img.complete
+                            ? Promise.resolve()
+                            : new Promise((res) => {
+                                img.onload = res;
+                                img.onerror = res;
+                              })
+                        )
+                      );
+
+                      const canvas = await html2canvas(docIframe.body, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                      });
                       const imgData = canvas.toDataURL('image/png');
                       const pdfWidth = 80;
                       const pdfHeight = Math.max(100, (canvas.height * pdfWidth) / canvas.width);
@@ -713,7 +733,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
                       doc.save(`${inv}.pdf`);
                     } finally {
-                      container.remove();
+                      iframe.remove();
                     }
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
