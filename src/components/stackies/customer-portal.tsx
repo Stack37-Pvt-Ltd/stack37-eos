@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import {
   formatInvoiceNumber,
-  printThermalReceiptIframe,
   renderCode128Svg,
 } from '../../lib/hardware/escpos-bridge';
 
@@ -282,9 +281,13 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
         <div className="mx-auto max-w-md space-y-4">
           {/* Header */}
           <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">Stackies Portal</p>
+                <img
+                  src="/logos/stackies-logo-transparent.png"
+                  alt="Stackies"
+                  className="h-6 w-auto mb-1.5"
+                />
                 <h1 className="text-lg font-bold text-slate-900">
                   Hi, {session.firstName} {session.lastName}
                 </h1>
@@ -545,34 +548,37 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    void printThermalReceiptIframe({
-                      storeName: selectedBill.vendorName,
-                      branchName: selectedBill.vendorName,
-                      receiptNumber: selectedBill.receiptNumber,
-                      createdAt: selectedBill.date,
-                      currency: selectedBill.currency,
-                      subtotal: selectedBill.subtotal,
-                      discountAmount: selectedBill.discountAmount,
-                      total: selectedBill.total,
-                      cashTendered: selectedBill.cashTendered ?? undefined,
-                      changeDue: selectedBill.changeDue ?? undefined,
-                      tenders:
-                        selectedBill.tenders && selectedBill.tenders.length > 0
-                          ? selectedBill.tenders
-                          : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }],
-                      customerName: session ? `${session.firstName} ${session.lastName}` : undefined,
-                      lines: selectedBill.items.map((it) => ({
-                        name: it.name,
-                        quantity: it.quantity,
-                        unitPrice: it.unitPrice,
-                        lineTotal: it.lineTotal,
-                      })),
-                    });
+                    const inv = formatInvoiceNumber(selectedBill.receiptNumber);
+                    const itemsHtml = selectedBill.items
+                      .map(
+                        (it) =>
+                          `<tr><td style="padding:4px 0;"><div>${it.name}</div><div style="font-size:11px;color:#555;">${it.quantity} x ${it.unitPrice.toFixed(2)}</div></td><td style="text-align:right;vertical-align:top;padding:4px 0;">${it.lineTotal.toFixed(2)}</td></tr>`
+                      )
+                      .join('');
+                    const tendersHtml =
+                      selectedBill.tenders && selectedBill.tenders.length > 0
+                        ? selectedBill.tenders
+                            .map(
+                              (t) =>
+                                `<tr><td>Paid by ${t.method === 'bank_transfer' ? 'Transfer' : t.method.replace('_', ' ').toUpperCase()}</td><td style="text-align:right;">${selectedBill.currency} ${t.amount.toFixed(2)}</td></tr>`
+                            )
+                            .join('')
+                        : `<tr><td>Paid by ${selectedBill.paymentMethod.replace('_', ' ').toUpperCase()}</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.total.toFixed(2)}</td></tr>`;
+                    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${inv}</title></head><body style="font-family:Arial,sans-serif;max-width:320px;margin:20px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;color:#0f172a;font-size:13px;"><div style="text-align:center;font-weight:700;font-size:16px;">${selectedBill.vendorName}</div><div style="margin-top:12px;font-weight:700;">${inv}</div><div style="font-size:11px;color:#475569;">${selectedBill.date}</div><hr style="border:none;border-top:1px dashed #94a3b8;margin:10px 0;"><table style="width:100%;border-collapse:collapse;">${itemsHtml}</table><hr style="border:none;border-top:1px dashed #94a3b8;margin:10px 0;"><table style="width:100%;border-collapse:collapse;"><tr><td>Subtotal</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}</td></tr>${selectedBill.discountAmount > 0 ? `<tr><td>Discount</td><td style="text-align:right;">-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}</td></tr>` : ''}<tr style="font-weight:700;font-size:15px;"><td>TOTAL</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.total.toFixed(2)}</td></tr>${tendersHtml}${selectedBill.cashTendered != null && selectedBill.cashTendered > 0 ? `<tr><td>Cash Given</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.cashTendered.toFixed(2)}</td></tr>` : ''}${selectedBill.changeDue != null && selectedBill.changeDue > 0 ? `<tr><td>Cash Balance</td><td style="text-align:right;">${selectedBill.currency} ${selectedBill.changeDue.toFixed(2)}</td></tr>` : ''}</table><div style="text-align:center;margin-top:14px;">${renderCode128Svg(inv)}<div style="font-size:11px;letter-spacing:1px;">${inv}</div></div><div style="text-align:center;font-size:11px;color:#64748b;margin-top:10px;">Billed with Stackies</div></body></html>`;
+                    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${inv}.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
                   }}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download / Print Bill
+                  Download Bill
                 </button>
               </div>
             </div>
