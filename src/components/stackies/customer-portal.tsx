@@ -1,13 +1,25 @@
 'use client';
 
 import * as React from 'react';
-import { Award, CheckCircle2, Lock, Receipt, ShieldCheck, Store, UserPlus, LogIn, LogOut } from 'lucide-react';
+import {
+  Award,
+  CheckCircle2,
+  KeyRound,
+  Lock,
+  LogIn,
+  LogOut,
+  MessageCircle,
+  Receipt,
+  ShieldCheck,
+  Store,
+  UserPlus,
+} from 'lucide-react';
 
 type CustomerSession = {
+  id: string;
   firstName: string;
   lastName: string;
   phone: string;
-  consent: boolean;
 };
 
 type PaidVendor = {
@@ -29,6 +41,8 @@ type EBill = {
   paymentMethod: string;
 };
 
+const BUSINESS_WHATSAPP = '94726656670';
+
 function formatShopName(slug?: string) {
   if (!slug) return null;
   return slug
@@ -40,18 +54,37 @@ function formatShopName(slug?: string) {
 
 export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   const shopName = formatShopName(shopSlug);
-  const [mode, setMode] = React.useState<'register' | 'login'>('register');
+  const [mode, setMode] = React.useState<'register' | 'login' | 'reset'>('register');
   const [session, setSession] = React.useState<CustomerSession | null>(null);
+  const [checkingSession, setCheckingSession] = React.useState(true);
+  const [submitting, setSubmitting] = React.useState(false);
 
   // Form states
   const [firstName, setFirstName] = React.useState('');
   const [lastName, setLastName] = React.useState('');
   const [phone, setPhone] = React.useState('');
   const [pin, setPin] = React.useState('');
+  const [tempCode, setTempCode] = React.useState('');
+  const [newPin, setNewPin] = React.useState('');
   const [consent, setConsent] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Sample state for paid vendors & e-bills (will be backed by Supabase in the next step)
+  React.useEffect(() => {
+    let active = true;
+    fetch('/api/stackies/session', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data: { user?: CustomerSession | null }) => {
+        if (active && data.user) setSession(data.user);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const paidVendors: PaidVendor[] = shopName
     ? [
         {
@@ -67,57 +100,115 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
   const ebills: EBill[] = [];
 
-  function handleRegister(e: React.FormEvent) {
+  async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!firstName.trim() || !lastName.trim()) {
-      setError('Please enter your first and last name.');
-      return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/stackies/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firstName, lastName, phone, pin, consent, shopSlug }),
+      });
+      const data = (await res.json()) as { user?: CustomerSession; error?: string };
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Could not create account.');
+        return;
+      }
+      setSession(data.user);
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    if (phone.replace(/\D/g, '').length < 9) {
-      setError('Please enter a valid phone number.');
-      return;
-    }
-    if (!/^\d{4}$/.test(pin)) {
-      setError('Please enter a 4-digit PIN.');
-      return;
-    }
-    if (!consent) {
-      setError('Please agree to the Stack37 cross-business consent to continue.');
-      return;
-    }
-    setSession({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      phone: phone.trim(),
-      consent: true,
-    });
   }
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (phone.replace(/\D/g, '').length < 9 || !/^\d{4}$/.test(pin)) {
-      setError('Enter your phone number and 4-digit PIN.');
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/stackies/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, pin }),
+      });
+      const data = (await res.json()) as { user?: CustomerSession; error?: string };
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Invalid phone number or 4-digit PIN.');
+        return;
+      }
+      setSession(data.user);
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResetPin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/stackies/reset-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, tempCode, newPin }),
+      });
+      const data = (await res.json()) as { user?: CustomerSession; error?: string };
+      if (!res.ok || !data.user) {
+        setError(data.error || 'Could not reset PIN.');
+        return;
+      }
+      setSession(data.user);
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleForgotPin() {
+    setError(null);
+    const cleaned = phone.trim();
+    if (cleaned.replace(/\D/g, '').length < 9) {
+      setMode('reset');
+      setError('Enter your registered phone number first, then tap Request Temp Code.');
       return;
     }
-    setSession({
-      firstName: 'Valued',
-      lastName: 'Customer',
-      phone: phone.trim(),
-      consent: true,
-    });
+    const msg = encodeURIComponent(
+      `Hi Stackies Support, I forgot my 4-digit PIN for phone number ${cleaned}. Please send me a temporary PIN reset code.`
+    );
+    window.open(`https://wa.me/${BUSINESS_WHATSAPP}?text=${msg}`, '_blank', 'noopener,noreferrer');
+    setMode('reset');
+  }
+
+  async function handleSignOut() {
+    await fetch('/api/stackies/session', { method: 'DELETE' }).catch(() => {});
+    setSession(null);
+    setPin('');
+  }
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 flex items-center justify-center p-4">
+        <div className="rounded-2xl bg-white/90 px-6 py-4 text-sm font-semibold text-sky-900 shadow-lg">
+          Loading Stackies...
+        </div>
+      </div>
+    );
   }
 
   if (session) {
     const totalPoints = paidVendors.reduce((sum, v) => sum + v.points, 0);
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900">
-        <div className="mx-auto max-w-md space-y-5">
+      <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 px-4 py-5 text-slate-900">
+        <div className="mx-auto max-w-md space-y-4">
           {/* Header */}
-          <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+          <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">Stackies Portal</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">Stackies Portal</p>
               <h1 className="text-lg font-bold text-slate-900">
                 Hi, {session.firstName} {session.lastName}
               </h1>
@@ -125,8 +216,8 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </div>
             <button
               type="button"
-              onClick={() => setSession(null)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -134,23 +225,23 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
           </div>
 
           {/* Loyalty Points Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-sm">
+          <div className="rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 p-5 text-white shadow-md shadow-sky-300/50">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-100">
+              <span className="text-xs font-semibold uppercase tracking-wider text-sky-100">
                 Loyalty Balance
               </span>
-              <Award className="h-5 w-5 text-blue-100" />
+              <Award className="h-5 w-5 text-sky-100" />
             </div>
-            <p className="mt-2 text-3xl font-bold">{totalPoints} pts</p>
-            <p className="mt-1 text-xs text-blue-100">
+            <p className="mt-1.5 text-3xl font-bold">{totalPoints} pts</p>
+            <p className="mt-1 text-xs text-sky-100">
               Earn points every time you check out at Stack37 partner stores.
             </p>
           </div>
 
           {/* Paid Vendors */}
-          <div className="rounded-2xl bg-white p-4 shadow-xs border border-slate-200 space-y-3">
+          <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-2.5">
             <div className="flex items-center gap-2">
-              <Store className="h-4 w-4 text-blue-600" />
+              <Store className="h-4 w-4 text-sky-600" />
               <h2 className="text-sm font-bold text-slate-900">Shops You&apos;ve Paid At</h2>
             </div>
             {paidVendors.length === 0 ? (
@@ -162,7 +253,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 {paidVendors.map((vendor) => (
                   <div
                     key={vendor.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5"
+                    className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2.5"
                   >
                     <div>
                       <p className="text-sm font-semibold text-slate-900">{vendor.name}</p>
@@ -170,7 +261,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                         {vendor.visits} paid visit · Last: {vendor.lastPaidAt}
                       </p>
                     </div>
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                    <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700">
                       {vendor.points} pts
                     </span>
                   </div>
@@ -180,13 +271,13 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
           </div>
 
           {/* E-Bills */}
-          <div className="rounded-2xl bg-white p-4 shadow-xs border border-slate-200 space-y-3">
+          <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-2.5">
             <div className="flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-blue-600" />
+              <Receipt className="h-4 w-4 text-sky-600" />
               <h2 className="text-sm font-bold text-slate-900">My E-Bills</h2>
             </div>
             {ebills.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center">
+              <div className="rounded-xl border border-dashed border-sky-200 bg-sky-50/40 p-4 text-center">
                 <p className="text-xs font-medium text-slate-600">No e-bills yet</p>
                 <p className="mt-1 text-[11px] text-slate-400">
                   Your future digital receipts from paid checkouts will appear here automatically.
@@ -195,7 +286,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             ) : (
               <div className="space-y-2">
                 {ebills.map((bill) => (
-                  <div key={bill.id} className="flex items-center justify-between rounded-xl border border-slate-100 p-3">
+                  <div key={bill.id} className="flex items-center justify-between rounded-xl border border-sky-100 p-3">
                     <div>
                       <p className="text-xs font-bold text-slate-900">{bill.receiptNumber}</p>
                       <p className="text-[11px] text-slate-500">
@@ -216,40 +307,39 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-blue-50 to-white px-4 py-8 text-slate-900 flex items-center justify-center">
-      <div className="w-full max-w-md space-y-4">
+    <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 px-4 py-4 text-slate-900 flex items-center justify-center">
+      <div className="w-full max-w-md space-y-3">
         {/* Brand Header */}
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-1">
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
-            className="mx-auto h-10 w-auto"
+            className="mx-auto h-9 w-auto"
           />
           {shopName ? (
             <>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Thanks for shopping with {shopName}
               </h1>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs text-slate-600">
                 Create your Stackies account for e-bills &amp; loyalty rewards
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Stackies Customer Portal
               </h1>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs text-slate-600">
                 View your e-bills, paid stores &amp; loyalty points
               </p>
             </>
           )}
         </div>
 
-        <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-200/60 border border-sky-100 space-y-5">
-
+        <div className="rounded-3xl bg-white/95 p-5 shadow-xl shadow-sky-300/40 border border-sky-100 space-y-3.5">
           {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-sky-50 p-1 border border-sky-100">
             <button
               type="button"
               onClick={() => {
@@ -257,7 +347,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-                mode === 'register' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                mode === 'register' ? 'bg-white text-sky-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <UserPlus className="h-3.5 w-3.5" />
@@ -270,7 +360,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 setError(null);
               }}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-                mode === 'login' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                mode === 'login' || mode === 'reset' ? 'bg-white text-sky-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
               <LogIn className="h-3.5 w-3.5" />
@@ -284,8 +374,8 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </div>
           )}
 
-          {mode === 'register' ? (
-            <form onSubmit={handleRegister} className="space-y-3">
+          {mode === 'register' && (
+            <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-slate-600">
@@ -293,11 +383,13 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   </label>
                   <input
                     type="text"
+                    name="given-name"
+                    autoComplete="given-name"
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="First name"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
@@ -306,11 +398,13 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   </label>
                   <input
                     type="text"
+                    name="family-name"
+                    autoComplete="family-name"
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Last name"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
@@ -321,11 +415,14 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 </label>
                 <input
                   type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="07X XXX XXXX"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -334,26 +431,28 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   4-Digit Login PIN *
                 </label>
                 <div className="relative mt-1">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-sky-500" />
                   <input
                     type="password"
+                    name="password"
+                    autoComplete="new-password"
                     inputMode="numeric"
                     maxLength={4}
                     required
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm tracking-widest focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-lg border border-sky-200 bg-sky-50/30 pl-9 pr-3 py-2 text-sm tracking-widest focus:border-sky-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 cursor-pointer">
+              <label className="flex items-start gap-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-2.5 text-xs text-slate-600 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
                 />
                 <span>
                   I agree to receive e-bills and allow Stack37 &amp; partner businesses to use my details for
@@ -363,54 +462,155 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition"
+                disabled={submitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60 transition"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Save &amp; Open My Portal
+                {submitting ? 'Saving...' : 'Save & Open My Portal'}
               </button>
             </form>
-          ) : (
-            <form onSubmit={handleLogin} className="space-y-3">
+          )}
+
+          {mode === 'login' && (
+            <form onSubmit={handleLogin} autoComplete="on" className="space-y-2.5">
               <div>
                 <label className="block text-[11px] font-semibold uppercase text-slate-600">
                   Phone Number *
                 </label>
                 <input
                   type="tel"
+                  name="username"
+                  autoComplete="username tel"
+                  inputMode="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="07X XXX XXXX"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                  4-Digit PIN *
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                    4-Digit PIN *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleForgotPin}
+                    className="text-[11px] font-semibold text-sky-600 hover:text-sky-700 hover:underline"
+                  >
+                    Forgot PIN?
+                  </button>
+                </div>
                 <input
                   type="password"
+                  name="password"
+                  autoComplete="current-password"
                   inputMode="numeric"
                   maxLength={4}
                   required
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="••••"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tracking-widest focus:border-blue-500 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm tracking-widest focus:border-sky-500 focus:bg-white focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition"
+                disabled={submitting}
+                className="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60 transition"
               >
-                Sign In to Stackies
+                {submitting ? 'Signing In...' : 'Sign In to Stackies'}
               </button>
             </form>
           )}
 
-          <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Powered by Stack37</span>
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPin} className="space-y-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                  Registered Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="07X XXX XXXX"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleForgotPin}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Request Temp Code on WhatsApp (+94 72 665 6670)
+              </button>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                  Temporary Reset Code *
+                </label>
+                <div className="relative mt-1">
+                  <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-sky-500" />
+                  <input
+                    type="text"
+                    required
+                    value={tempCode}
+                    onChange={(e) => setTempCode(e.target.value.trim())}
+                    placeholder="Enter temp code"
+                    className="w-full rounded-lg border border-sky-200 bg-sky-50/30 pl-9 pr-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                  New 4-Digit PIN *
+                </label>
+                <input
+                  type="password"
+                  name="new-password"
+                  autoComplete="new-password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="••••"
+                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm tracking-widest focus:border-sky-500 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60 transition"
+              >
+                {submitting ? 'Resetting PIN...' : 'Reset PIN & Sign In'}
+              </button>
+            </form>
+          )}
+
+          <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-slate-500">
+            <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
+            <span>
+              Powered by{' '}
+              <a
+                href="https://stack37.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sky-700 hover:underline"
+              >
+                Stack37
+              </a>
+            </span>
           </div>
         </div>
       </div>
