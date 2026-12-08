@@ -307,73 +307,75 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-500 via-sky-600 to-blue-700 px-4 py-6 text-white flex items-center justify-center">
-      <div className="w-full max-w-md space-y-5">
+    <div className="min-h-screen bg-white px-4 py-8 text-slate-900 flex items-center justify-center">
+      <div className="w-full max-w-md sm:max-w-lg space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
-            className="mx-auto h-11 w-auto brightness-0 invert"
+            className="mx-auto h-11 w-auto"
           />
           {shopName ? (
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Thanks for shopping with {shopName}
             </h1>
           ) : (
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Stackies Customer Portal
             </h1>
           )}
         </div>
 
         {mode === 'choose' ? (
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setError(null);
-              }}
-              className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/15 px-5 py-4 text-left text-white backdrop-blur-xs hover:bg-white/25 transition"
-            >
-              <div className="flex items-center gap-3">
-                <UserPlus className="h-5 w-5 text-sky-100" />
-                <div>
-                  <p className="text-base font-bold">Create Account</p>
-                  <p className="text-xs text-sky-100">New to Stackies? Register in seconds</p>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setError(null);
+                }}
+                className="flex w-full items-center justify-between rounded-2xl bg-sky-600 px-5 py-4 text-left text-white shadow-md shadow-sky-200 hover:bg-sky-700 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <UserPlus className="h-5 w-5 text-sky-100 shrink-0" />
+                  <div>
+                    <p className="text-base font-bold">Create Account</p>
+                    <p className="text-xs text-sky-100">Register in seconds</p>
+                  </div>
                 </div>
-              </div>
-              <span className="text-lg font-semibold text-sky-100">→</span>
-            </button>
+                <span className="text-lg font-semibold text-sky-100">→</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-              }}
-              className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/15 px-5 py-4 text-left text-white backdrop-blur-xs hover:bg-white/25 transition"
-            >
-              <div className="flex items-center gap-3">
-                <LogIn className="h-5 w-5 text-sky-100" />
-                <div>
-                  <p className="text-base font-bold">Sign In</p>
-                  <p className="text-xs text-sky-100">Already registered? Use your phone &amp; PIN</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError(null);
+                }}
+                className="flex w-full items-center justify-between rounded-2xl bg-blue-600 px-5 py-4 text-left text-white shadow-md shadow-blue-200 hover:bg-blue-700 transition"
+              >
+                <div className="flex items-center gap-3">
+                  <LogIn className="h-5 w-5 text-blue-100 shrink-0" />
+                  <div>
+                    <p className="text-base font-bold">Sign In</p>
+                    <p className="text-xs text-blue-100">Use phone &amp; PIN</p>
+                  </div>
                 </div>
-              </div>
-              <span className="text-lg font-semibold text-sky-100">→</span>
-            </button>
+                <span className="text-lg font-semibold text-blue-100">→</span>
+              </button>
+            </div>
 
-            <div className="flex items-center justify-center gap-1.5 pt-2 text-xs text-sky-100">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <div className="flex items-center justify-center gap-1.5 pt-1 text-xs text-slate-500">
+              <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
               <span>
                 Powered by{' '}
                 <a
                   href="https://stack37.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-white underline-offset-2 hover:underline"
+                  className="font-semibold text-sky-700 underline-offset-2 hover:underline"
                 >
                   Stack37
                 </a>
@@ -381,7 +383,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </div>
           </div>
         ) : (
-        <div className="rounded-3xl bg-white/95 p-5 text-slate-900 shadow-2xl border border-white/40 space-y-3.5">
+        <div className="rounded-3xl bg-white p-5 sm:p-6 text-slate-900 shadow-xl shadow-sky-100 border border-sky-100 space-y-3.5">
           {/* Mode Toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-sky-50 p-1 border border-sky-100">
             <button
