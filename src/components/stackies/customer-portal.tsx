@@ -54,7 +54,7 @@ function formatShopName(slug?: string) {
 
 export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   const shopName = formatShopName(shopSlug);
-  const [mode, setMode] = React.useState<'register' | 'login' | 'reset'>('register');
+  const [mode, setMode] = React.useState<'choose' | 'register' | 'login' | 'reset'>('choose');
   const [session, setSession] = React.useState<CustomerSession | null>(null);
   const [checkingSession, setCheckingSession] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
@@ -307,37 +307,81 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 px-4 py-4 text-slate-900 flex items-center justify-center">
-      <div className="w-full max-w-md space-y-3">
+    <div className="min-h-screen bg-gradient-to-b from-sky-500 via-sky-600 to-blue-700 px-4 py-6 text-white flex items-center justify-center">
+      <div className="w-full max-w-md space-y-5">
         {/* Brand Header */}
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-2">
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
-            className="mx-auto h-9 w-auto"
+            className="mx-auto h-11 w-auto brightness-0 invert"
           />
           {shopName ? (
-            <>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                Thanks for shopping with {shopName}
-              </h1>
-              <p className="text-xs text-slate-600">
-                Create your Stackies account for e-bills &amp; loyalty rewards
-              </p>
-            </>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              Thanks for shopping with {shopName}
+            </h1>
           ) : (
-            <>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                Stackies Customer Portal
-              </h1>
-              <p className="text-xs text-slate-600">
-                View your e-bills, paid stores &amp; loyalty points
-              </p>
-            </>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              Stackies Customer Portal
+            </h1>
           )}
         </div>
 
-        <div className="rounded-3xl bg-white/95 p-5 shadow-xl shadow-sky-300/40 border border-sky-100 space-y-3.5">
+        {mode === 'choose' ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError(null);
+              }}
+              className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/15 px-5 py-4 text-left text-white backdrop-blur-xs hover:bg-white/25 transition"
+            >
+              <div className="flex items-center gap-3">
+                <UserPlus className="h-5 w-5 text-sky-100" />
+                <div>
+                  <p className="text-base font-bold">Create Account</p>
+                  <p className="text-xs text-sky-100">New to Stackies? Register in seconds</p>
+                </div>
+              </div>
+              <span className="text-lg font-semibold text-sky-100">→</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              className="flex w-full items-center justify-between rounded-2xl border border-white/25 bg-white/15 px-5 py-4 text-left text-white backdrop-blur-xs hover:bg-white/25 transition"
+            >
+              <div className="flex items-center gap-3">
+                <LogIn className="h-5 w-5 text-sky-100" />
+                <div>
+                  <p className="text-base font-bold">Sign In</p>
+                  <p className="text-xs text-sky-100">Already registered? Use your phone &amp; PIN</p>
+                </div>
+              </div>
+              <span className="text-lg font-semibold text-sky-100">→</span>
+            </button>
+
+            <div className="flex items-center justify-center gap-1.5 pt-2 text-xs text-sky-100">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>
+                Powered by{' '}
+                <a
+                  href="https://stack37.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-white underline-offset-2 hover:underline"
+                >
+                  Stack37
+                </a>
+              </span>
+            </div>
+          </div>
+        ) : (
+        <div className="rounded-3xl bg-white/95 p-5 text-slate-900 shadow-2xl border border-white/40 space-y-3.5">
           {/* Mode Toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-sky-50 p-1 border border-sky-100">
             <button
@@ -616,6 +660,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
             </span>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
