@@ -37,6 +37,7 @@ export type Product = {
   selling_price: number;
   cost_price?: number;
   quantity: number;
+  expiry_date?: string | null;
 };
 type Dashboard = {
   salesToday: number;
@@ -415,6 +416,7 @@ export function RetailLiveWorkspace({
                   <th className="px-4 py-3">Product Name</th>
                   <th className="px-4 py-3">SKU &amp; Barcode</th>
                   <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Expiry Date</th>
                   <th className="px-4 py-3">On Hand</th>
                   <th className="px-4 py-3">Selling Price</th>
                   <th className="px-4 py-3 text-right">Actions</th>
@@ -451,6 +453,9 @@ export function RetailLiveWorkspace({
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {product.category_name || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                        {product.expiry_date || '—'}
                       </td>
                       <td className="px-4 py-3">
                         <span
