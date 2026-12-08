@@ -108,6 +108,11 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
   const [paidVendors, setPaidVendors] = React.useState<PaidVendor[]>([]);
   const [ebills, setEbills] = React.useState<EBill[]>([]);
+  const [showAllVendors, setShowAllVendors] = React.useState(false);
+  const [showAllBills, setShowAllBills] = React.useState(false);
+  const [ebillOnlyMode, setEbillOnlyMode] = React.useState(false);
+  const [birthday, setBirthday] = React.useState('');
+  const [birthdayLocked, setBirthdayLocked] = React.useState(false);
   const [selectedBill, setSelectedBill] = React.useState<EBill | null>(null);
   const [editingName, setEditingName] = React.useState(false);
   const [editFirstName, setEditFirstName] = React.useState('');
@@ -342,6 +347,44 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 </button>
               </form>
             )}
+
+            {/* E-Bill Only Mode & Birthday */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-100 text-xs">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
+                <input
+                  type="checkbox"
+                  checked={ebillOnlyMode}
+                  onChange={(e) => setEbillOnlyMode(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-sky-300 text-sky-600"
+                />
+                <span>E-Bill Only Mode</span>
+              </label>
+
+              {birthdayLocked ? (
+                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-800 border border-sky-100">
+                  🎂 Birthday: {birthday} (Locked)
+                </span>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={birthday}
+                    onChange={(e) => setBirthday(e.target.value)}
+                    aria-label="Birthday"
+                    className="rounded-lg border border-sky-200 px-2 py-1 text-[11px] text-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (birthday) setBirthdayLocked(true);
+                    }}
+                    className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700"
+                  >
+                    Save B&apos;day
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Loyalty Points Card */}
@@ -360,9 +403,20 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {/* Paid Vendors */}
           <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Store className="h-4 w-4 text-sky-600" />
-              <h2 className="text-sm font-bold text-slate-900">Shops You&apos;ve Paid At</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Store className="h-4 w-4 text-sky-600" />
+                <h2 className="text-sm font-bold text-slate-900">Shops You&apos;ve Paid At</h2>
+              </div>
+              {paidVendors.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllVendors((v) => !v)}
+                  className="text-xs font-semibold text-sky-600 hover:text-sky-700 hover:underline"
+                >
+                  {showAllVendors ? 'Show Less' : `Full View (${paidVendors.length})`}
+                </button>
+              )}
             </div>
             {paidVendors.length === 0 ? (
               <p className="text-xs text-slate-500">
@@ -370,7 +424,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
               </p>
             ) : (
               <div className="space-y-2">
-                {paidVendors.map((vendor) => (
+                {(showAllVendors ? paidVendors : paidVendors.slice(0, 3)).map((vendor) => (
                   <div
                     key={vendor.id}
                     className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2.5"
@@ -392,9 +446,20 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {/* E-Bills */}
           <div className="rounded-2xl bg-white p-4 shadow-md shadow-sky-200/60 border border-sky-100 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-sky-600" />
-              <h2 className="text-sm font-bold text-slate-900">My E-Bills</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-sky-600" />
+                <h2 className="text-sm font-bold text-slate-900">My E-Bills</h2>
+              </div>
+              {ebills.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBills((v) => !v)}
+                  className="text-xs font-semibold text-sky-600 hover:text-sky-700 hover:underline"
+                >
+                  {showAllBills ? 'Show Less' : `Full View (${ebills.length})`}
+                </button>
+              )}
             </div>
             {ebills.length === 0 ? (
               <div className="rounded-xl border border-dashed border-sky-200 bg-sky-50/40 p-4 text-center">
@@ -405,7 +470,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
               </div>
             ) : (
               <div className="space-y-2">
-                {ebills.map((bill) => (
+                {(showAllBills ? ebills : ebills.slice(0, 5)).map((bill) => (
                   <button
                     key={bill.id}
                     type="button"
