@@ -125,6 +125,7 @@ export function RetailLiveWorkspace({
   const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'out' | 'negative' | 'errors'>('all');
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
+  const [inventorySort, setInventorySort] = React.useState<'name' | 'newest'>('name');
 
   const currency = dashboard?.currency || 'LKR';
   const formatter = React.useMemo(
@@ -168,8 +169,16 @@ export function RetailLiveWorkspace({
 
         return matchesSearch && matchesCategory && matchesStock;
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [products, deferredInventorySearch, selectedCategory, stockFilter]);
+      .sort((a, b) => {
+        if (inventorySort === 'newest') {
+          const skuNumA = Number((a.sku || '').match(/(\d+)$/)?.[1] || 0);
+          const skuNumB = Number((b.sku || '').match(/(\d+)$/)?.[1] || 0);
+          if (skuNumB !== skuNumA) return skuNumB - skuNumA;
+          return (b.sku || '').localeCompare(a.sku || '');
+        }
+        return a.name.localeCompare(b.name);
+      });
+  }, [products, deferredInventorySearch, selectedCategory, stockFilter, inventorySort]);
 
   const activeBranchName =
     branches.find((branch) => branch.id === branchId)?.name || 'Headquarters';
@@ -387,6 +396,15 @@ export function RetailLiveWorkspace({
                 ))}
               </select>
             )}
+            <select
+              aria-label="Sort inventory"
+              value={inventorySort}
+              onChange={(e) => setInventorySort(e.target.value as 'name' | 'newest')}
+              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:w-44"
+            >
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="newest">Sort: Newly Added</option>
+            </select>
           </div>
 
           {/* Inventory Table */}
