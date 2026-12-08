@@ -545,22 +545,22 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-600">
-              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
-                <Receipt className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-                <span className="font-medium">Paperless E-Bills</span>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2 border-t border-sky-100 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <Receipt className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                <span>Paperless E-Bills</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
-                <Award className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-                <span className="font-medium">Cross-Store Loyalty</span>
+              <div className="flex items-center gap-2">
+                <Award className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                <span>Cross-Store Loyalty</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
-                <CheckCircle2 className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-                <span className="font-medium">Member-Only Deals</span>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                <span>Member-Only Deals</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
-                <Store className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-                <span className="font-medium">Instant Checkout</span>
+              <div className="flex items-center gap-2">
+                <Store className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                <span>Instant Checkout</span>
               </div>
             </div>
           </div>
