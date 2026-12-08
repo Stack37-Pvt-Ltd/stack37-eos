@@ -502,20 +502,9 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
         {mode === 'choose' ? (
           <div className="rounded-3xl border border-sky-200/80 bg-white p-6 sm:p-7 shadow-xl shadow-sky-100/80 space-y-5">
-            {shopName ? (
-              <div className="text-center space-y-0.5">
-                <p className="text-base sm:text-lg font-semibold text-slate-600">
-                  Thanks for shopping with us
-                </p>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-sky-600">
-                  {shopName}
-                </h1>
-              </div>
-            ) : (
-              <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Welcome to Stackies
-              </h1>
-            )}
+            <h1 className="text-center text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Customer Portal
+            </h1>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
