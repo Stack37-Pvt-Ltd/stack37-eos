@@ -190,16 +190,6 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
     setPin('');
   }
 
-  if (checkingSession) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-100 to-blue-100 flex items-center justify-center p-4">
-        <div className="rounded-2xl bg-white/90 px-6 py-4 text-sm font-semibold text-sky-900 shadow-lg">
-          Loading Stackies...
-        </div>
-      </div>
-    );
-  }
-
   if (session) {
     const totalPoints = paidVendors.reduce((sum, v) => sum + v.points, 0);
     return (
