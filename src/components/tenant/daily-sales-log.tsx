@@ -141,6 +141,13 @@ export function DailySalesLog({
     () => sales.filter((s) => s.status === 'voided').length,
     [sales]
   );
+  const voidedReceipts = React.useMemo(
+    () =>
+      sales
+        .filter((s) => s.status === 'voided')
+        .map((s) => formatInvoiceNumber(s.receipt_number)),
+    [sales]
+  );
 
   async function handleReprint(sale: DailySaleEntry) {
     setPrintingId(sale.id);
@@ -469,6 +476,7 @@ export function DailySalesLog({
                     pickmeSales,
                     voidedSales,
                     voidedCount,
+                    voidedReceipts,
                     totalSales: totalRevenue,
                     bottomMarginMm: custom.bottomMarginMm,
                   });
