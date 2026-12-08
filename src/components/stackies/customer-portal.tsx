@@ -632,6 +632,17 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {mode === 'register' && registerStep === 'details' && (
             <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
+              {/* Keep phone in DOM for Google/iCloud password manager username association */}
+              <input
+                type="tel"
+                name="username"
+                autoComplete="username tel"
+                value={phone}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div>
                 <label className="block text-[11px] font-semibold uppercase text-slate-600">
                   4-Digit Login PIN *
@@ -851,7 +862,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
           <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
             <span>
-              Powered by{' '}
+              A product by{' '}
               <a
                 href="https://stack37.com"
                 target="_blank"
