@@ -1129,6 +1129,7 @@ function AddProductModal({
         barcode: barcode.trim() || null,
         sku: sku.trim() || null,
         categoryName: categoryName.trim() || null,
+        expiryDate: noExpiry ? null : (expiryDate || null),
         initialStock: initialStock ? Number(initialStock) : 0,
       });
 
@@ -1374,6 +1375,7 @@ function EditProductModal({
         barcode: barcode.trim() || null,
         sku: sku.trim() || null,
         categoryName: categoryName.trim() || null,
+        expiryDate: expiryDate || null,
       });
 
       if (res.success && res.data) {

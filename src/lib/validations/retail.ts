@@ -129,6 +129,7 @@ export const CreateCustomProductSchema = z.object({
   barcode: z.string().trim().max(100).nullable().optional(),
   sku: z.string().trim().max(100).nullable().optional(),
   categoryName: z.string().trim().max(100).nullable().optional(),
+  expiryDate: z.string().trim().max(20).nullable().optional(),
   initialStock: z.number().finite().min(0).max(1000000).optional().default(0),
 }).strict();
 export type CreateCustomProductInput = z.infer<typeof CreateCustomProductSchema>;
@@ -142,6 +143,7 @@ export const UpdateCustomProductSchema = z.object({
   barcode: z.string().trim().max(100).nullable().optional(),
   sku: z.string().trim().max(100).nullable().optional(),
   categoryName: z.string().trim().max(100).nullable().optional(),
+  expiryDate: z.string().trim().max(20).nullable().optional(),
 }).strict();
 export type UpdateCustomProductInput = z.infer<typeof UpdateCustomProductSchema>;
 

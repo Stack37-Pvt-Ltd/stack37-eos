@@ -307,7 +307,7 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
   if (!parsed.success) {
     return { success: false, error: 'Check product details.', fieldErrors: parsed.error.flatten().fieldErrors };
   }
-  const { organizationId, branchId, name, sellingPrice, costPrice, barcode, sku, categoryName, initialStock } = parsed.data;
+  const { organizationId, branchId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate, initialStock } = parsed.data;
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
@@ -327,8 +327,17 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
     return { success: false, error: error?.message || 'Product could not be created.' };
   }
 
+  const createdId = (data as { id?: string })?.id;
+  if (createdId && expiryDate !== undefined) {
+    await supabase
+      .from('products')
+      .update({ expiry_date: expiryDate || null })
+      .eq('organization_id', organizationId)
+      .eq('id', createdId);
+  }
+
   await revalidateRetailPaths(supabase, organizationId);
-  return { success: true, data: data as Record<string, unknown> };
+  return { success: true, data: { ...(data as Record<string, unknown>), expiry_date: expiryDate || null } };
 }
 
 export async function updateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<Record<string, unknown>>> {
@@ -336,7 +345,7 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
   if (!parsed.success) {
     return { success: false, error: 'Check product details.', fieldErrors: parsed.error.flatten().fieldErrors };
   }
-  const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName } = parsed.data;
+  const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate } = parsed.data;
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
@@ -355,8 +364,16 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
     return { success: false, error: error?.message || 'Product could not be updated.' };
   }
 
+  if (expiryDate !== undefined) {
+    await supabase
+      .from('products')
+      .update({ expiry_date: expiryDate || null })
+      .eq('organization_id', organizationId)
+      .eq('id', productId);
+  }
+
   await revalidateRetailPaths(supabase, organizationId);
-  return { success: true, data: data as Record<string, unknown> };
+  return { success: true, data: { ...(data as Record<string, unknown>), expiry_date: expiryDate || null } };
 }
 
 export async function deactivateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<{ success: boolean; productId: string }>> {
