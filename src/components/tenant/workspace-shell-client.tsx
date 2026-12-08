@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
+import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Keyboard, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
 import { connectWebUsbPrinter, getConnectedUsbPrinterLabel } from '../../lib/hardware/escpos-bridge';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { VirtualPosKeyboard } from './virtual-pos-keyboard';
@@ -43,6 +43,7 @@ export function WorkspaceShellClient({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
   const [isFullscreen, setIsFullscreen] = React.useState(false);
+  const [keyboardOpen, setKeyboardOpen] = React.useState(false);
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
 
@@ -291,6 +292,20 @@ export function WorkspaceShellClient({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setKeyboardOpen((prev) => !prev)}
+              onPointerDown={(e) => e.preventDefault()}
+              title={keyboardOpen ? 'Minimize On-Screen Keyboard' : 'Activate On-Screen Keyboard'}
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border text-xs font-medium cursor-pointer transition ${
+                keyboardOpen
+                  ? 'border-brand-blue bg-blue-50 text-brand-blue hover:bg-blue-100'
+                  : 'border-[#E5E7EB] text-slate-600 hover:bg-[#F9FAFB]'
+              }`}
+            >
+              <Keyboard className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Keyboard</span>
+            </button>
             {isPosRoute && (
               <div className="relative flex items-center gap-1.5">
                 {usbStatusHint && (
@@ -371,7 +386,11 @@ export function WorkspaceShellClient({
           )}
         </main>
       </div>
-      <VirtualPosKeyboard />
+      <VirtualPosKeyboard
+        open={keyboardOpen}
+        onMinimize={() => setKeyboardOpen(false)}
+        onClose={() => setKeyboardOpen(false)}
+      />
     </div>
   );
 }
