@@ -112,6 +112,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   const [showAllBills, setShowAllBills] = React.useState(false);
   const [ebillOnlyMode, setEbillOnlyMode] = React.useState(false);
   const [birthday, setBirthday] = React.useState('');
+  const [birthdayPreview, setBirthdayPreview] = React.useState(false);
   const [birthdayLocked, setBirthdayLocked] = React.useState(false);
   const [selectedBill, setSelectedBill] = React.useState<EBill | null>(null);
   const [editingName, setEditingName] = React.useState(false);
@@ -362,8 +363,38 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
               {birthdayLocked ? (
                 <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-800 border border-sky-100">
-                  🎂 Birthday: {birthday} (Locked)
+                  🎂 Birthday:{' '}
+                  {new Date(`${birthday}T00:00:00`).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                  })}
                 </span>
+              ) : birthdayPreview ? (
+                <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2 text-xs">
+                  <p className="font-bold text-slate-900">Confirm Your Birthday: {birthday}</p>
+                  <p className="text-[11px] text-slate-600">
+                    Your birthday can only be set <strong>once</strong> and will be locked for birthday offers. Are you sure this is correct?
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBirthdayPreview(false)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBirthdayLocked(true);
+                        setBirthdayPreview(false);
+                      }}
+                      className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700"
+                    >
+                      Confirm &amp; Lock
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <div className="flex items-center gap-1.5">
                   <input
@@ -376,7 +407,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   <button
                     type="button"
                     onClick={() => {
-                      if (birthday) setBirthdayLocked(true);
+                      if (birthday) setBirthdayPreview(true);
                     }}
                     className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700"
                   >
