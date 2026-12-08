@@ -20,6 +20,14 @@ import {
   CheckCircle2,
   Keyboard,
   X,
+  Banknote,
+  CreditCard,
+  UserCheck,
+  Landmark,
+  Bike,
+  Car,
+  FileText,
+  Layers,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { Alert } from '../ui/alert';
@@ -2336,6 +2344,20 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-2">
               {tenderMethods.map(({ id, label }) => {
                 const active = paymentModalMethod === id;
+                const Icon =
+                  id === 'cash'
+                    ? Banknote
+                    : id === 'card'
+                    ? CreditCard
+                    : id === 'credit'
+                    ? UserCheck
+                    : id === 'bank_transfer'
+                    ? Landmark
+                    : id === 'pickme'
+                    ? Bike
+                    : id === 'uber'
+                    ? Car
+                    : FileText;
                 return (
                   <button
                     key={id}
@@ -2358,13 +2380,14 @@ export function RetailPointOfSale({
                         setShowPaymentModal(false);
                       }
                     }}
-                    className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition cursor-pointer ${
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition cursor-pointer ${
                       active
                         ? 'border-brand-blue bg-blue-50 text-brand-blue'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {label}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
                   </button>
                 );
               })}
@@ -2379,9 +2402,10 @@ export function RetailPointOfSale({
                   setSplitError(null);
                   setShowSplitModal(true);
                 }}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               >
-                Split (Cash + Card)
+                <Layers className="h-4 w-4 shrink-0" />
+                <span className="truncate">Split (Cash + Card)</span>
               </button>
             </div>
 
