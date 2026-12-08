@@ -37,7 +37,7 @@ export async function GET() {
   const { data: salesRows } = await supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, subtotal, discount_amount, tax_total, total, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency), retail_sale_items(product_name, quantity, unit_price, line_total)'
+      'id, receipt_number, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .in('customer_id', customerIds)
     .neq('status', 'voided')
@@ -86,6 +86,12 @@ export async function GET() {
       lineTotal: Number(it.line_total || 0),
     }));
 
+    const rawTenders = Array.isArray(sale.retail_sale_tenders) ? sale.retail_sale_tenders : [];
+    const tenders = rawTenders.map((t: { payment_method: string; amount: number }) => ({
+      method: t.payment_method,
+      amount: Number(t.amount || 0),
+    }));
+
     return {
       id: sale.id,
       receiptNumber: sale.receipt_number,
@@ -102,6 +108,9 @@ export async function GET() {
       discountAmount: Number(sale.discount_amount ?? 0),
       taxTotal: Number(sale.tax_total ?? 0),
       total,
+      cashTendered: sale.cash_tendered != null ? Number(sale.cash_tendered) : null,
+      changeDue: sale.change_due != null ? Number(sale.change_due) : null,
+      tenders,
       currency,
       paymentMethod: sale.payment_method,
       items,

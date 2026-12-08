@@ -47,6 +47,9 @@ type EBill = {
   discountAmount: number;
   taxTotal: number;
   total: number;
+  cashTendered?: number | null;
+  changeDue?: number | null;
+  tenders?: Array<{ method: string; amount: number }>;
   currency: string;
   paymentMethod: string;
   items: EBillItem[];
@@ -479,6 +482,62 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   <span>
                     {selectedBill.currency} {selectedBill.total.toFixed(2)}
                   </span>
+                </div>
+
+                {/* Split / Payment Breakdown */}
+                <div className="pt-1.5 border-t border-dashed border-slate-200 space-y-1">
+                  {selectedBill.tenders && selectedBill.tenders.length > 0 ? (
+                    selectedBill.tenders.map((t, i) => (
+                      <div key={i} className="flex justify-between text-slate-600">
+                        <span className="capitalize">
+                          Paid by {t.method === 'bank_transfer' ? 'Transfer' : t.method.replace('_', ' ')}
+                        </span>
+                        <span className="font-medium text-slate-800">
+                          {selectedBill.currency} {t.amount.toFixed(2)}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex justify-between text-slate-600">
+                      <span className="capitalize">Paid by {selectedBill.paymentMethod.replace('_', ' ')}</span>
+                      <span className="font-medium text-slate-800">
+                        {selectedBill.currency} {selectedBill.total.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {selectedBill.cashTendered != null && selectedBill.cashTendered > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Cash Given</span>
+                      <span>
+                        {selectedBill.currency} {selectedBill.cashTendered.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {selectedBill.changeDue != null && selectedBill.changeDue > 0 && (
+                    <div className="flex justify-between text-slate-700 font-semibold">
+                      <span>Cash Balance</span>
+                      <span>
+                        {selectedBill.currency} {selectedBill.changeDue.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Receipt Barcode */}
+                <div className="pt-3 text-center">
+                  <div className="mx-auto flex h-10 w-48 items-stretch justify-center gap-[1.5px] overflow-hidden">
+                    {selectedBill.receiptNumber.split('').map((ch, idx) => (
+                      <React.Fragment key={idx}>
+                        <span className="w-[2px] bg-slate-900" />
+                        <span className="w-[1px] bg-transparent" />
+                        <span className={ch.charCodeAt(0) % 2 === 0 ? 'w-[3px] bg-slate-900' : 'w-[1.5px] bg-slate-900'} />
+                        <span className="w-[1.5px] bg-transparent" />
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  <p className="mt-1 font-mono text-[10px] tracking-widest text-slate-600">
+                    {selectedBill.receiptNumber}
+                  </p>
                 </div>
               </div>
             </div>
