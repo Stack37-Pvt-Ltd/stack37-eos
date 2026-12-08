@@ -658,14 +658,38 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       : isUk
                       ? ['078 381 7872', '077 166 6661']
                       : [];
-                    const estHeight = Math.max(170, 125 + selectedBill.items.length * 10);
+                    const estHeight = Math.max(185, 145 + selectedBill.items.length * 10);
                     const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
-                    let y = 10;
+                    let y = 8;
+
+                    // Load & draw store logo centered on 80mm receipt
+                    const logoPath = isBella
+                      ? '/bella-italia-bw.png'
+                      : isUk
+                      ? '/logos/uk-super-receipt.png'
+                      : '';
+                    if (logoPath) {
+                      try {
+                        const imgRes = await fetch(logoPath);
+                        const blob = await imgRes.blob();
+                        const dataUrl = await new Promise<string>((resolve) => {
+                          const reader = new FileReader();
+                          reader.onloadend = () => resolve(String(reader.result || ''));
+                          reader.readAsDataURL(blob);
+                        });
+                        if (dataUrl) {
+                          doc.addImage(dataUrl, 'PNG', 20, y, 40, 16);
+                          y += 19;
+                        }
+                      } catch {}
+                    }
 
                     doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(14);
-                    doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
-                    y += 5;
+                    if (!logoPath || !isUk) {
+                      doc.setFontSize(14);
+                      doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
+                      y += 5;
+                    }
                     doc.setFontSize(8.5);
                     if (addr) {
                       doc.text(addr, 40, y, { align: 'center' });
@@ -680,7 +704,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       y += 4;
                     }
 
-                    y += 5;
+                    y += 4;
                     doc.setFontSize(10);
                     doc.text(inv, 6, y);
                     y += 4.5;
@@ -691,12 +715,12 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       doc.text(`Customer: ${session.firstName} ${session.lastName}`, 6, y);
                       y += 4.5;
                     }
-                    doc.setFont('helvetica', 'normal');
-                    doc.text('------------------------------------------', 6, y);
-                    y += 5;
+                    doc.setLineDashPattern([1, 1], 0);
+                    doc.line(6, y, 74, y);
+                    y += 4.5;
 
+                    doc.setFont('helvetica', 'normal');
                     for (const it of selectedBill.items) {
-                      doc.setFont('helvetica', 'normal');
                       doc.setFontSize(9);
                       doc.text(it.name.slice(0, 26), 6, y);
                       doc.text(it.lineTotal.toFixed(2), 74, y, { align: 'right' });
@@ -706,9 +730,8 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                       y += 4.5;
                     }
 
-                    doc.setFontSize(8.5);
-                    doc.text('------------------------------------------', 6, y);
-                    y += 5;
+                    doc.line(6, y, 74, y);
+                    y += 4.5;
 
                     doc.text('Subtotal', 6, y);
                     doc.text(`${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}`, 74, y, { align: 'right' });
@@ -749,8 +772,8 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                         : Math.max(0, given - selectedBill.total);
                     doc.text('Balance', 6, y);
                     doc.text(`${selectedBill.currency} ${balance.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 5;
-                    doc.text('------------------------------------------', 6, y);
+                    y += 4;
+                    doc.line(6, y, 74, y);
                     y += 4;
 
                     const svgHtml = renderCode128Svg(inv);
