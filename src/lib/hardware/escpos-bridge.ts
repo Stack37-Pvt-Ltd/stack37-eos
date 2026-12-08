@@ -897,6 +897,8 @@ export type ShiftClosingPayload = {
   chequeSales?: number;
   uberSales: number;
   pickmeSales: number;
+  voidedSales?: number;
+  voidedCount?: number;
   totalSales: number;
   bottomMarginMm?: number;
 };
@@ -953,6 +955,9 @@ export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint
   if ((payload.chequeSales ?? 0) > 0) pushLine(padLR('Cheque Sales', `${payload.currency} ${(payload.chequeSales ?? 0).toFixed(2)}`));
   pushLine(padLR('Uber Sales', `${payload.currency} ${payload.uberSales.toFixed(2)}`));
   pushLine(padLR('PickMe Sales', `${payload.currency} ${payload.pickmeSales.toFixed(2)}`));
+  if ((payload.voidedCount ?? 0) > 0 || (payload.voidedSales ?? 0) > 0) {
+    pushLine(padLR(`Voided (${payload.voidedCount ?? 0})`, `${payload.currency} ${(payload.voidedSales ?? 0).toFixed(2)}`));
+  }
   pushBytes(ESC, 0x45, 0x01);
   pushLine(padLR('TOTAL SALES', `${payload.currency} ${payload.totalSales.toFixed(2)}`));
   pushBytes(ESC, 0x45, 0x00);
@@ -1018,6 +1023,7 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
     <tr><td style="padding:2px 0;">Uber Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.uberSales.toFixed(2)}</td></tr>
     <tr><td style="padding:2px 0;">PickMe Sales</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.pickmeSales.toFixed(2)}</td></tr>
     <tr style="font-size:14px;font-weight:800;"><td style="padding:2px 0;">TOTAL SALES</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${payload.totalSales.toFixed(2)}</td></tr>
+    ${(payload.voidedCount ?? 0) > 0 || (payload.voidedSales ?? 0) > 0 ? `<tr><td style="padding:2px 0;">Voided (${payload.voidedCount ?? 0} ${payload.voidedCount === 1 ? 'bill' : 'bills'}, Excl.)</td><td style="padding:2px 0;text-align:right;">${esc(payload.currency)} ${(payload.voidedSales ?? 0).toFixed(2)}</td></tr>` : ''}
   </table>
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
