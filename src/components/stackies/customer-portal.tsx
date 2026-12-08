@@ -297,8 +297,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-50 px-4 py-8 text-slate-900 flex flex-col items-center justify-between">
-      <div />
+    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-50 px-4 py-8 text-slate-900 flex flex-col items-center justify-center">
       <div className="w-full max-w-md sm:max-w-lg space-y-5">
         {/* Stackies Brand Header */}
         <div className="text-center space-y-2.5">
