@@ -555,6 +555,25 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 <span className="text-lg font-semibold text-sky-600">→</span>
               </button>
             </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-600">
+              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
+                <Receipt className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <span className="font-medium">Paperless E-Bills</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
+                <Award className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <span className="font-medium">Cross-Store Loyalty</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
+                <CheckCircle2 className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <span className="font-medium">Member-Only Deals</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-xl bg-sky-50/70 px-3 py-2 border border-sky-100">
+                <Store className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                <span className="font-medium">Instant Checkout</span>
+              </div>
+            </div>
           </div>
         ) : (
         <div className="rounded-3xl bg-white p-5 sm:p-6 text-slate-900 shadow-xl shadow-sky-100 border border-sky-100 space-y-3.5">
@@ -624,6 +643,27 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
 
           {mode === 'register' && registerStep === 'details' && (
             <form onSubmit={handleRegister} autoComplete="on" className="space-y-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-slate-600">
+                  4-Digit Login PIN *
+                </label>
+                <div className="relative mt-1">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-sky-500" />
+                  <input
+                    type="password"
+                    name="password"
+                    autoComplete="new-password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    className="w-full rounded-lg border border-sky-200 bg-sky-50/30 pl-9 pr-3 py-2 text-sm tracking-widest focus:border-sky-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-slate-600">
@@ -657,44 +697,6 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                  Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  name="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="07X XXX XXXX"
-                  className="mt-1 w-full rounded-lg border border-sky-200 bg-sky-50/30 px-3 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                  4-Digit Login PIN *
-                </label>
-                <div className="relative mt-1">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-sky-500" />
-                  <input
-                    type="password"
-                    name="password"
-                    autoComplete="new-password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    required
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="••••"
-                    className="w-full rounded-lg border border-sky-200 bg-sky-50/30 pl-9 pr-3 py-2 text-sm tracking-widest focus:border-sky-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
               <label className="flex items-start gap-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-2.5 text-xs text-slate-600 cursor-pointer">
                 <input
                   type="checkbox"
@@ -706,8 +708,16 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
                 />
                 <span>
-                  I agree to receive e-bills and allow Stack37 &amp; partner businesses to use my details for
-                  loyalty rewards and marketing updates.
+                  I agree to the{' '}
+                  <a
+                    href="https://stack37.com/terms-and-conditions/stackies"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800"
+                  >
+                    Stackies Terms &amp; Conditions
+                  </a>{' '}
+                  and consent to Stack37 storing my details.
                 </span>
               </label>
 
