@@ -496,7 +496,7 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
           <img
             src="/logos/stackies-logo-transparent.png"
             alt="Stackies"
-            className="mx-auto h-11 w-auto"
+            className="mx-auto h-9 w-auto"
           />
         </div>
 
