@@ -40,7 +40,7 @@ export default async function RetailOperationsPage(props: {
 
   const supabase = await createClient();
   let branches: Array<{ id: string; name: string }> = [];
-  let products: Array<{ id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price?: number; category_name?: string; expiry_date?: string | null; quantity: number }> = [];
+  let products: Array<{ id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price?: number; category_name?: string; quantity: number }> = [];
   let dashboard: { salesToday: number; grossSalesToday: number; itemsSoldToday: number; activeProducts: number; lowStockProducts: number; pendingDraftReviews: number; currency: string } | null = null;
   let loadError: string | undefined;
   let inventoryPermission = false;
@@ -74,7 +74,7 @@ export default async function RetailOperationsPage(props: {
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
       const catalogRows = Array.isArray(catalogData) ? catalogData : [];
-      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; expiry_date?: string | null; quantity: number }) => ({
+      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; quantity: number }) => ({
         id: product.id,
         name: product.name,
         sku: product.sku,
@@ -82,7 +82,6 @@ export default async function RetailOperationsPage(props: {
         selling_price: Number(product.selling_price),
         cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
         category_name: product.category_name || undefined,
-        expiry_date: product.expiry_date || null,
         quantity: Number(product.quantity || 0),
       }));
       dashboard = totals as typeof dashboard;
