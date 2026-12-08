@@ -804,23 +804,23 @@ export async function printThermalReceiptIframe(
   <div style="font-weight:700;color:#000;">
   <div style="text-align:center;">
     ${logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(payload.storeName)}" style="max-width:44mm;max-height:26mm;margin:0 auto 4px auto;display:block;filter:grayscale(100%) contrast(200%);" />` : ''}
-    ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:15px;font-weight:500;letter-spacing:0.2px;color:#1e293b;">${esc(payload.storeName)}</div>`}
-    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;font-weight:400;color:#334155;">${esc(payload.branchName)}</div>` : ''}
-    ${storeAddress ? `<div style="font-size:11px;font-weight:400;color:#334155;">${esc(storeAddress)}</div>` : ''}
+    ${logoSrc && payload.storeName.toLowerCase().includes('uk') ? '' : `<div style="font-size:16px;letter-spacing:0.2px;">${esc(payload.storeName)}</div>`}
+    ${payload.branchName && payload.branchName.toLowerCase() !== 'headquarters' ? `<div style="font-size:12px;">${esc(payload.branchName)}</div>` : ''}
+    ${storeAddress ? `<div style="font-size:11px;">${esc(storeAddress)}</div>` : ''}
     ${
       storePhone
         ? storePhone
             .split('/')
             .map((p) => p.trim())
             .filter(Boolean)
-            .map((p) => `<div style="font-size:11px;font-weight:400;color:#334155;">${esc(p)}</div>`)
+            .map((p) => `<div style="font-size:11px;">${esc(p)}</div>`)
             .join('')
         : ''
     }
-    ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;font-weight:400;color:#334155;">Open: 10 AM - 11 PM</div>` : ''}
+    ${payload.storeName.toLowerCase().includes('uk') ? `<div style="font-size:11px;">Open: 10 AM - 11 PM</div>` : ''}
   </div>
-  <div style="margin-top:34px;font-size:12px;font-weight:700;color:#0f172a;">${esc(invoiceNo)}</div>
-  <div style="font-size:11px;font-weight:400;color:#475569;">${esc(
+  <div style="margin-top:34px;font-size:12px;">${esc(invoiceNo)}</div>
+  <div style="font-size:11px;">${esc(
     (() => {
       const d = new Date(payload.createdAt);
       const dateStr = new Intl.DateTimeFormat('en-CA', {
@@ -841,7 +841,6 @@ export async function printThermalReceiptIframe(
       return `${dateStr}, ${timeStr}`;
     })()
   )}</div>
-  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;">Customer: ${esc(payload.customerName)}${payload.customerPhone ? ` (${esc(payload.customerPhone)})` : ''}</div>` : ''}
   </div>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
