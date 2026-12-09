@@ -48,7 +48,7 @@ export default async function SalesPage(props: {
   let query = supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, status, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, status, void_reason, payment_edited_at, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organization.id)
     .gte('created_at', startOfDay)
@@ -103,6 +103,8 @@ export default async function SalesPage(props: {
       id: row.id,
       receipt_number: row.receipt_number,
       status: (row as { status?: string | null }).status ?? null,
+      void_reason: (row as { void_reason?: string | null }).void_reason ?? null,
+      payment_edited_at: (row as { payment_edited_at?: string | null }).payment_edited_at ?? null,
       customer_label: customerLabel,
       customer_phone: customerPhone,
       payment_method: row.payment_method,

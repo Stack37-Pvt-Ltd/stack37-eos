@@ -2,7 +2,13 @@
 
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Printer, Receipt } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, MoreVertical, Printer, Receipt } from 'lucide-react';
+import {
+  setMyManagerPinAction,
+  updateSalePaymentWithManagerPinAction,
+  verifyManagerPinAction,
+  voidSaleWithManagerPinAction,
+} from '../../lib/actions/sales-manager';
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
@@ -10,6 +16,8 @@ export type DailySaleEntry = {
   id: string;
   receipt_number: string;
   status?: string | null;
+  void_reason?: string | null;
+  payment_edited_at?: string | null;
   customer_label: string;
   customer_phone?: string | null;
   payment_method: string;
@@ -103,6 +111,26 @@ export function DailySalesLog({
   const [printingId, setPrintingId] = React.useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = React.useState('');
   const [showCloseShift, setShowCloseShift] = React.useState(false);
+  const [showPinGate, setShowPinGate] = React.useState(false);
+  const [pinInput, setPinInput] = React.useState('');
+  const [pinError, setPinError] = React.useState<string | null>(null);
+  const [pinBusy, setPinBusy] = React.useState(false);
+  const [showSetPin, setShowSetPin] = React.useState(false);
+  const [newManagerPin, setNewManagerPin] = React.useState('');
+
+  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
+  const [voidTarget, setVoidTarget] = React.useState<DailySaleEntry | null>(null);
+  const [voidReason, setVoidReason] = React.useState('Duplicate Bill');
+  const [voidCustomNote, setVoidCustomNote] = React.useState('');
+  const [voidPin, setVoidPin] = React.useState('');
+  const [voidError, setVoidError] = React.useState<string | null>(null);
+  const [voidBusy, setVoidBusy] = React.useState(false);
+
+  const [editPayTarget, setEditPayTarget] = React.useState<DailySaleEntry | null>(null);
+  const [editTenders, setEditTenders] = React.useState<Array<{ method: string; amount: string }>>([]);
+  const [editPayPin, setEditPayPin] = React.useState('');
+  const [editPayError, setEditPayError] = React.useState<string | null>(null);
+  const [editPayBusy, setEditPayBusy] = React.useState(false);
   const [openingCash, setOpeningCash] = React.useState<number>(0);
 
   React.useEffect(() => {
@@ -354,9 +382,15 @@ export function DailySalesLog({
           </div>
           <button
             type="button"
-            onClick={() => setShowCloseShift(true)}
-            className="h-10 rounded-lg bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-blue/90 transition cursor-pointer"
+            onClick={() => {
+              setPinInput('');
+              setPinError(null);
+              setShowSetPin(false);
+              setShowPinGate(true);
+            }}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-blue/90 transition cursor-pointer"
           >
+            <Lock className="h-3.5 w-3.5" />
             Close Shift
           </button>
         </div>
@@ -536,8 +570,16 @@ export function DailySalesLog({
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                       <span>{formatInvoiceNumber(sale.receipt_number)}</span>
                       {sale.status === 'voided' && (
-                        <span className="ml-2 inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                        <span
+                          title={sale.void_reason || 'Voided'}
+                          className="ml-2 inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700"
+                        >
                           Voided
+                        </span>
+                      )}
+                      {sale.payment_edited_at && sale.status !== 'voided' && (
+                        <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                          Edited
                         </span>
                       )}
                     </td>
@@ -568,15 +610,73 @@ export function DailySalesLog({
                       {formatCurrency(Number(sale.total || 0), currency)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleReprint(sale)}
-                        disabled={printingId === sale.id}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
-                      >
-                        <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        {printingId === sale.id ? 'Printing...' : 'Reprint'}
-                      </button>
+                      <div className="relative inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleReprint(sale)}
+                          disabled={printingId === sale.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+                        >
+                          <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          {printingId === sale.id ? 'Printing...' : 'Reprint'}
+                        </button>
+                        {sale.status !== 'voided' && (
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuId((cur) => (cur === sale.id ? null : sale.id))}
+                            aria-label="Order actions"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                        )}
+                        {openMenuId === sale.id && (
+                          <div className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-slate-200 bg-white py-1 text-left shadow-lg">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setEditPayTarget(sale);
+                                setEditPayPin('');
+                                setEditPayError(null);
+                                const initialTenders =
+                                  Array.isArray(sale.tenders) && sale.tenders.length > 0
+                                    ? sale.tenders.map((t) => ({
+                                        method: t.tender_type === 'external_card' ? 'card' : t.tender_type,
+                                        amount: String(t.amount),
+                                      }))
+                                    : [
+                                        {
+                                          method:
+                                            sale.payment_method === 'external_card'
+                                              ? 'card'
+                                              : sale.payment_method,
+                                          amount: String(sale.total),
+                                        },
+                                      ];
+                                setEditTenders(initialTenders);
+                              }}
+                              className="block w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              Change Payment
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setVoidTarget(sale);
+                                setVoidReason('Duplicate Bill');
+                                setVoidCustomNote('');
+                                setVoidPin('');
+                                setVoidError(null);
+                              }}
+                              className="block w-full px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                            >
+                              Void Order
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -585,6 +685,299 @@ export function DailySalesLog({
           </div>
         )}
       </div>
+      {/* Manager PIN Gate for Close Shift */}
+      {showPinGate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-bold text-slate-900">Branch Manager PIN Required</h3>
+              <button
+                type="button"
+                onClick={() => setShowPinGate(false)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-700"
+              >
+                Close
+              </button>
+            </div>
+            {pinError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {pinError}
+              </div>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPinError(null);
+                setPinBusy(true);
+                const res = await verifyManagerPinAction({ organizationId: organizationId || '', pin: pinInput });
+                setPinBusy(false);
+                if (!res.ok) {
+                  setPinError(res.error || 'Invalid PIN');
+                  return;
+                }
+                setShowPinGate(false);
+                setShowCloseShift(true);
+              }}
+              className="space-y-3"
+            >
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter Manager PIN (4-6 digits)"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tracking-widest focus:border-brand-blue focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={pinBusy}
+                className="w-full rounded-lg bg-brand-blue py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-60"
+              >
+                {pinBusy ? 'Verifying...' : 'Unlock Sales Balance'}
+              </button>
+            </form>
+
+            <div className="border-t border-slate-200 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSetPin((v) => !v)}
+                className="text-xs font-semibold text-brand-blue hover:underline"
+              >
+                {showSetPin ? 'Hide Set Manager PIN' : 'Set / Change My Manager PIN'}
+              </button>
+              {showSetPin && (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={newManagerPin}
+                    onChange={(e) => setNewManagerPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="New 4-6 digit PIN"
+                    className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await setMyManagerPinAction({ organizationId: organizationId || '', pin: newManagerPin });
+                      if (!res.ok) {
+                        setPinError(res.error || 'Could not set PIN');
+                      } else {
+                        setPinError(null);
+                        setNewManagerPin('');
+                        setShowSetPin(false);
+                      }
+                    }}
+                    className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Save PIN
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Void Order Modal */}
+      {voidTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-slate-900">
+              Void Order {formatInvoiceNumber(voidTarget.receipt_number)}
+            </h3>
+            {voidError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {voidError}
+              </div>
+            )}
+            <div className="space-y-2 text-xs">
+              <label className="block font-semibold text-slate-600">Void Reason *</label>
+              <select
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              >
+                <option value="Duplicate Bill">Duplicate Bill</option>
+                <option value="Customer Cancelled">Customer Cancelled</option>
+                <option value="Wrong Item / Quantity">Wrong Item / Quantity</option>
+                <option value="Wrong Price / Discount">Wrong Price / Discount</option>
+                <option value="Payment Failed">Payment Failed</option>
+                <option value="Other">Other</option>
+              </select>
+              {voidReason === 'Other' && (
+                <input
+                  type="text"
+                  value={voidCustomNote}
+                  onChange={(e) => setVoidCustomNote(e.target.value)}
+                  placeholder="Enter reason..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+              )}
+              <label className="block font-semibold text-slate-600">Branch Manager PIN *</label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={voidPin}
+                onChange={(e) => setVoidPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter Manager PIN"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tracking-widest"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setVoidTarget(null)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={voidBusy}
+                onClick={async () => {
+                  setVoidError(null);
+                  const finalReason = voidReason === 'Other' ? voidCustomNote.trim() : voidReason;
+                  setVoidBusy(true);
+                  const res = await voidSaleWithManagerPinAction({
+                    organizationId: organizationId || '',
+                    saleId: voidTarget.id,
+                    pin: voidPin,
+                    reason: finalReason,
+                  });
+                  setVoidBusy(false);
+                  if (!res.ok) {
+                    setVoidError(res.error || 'Could not void order.');
+                    return;
+                  }
+                  setVoidTarget(null);
+                  router.refresh();
+                }}
+                className="rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                {voidBusy ? 'Voiding...' : 'Confirm Void'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change / Split Payment Modal */}
+      {editPayTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-slate-900">
+              Change Payment · {formatInvoiceNumber(editPayTarget.receipt_number)}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Bill Total: <strong>{formatCurrency(Number(editPayTarget.total || 0), currency)}</strong>
+            </p>
+            {editPayError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {editPayError}
+              </div>
+            )}
+            <div className="space-y-2">
+              {editTenders.map((t, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <select
+                    value={t.method}
+                    onChange={(e) =>
+                      setEditTenders((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, method: e.target.value } : row))
+                      )
+                    }
+                    className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="bank_transfer">Account Transfer</option>
+                    <option value="credit">Credit</option>
+                    <option value="cheque">Cheque</option>
+                    <option value="uber">Uber</option>
+                    <option value="pickme">PickMe</option>
+                  </select>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={t.amount}
+                    onChange={(e) =>
+                      setEditTenders((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, amount: e.target.value } : row))
+                      )
+                    }
+                    className="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                  {editTenders.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setEditTenders((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-xs font-semibold text-rose-600"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setEditTenders((prev) => [...prev, { method: 'cash', amount: '0' }])}
+                className="text-xs font-semibold text-brand-blue hover:underline"
+              >
+                + Add Split Payment
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">Branch Manager PIN *</label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={editPayPin}
+                onChange={(e) => setEditPayPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter Manager PIN"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tracking-widest"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditPayTarget(null)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={editPayBusy}
+                onClick={async () => {
+                  setEditPayError(null);
+                  setEditPayBusy(true);
+                  const res = await updateSalePaymentWithManagerPinAction({
+                    organizationId: organizationId || '',
+                    saleId: editPayTarget.id,
+                    pin: editPayPin,
+                    tenders: editTenders.map((t) => ({ method: t.method, amount: Number(t.amount || 0) })),
+                  });
+                  setEditPayBusy(false);
+                  if (!res.ok) {
+                    setEditPayError(res.error || 'Could not update payment.');
+                    return;
+                  }
+                  setEditPayTarget(null);
+                  router.refresh();
+                }}
+                className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-60"
+              >
+                {editPayBusy ? 'Saving...' : 'Save Payment'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
