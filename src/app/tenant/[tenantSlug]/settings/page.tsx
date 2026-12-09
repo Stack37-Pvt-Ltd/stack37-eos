@@ -7,6 +7,7 @@ import { BusinessConfigurationForm } from '../../../../components/tenant/busines
 import { BillSettingsForm } from '../../../../components/tenant/bill-settings-form';
 import { CustomerDisplaySettingsForm } from '../../../../components/tenant/customer-display-settings-form';
 import { CountrySettingsForm } from '../../../../components/tenant/country-settings-form';
+import { ManagerPinSettingsCard } from '../../../../components/tenant/manager-pin-settings-card';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -66,6 +67,12 @@ export default async function TenantSettingsPage(props: {
       <CountrySettingsForm
         organizationId={organization.id}
         initialCountryCode={configData.organization.countryCode || 'LK'}
+      />
+
+      {/* Branch Manager PIN */}
+      <ManagerPinSettingsCard
+        organizationId={organization.id}
+        role={membership.is_owner ? 'owner' : 'branch_manager'}
       />
     </div>
   );
