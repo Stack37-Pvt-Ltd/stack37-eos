@@ -27,9 +27,9 @@ async function verifyManagerPinInternal(organizationId: string, pin: string): Pr
   const admin = getStackiesAdminClient();
   const { data: rows } = await admin
     .from('organization_members')
-    .select('id, role, manager_pin_hash')
+    .select('id, is_owner, manager_pin_hash')
     .eq('organization_id', organizationId)
-    .in('role', ['owner', 'admin', 'branch_manager'])
+    .eq('is_owner', true)
     .not('manager_pin_hash', 'is', null);
 
   for (const row of rows || []) {
@@ -66,12 +66,12 @@ export async function setMyManagerPinAction(input: {
   const admin = getStackiesAdminClient();
   const { data: membership } = await admin
     .from('organization_members')
-    .select('id, role')
+    .select('id, is_owner')
     .eq('organization_id', input.organizationId)
     .eq('user_id', userData.user.id)
     .maybeSingle();
 
-  if (!membership || !MANAGER_ROLES.has(String(membership.role).toLowerCase())) {
+  if (!membership || !membership.is_owner) {
     return { ok: false, error: 'Only a Branch Manager or above can set a Manager PIN.' };
   }
 
