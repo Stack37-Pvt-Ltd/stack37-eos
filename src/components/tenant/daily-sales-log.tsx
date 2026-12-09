@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Lock, MoreVertical, Printer, Receipt } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Lock, MoreVertical, Printer, Receipt } from 'lucide-react';
 import {
   setMyManagerPinAction,
   updateSalePaymentWithManagerPinAction,
@@ -112,6 +112,8 @@ export function DailySalesLog({
   const [invoiceSearch, setInvoiceSearch] = React.useState('');
   const [showCloseShift, setShowCloseShift] = React.useState(false);
   const [showPinGate, setShowPinGate] = React.useState(false);
+  const [pinTarget, setPinTarget] = React.useState<'close_shift' | 'daily_total'>('close_shift');
+  const [dailyTotalUnlocked, setDailyTotalUnlocked] = React.useState(false);
   const [pinInput, setPinInput] = React.useState('');
   const [pinError, setPinError] = React.useState<string | null>(null);
   const [pinBusy, setPinBusy] = React.useState(false);
@@ -378,11 +380,32 @@ export function DailySalesLog({
           </div>
           <div className="text-right">
             <p className="text-xs font-medium text-slate-500">Daily Total</p>
-            <p className="text-lg font-semibold text-slate-900">{formatCurrency(totalRevenue, currency)}</p>
+            <div className="flex items-center justify-end gap-1.5">
+              <p className="text-lg font-semibold text-slate-900">
+                {dailyTotalUnlocked ? formatCurrency(totalRevenue, currency) : '••••••'}
+              </p>
+              {!dailyTotalUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinTarget('daily_total');
+                    setPinInput('');
+                    setPinError(null);
+                    setShowSetPin(false);
+                    setShowPinGate(true);
+                  }}
+                  aria-label="Reveal Daily Total"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <button
             type="button"
             onClick={() => {
+              setPinTarget('close_shift');
               setPinInput('');
               setPinError(null);
               setShowSetPin(false);
@@ -656,7 +679,7 @@ export function DailySalesLog({
                                       ];
                                 setEditTenders(initialTenders);
                               }}
-                              className="block w-full px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                              className="block w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
                               Change Payment
                             </button>
@@ -670,9 +693,16 @@ export function DailySalesLog({
                                 setVoidPin('');
                                 setVoidError(null);
                               }}
-                              className="block w-full px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                              className="block w-full px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50"
                             >
                               Void Order
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setOpenMenuId(null)}
+                              className="block w-full border-t border-slate-100 px-3 py-2 text-left text-xs font-medium text-slate-500 hover:bg-slate-50"
+                            >
+                              Cancel
                             </button>
                           </div>
                         )}
@@ -716,7 +746,11 @@ export function DailySalesLog({
                   return;
                 }
                 setShowPinGate(false);
-                setShowCloseShift(true);
+                if (pinTarget === 'daily_total') {
+                  setDailyTotalUnlocked(true);
+                } else {
+                  setShowCloseShift(true);
+                }
               }}
               className="space-y-3"
             >
