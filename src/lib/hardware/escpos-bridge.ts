@@ -773,10 +773,10 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
       (l) => `
       <tr>
         <td style="padding:3px 0;vertical-align:top;">
-          <div style="font-weight:400;font-size:12px;color:#1e293b;">${esc(l.name)}</div>
-          <div style="font-size:11px;font-weight:400;color:#475569;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
+          <div style="font-weight:700;font-size:12px;color:#000;">${esc(l.name)}</div>
+          <div style="font-size:11px;font-weight:700;color:#000;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
         </td>
-        <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:400;font-size:12px;color:#1e293b;">
+        <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:700;font-size:12px;color:#000;">
           ${l.lineTotal.toFixed(2)}
         </td>
       </tr>`
@@ -852,7 +852,7 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
-  <table style="width:100%;border-collapse:collapse;font-weight:400;color:#334155;">
+  <table style="width:100%;border-collapse:collapse;font-weight:700;color:#000;">
     <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
     ${
       payload.discountAmount > 0
@@ -876,12 +876,13 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <div style="text-align:center;">
     ${renderCode128Svg(invoiceNo)}
-    <div style="font-size:10px;font-weight:400;letter-spacing:0.5px;margin-bottom:6px;color:#334155;">${esc(invoiceNo)}</div>
+    <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;color:#000;">${esc(invoiceNo)}</div>
   </div>
-  <div style="text-align:center;font-size:12px;font-weight:400;color:#334155;">Thank you for shopping with us!</div>
-  <div style="text-align:center;font-size:10px;font-weight:400;margin-top:2px;color:#475569;">Billed with Stackies</div>
+  <div style="text-align:center;font-size:12px;font-weight:700;color:#000;">Thank you for shopping with us!</div>
+  <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;color:#000;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  </div>`;
 
   return fragmentHtml;
 }
@@ -1040,7 +1041,8 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   </table>
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>`;
+  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  </div>`;
 
   await printHtmlInPage(fragmentHtml);
 }
