@@ -66,7 +66,11 @@ function formatPaymentMethod(method: string) {
   if (method === 'bank_transfer') return 'Account Transfer';
   if (method === 'credit') return 'Credit';
   if (method === 'cheque') return 'Cheque';
-  return method.replace(/_/g, ' ');
+  if (method === 'uber') return 'Uber';
+  if (method === 'pickme') return 'PickMe';
+  return method
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 export function DailySalesLog({
