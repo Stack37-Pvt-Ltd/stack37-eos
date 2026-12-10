@@ -64,6 +64,16 @@ body {
   background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 45%, #ffffff 100%);
 }
 
+.workspace-sidebar {
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-color: #bae6fd;
+}
+
+.workspace-header {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+
 button, input, select, textarea { font-family: inherit; }
 button:not(:disabled), select:not(:disabled) { cursor: pointer; }
 a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
