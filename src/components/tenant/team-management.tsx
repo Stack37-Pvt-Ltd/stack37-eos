@@ -204,6 +204,7 @@ export function TeamManagement({ organizationName, roster, rosterError, actions,
 }
 
 const FEATURE_TOGGLES = [
+  { id: 'overview', label: 'Overview' },
   { id: 'pos', label: 'POS' },
   { id: 'sales', label: 'Sales' },
   { id: 'customers', label: 'Customers' },
