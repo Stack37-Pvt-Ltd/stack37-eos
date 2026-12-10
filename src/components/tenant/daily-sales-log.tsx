@@ -490,6 +490,14 @@ export function DailySalesLog({
                 </span>
                 <span className="font-semibold font-mono text-rose-700">{formatCurrency(voidedSales, currency)}</span>
               </div>
+              {todayRefundsTotal > 0 && (
+                <div className="flex items-center justify-between bg-purple-50/70 px-3 py-1">
+                  <span className="text-purple-700">Refunds (Deducted)</span>
+                  <span className="font-semibold font-mono text-purple-700">
+                    -{formatCurrency(todayRefundsTotal, currency)}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
                 <span className="text-slate-800">Total Sales</span>
                 <span className="font-mono text-brand-blue">{formatCurrency(totalRevenue, currency)}</span>
