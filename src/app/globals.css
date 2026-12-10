@@ -65,13 +65,13 @@ body {
 }
 
 .workspace-sidebar {
-  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
-  border-color: #bae6fd;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+  border-color: #bae6fd !important;
 }
 
 .workspace-header {
-  background: #f0f9ff;
-  border-color: #bae6fd;
+  background: #f0f9ff !important;
+  border-color: #bae6fd !important;
 }
 
 button, input, select, textarea { font-family: inherit; }
