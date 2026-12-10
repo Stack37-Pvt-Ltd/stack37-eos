@@ -41,7 +41,7 @@ export async function assertTeamManagerPermission(
   // 1. Fetch caller membership scoped to organizationId and userId
   const { data: member, error: memberError } = await supabase
     .from('organization_members')
-    .select('id, is_owner, status')
+    .select('id, is_owner, status, feature_access')
     .eq('organization_id', organizationId)
     .eq('user_id', userId)
     .maybeSingle();
@@ -60,6 +60,15 @@ export async function assertTeamManagerPermission(
       authorized: true,
       membershipId: member.id,
       isOwner: true,
+    };
+  }
+
+  const featureAccess = (member as { feature_access?: string[] | null }).feature_access;
+  if (Array.isArray(featureAccess) && featureAccess.includes('team')) {
+    return {
+      authorized: true,
+      membershipId: member.id,
+      isOwner: false,
     };
   }
 
