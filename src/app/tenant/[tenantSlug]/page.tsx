@@ -40,7 +40,7 @@ export default async function TenantOverviewPage(props: {
   const [{ data: todaySales }, { data: products }, { data: balances }] = await Promise.all([
     supabase
       .from('retail_sales')
-      .select('id, receipt_number, total, payment_method, status, void_reason, payment_edited_at, created_at, retail_sale_items(product_name, quantity, line_total)')
+      .select('id, receipt_number, total, payment_method, status, void_reason, payment_edited_at, created_at, retail_sale_items(product_id, product_name, quantity, line_total)')
       .eq('organization_id', organization.id)
       .gte('created_at', startIso)
       .lte('created_at', endIso)
@@ -48,7 +48,7 @@ export default async function TenantOverviewPage(props: {
       .limit(500),
     supabase
       .from('products')
-      .select('id, name, expiry_date')
+      .select('id, name, expiry_date, cost_price')
       .eq('organization_id', organization.id)
       .eq('is_active', true)
       .limit(1000),
@@ -63,8 +63,14 @@ export default async function TenantOverviewPage(props: {
   const totalSalesToday = activeSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
   const billCount = activeSales.length;
 
+  const costByProduct = new Map<string, number>();
+  for (const p of products || []) {
+    costByProduct.set(p.id, Number((p as { cost_price?: number | null }).cost_price || 0));
+  }
+
   const channelTotals = { cash: 0, card: 0, uber: 0, pickme: 0, bank_transfer: 0 };
   const productTotals = new Map<string, { name: string; qty: number; revenue: number }>();
+  let totalCostToday = 0;
 
   for (const sale of activeSales) {
     const pm = sale.payment_method;
@@ -76,13 +82,18 @@ export default async function TenantOverviewPage(props: {
     else if (pm === 'bank_transfer') channelTotals.bank_transfer += amt;
 
     const items = Array.isArray(sale.retail_sale_items) ? sale.retail_sale_items : [];
-    for (const it of items as Array<{ product_name: string; quantity: number; line_total: number }>) {
+    for (const it of items as Array<{ product_id?: string | null; product_name: string; quantity: number; line_total: number }>) {
+      const qty = Number(it.quantity || 0);
+      if (it.product_id) {
+        totalCostToday += qty * (costByProduct.get(it.product_id) || 0);
+      }
       const cur = productTotals.get(it.product_name) || { name: it.product_name, qty: 0, revenue: 0 };
-      cur.qty += Number(it.quantity || 0);
+      cur.qty += qty;
       cur.revenue += Number(it.line_total || 0);
       productTotals.set(it.product_name, cur);
     }
   }
+  const estimatedProfitToday = totalSalesToday - totalCostToday;
 
   const topProducts = Array.from(productTotals.values())
     .sort((a, b) => b.revenue - a.revenue)
@@ -141,7 +152,9 @@ export default async function TenantOverviewPage(props: {
             <TrendingUp className="h-4 w-4 text-sky-100" />
           </div>
           <p className="mt-2 text-2xl font-bold">{fmt(totalSalesToday)}</p>
-          <p className="mt-1 text-xs text-sky-100">{billCount} completed bills</p>
+          <p className="mt-1 text-xs text-sky-100">
+            {billCount} bills · Est. Profit: <strong>{fmt(estimatedProfitToday)}</strong>
+          </p>
         </div>
 
         <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-md shadow-sky-100/70">
