@@ -4,6 +4,7 @@ import { createClient } from '../../../../lib/supabase/server';
 import { normalizeBranchRelation } from '../../../../lib/retail/branch-assignment';
 import { DailySalesLog, type DailySaleEntry } from '../../../../components/tenant/daily-sales-log';
 import { getLocalDayBounds, getLocalTodayDateString, resolveBusinessTimezone } from '../../../../lib/localization/timezone';
+import { getStackiesAdminClient } from '../../../../lib/stackies/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +63,8 @@ export default async function SalesPage(props: {
 
   const { data: rows } = await query;
 
-  let refundQuery = supabase
+  const admin = getStackiesAdminClient();
+  let refundQuery = admin
     .from('retail_sale_refunds')
     .select('refund_amount, payment_method')
     .eq('organization_id', organization.id)
