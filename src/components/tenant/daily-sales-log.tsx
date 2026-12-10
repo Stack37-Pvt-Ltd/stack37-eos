@@ -4,6 +4,7 @@ import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Eye, Lock, MoreVertical, Printer, Receipt } from 'lucide-react';
 import {
+  refundSaleItemsWithManagerPinAction,
   setMyManagerPinAction,
   updateSalePaymentWithManagerPinAction,
   verifyManagerPinAction,
@@ -18,6 +19,7 @@ export type DailySaleEntry = {
   status?: string | null;
   void_reason?: string | null;
   payment_edited_at?: string | null;
+  refunded_amount?: number;
   customer_label: string;
   customer_phone?: string | null;
   payment_method: string;
@@ -93,6 +95,8 @@ export function DailySalesLog({
   storeAddress,
   storePhone,
   logoUrl,
+  todayRefundsTotal = 0,
+  todayCashRefundsTotal = 0,
 }: {
   organizationId?: string;
   sales: DailySaleEntry[];
@@ -105,6 +109,8 @@ export function DailySalesLog({
   storeAddress?: string | null;
   storePhone?: string | null;
   logoUrl?: string | null;
+  todayRefundsTotal?: number;
+  todayCashRefundsTotal?: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -133,6 +139,14 @@ export function DailySalesLog({
   const [editPayPin, setEditPayPin] = React.useState('');
   const [editPayError, setEditPayError] = React.useState<string | null>(null);
   const [editPayBusy, setEditPayBusy] = React.useState(false);
+
+  const [refundTarget, setRefundTarget] = React.useState<DailySaleEntry | null>(null);
+  const [refundQtys, setRefundQtys] = React.useState<Record<number, number>>({});
+  const [refundMethod, setRefundMethod] = React.useState<'cash' | 'card' | 'store_credit'>('cash');
+  const [refundReason, setRefundReason] = React.useState('Customer Return / Exchange');
+  const [refundPin, setRefundPin] = React.useState('');
+  const [refundError, setRefundError] = React.useState<string | null>(null);
+  const [refundBusy, setRefundBusy] = React.useState(false);
   const [openingCash, setOpeningCash] = React.useState<number>(0);
 
   React.useEffect(() => {
@@ -248,9 +262,10 @@ export function DailySalesLog({
     }
   }
 
-  const totalRevenue = sales.reduce(
-    (sum, s) => (s.status === 'voided' ? sum : sum + Number(s.total || 0)),
-    0
+  const totalRevenue = Math.max(
+    0,
+    sales.reduce((sum, s) => (s.status === 'voided' ? sum : sum + Number(s.total || 0)), 0) -
+      todayRefundsTotal
   );
   const transactionCount = sales.length;
 
@@ -605,6 +620,11 @@ export function DailySalesLog({
                           Edited
                         </span>
                       )}
+                      {(sale.refunded_amount ?? 0) > 0 && sale.status !== 'voided' && (
+                        <span className="ml-2 inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-purple-700">
+                          Partial Refund
+                        </span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">{sale.customer_label}</td>
                     {branches.length > 1 && (
@@ -682,6 +702,21 @@ export function DailySalesLog({
                               className="block w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
                               Change Payment
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setRefundTarget(sale);
+                                setRefundQtys({});
+                                setRefundMethod('cash');
+                                setRefundReason('Customer Return / Exchange');
+                                setRefundPin('');
+                                setRefundError(null);
+                              }}
+                              className="block w-full px-3 py-2 text-left text-xs font-medium text-purple-700 hover:bg-purple-50"
+                            >
+                              Refund / Return Item
                             </button>
                             <button
                               type="button"
@@ -1007,6 +1042,124 @@ export function DailySalesLog({
                 className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-60"
               >
                 {editPayBusy ? 'Saving...' : 'Save Payment'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Refund / Return Item Modal */}
+      {refundTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-slate-900">
+              Refund / Return · {formatInvoiceNumber(refundTarget.receipt_number)}
+            </h3>
+            {refundError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {refundError}
+              </div>
+            )}
+            <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs border border-slate-200 rounded-lg p-2">
+              {refundTarget.items.map((it, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 gap-2">
+                  <div>
+                    <p className="font-semibold text-slate-800">{it.name}</p>
+                    <p className="text-[11px] text-slate-500">
+                      Sold: {it.qty} × {formatCurrency(it.unitPrice, currency)}
+                    </p>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={it.qty}
+                    value={refundQtys[idx] ?? 0}
+                    onChange={(e) =>
+                      setRefundQtys((prev) => ({
+                        ...prev,
+                        [idx]: Math.max(0, Math.min(it.qty, Number(e.target.value || 0))),
+                      }))
+                    }
+                    className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs text-right"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-600">Refund Method</label>
+                <select
+                  value={refundMethod}
+                  onChange={(e) => setRefundMethod(e.target.value as 'cash' | 'card' | 'store_credit')}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                >
+                  <option value="cash">Cash Refund</option>
+                  <option value="card">Card Refund</option>
+                  <option value="store_credit">Exchange / Store Credit</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600">Branch Manager PIN *</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={refundPin}
+                  onChange={(e) => setRefundPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Manager PIN"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs tracking-widest"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">Reason *</label>
+              <input
+                type="text"
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setRefundTarget(null)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={refundBusy}
+                onClick={async () => {
+                  setRefundError(null);
+                  setRefundBusy(true);
+                  const items = refundTarget.items
+                    .map((it, idx) => ({
+                      name: it.name,
+                      sku: it.sku,
+                      qty: refundQtys[idx] ?? 0,
+                      unitPrice: it.unitPrice,
+                    }))
+                    .filter((it) => it.qty > 0);
+                  const res = await refundSaleItemsWithManagerPinAction({
+                    organizationId: organizationId || '',
+                    saleId: refundTarget.id,
+                    pin: refundPin,
+                    paymentMethod: refundMethod,
+                    reason: refundReason,
+                    items,
+                  });
+                  setRefundBusy(false);
+                  if (!res.ok) {
+                    setRefundError(res.error || 'Could not process refund.');
+                    return;
+                  }
+                  setRefundTarget(null);
+                  router.refresh();
+                }}
+                className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
+              >
+                {refundBusy ? 'Processing...' : 'Confirm Refund'}
               </button>
             </div>
           </div>

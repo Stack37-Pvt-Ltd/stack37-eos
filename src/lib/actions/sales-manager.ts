@@ -221,3 +221,99 @@ export async function updateSalePaymentWithManagerPinAction(input: {
   }
   return { ok: true };
 }
+
+export async function refundSaleItemsWithManagerPinAction(input: {
+  organizationId: string;
+  tenantSlug?: string;
+  saleId: string;
+  pin: string;
+  paymentMethod: 'cash' | 'card' | 'store_credit';
+  reason: string;
+  items: Array<{ name: string; sku?: string; qty: number; unitPrice: number }>;
+}): Promise<{ ok: boolean; error?: string }> {
+  const valid = await verifyManagerPinInternal(input.organizationId, input.pin);
+  if (!valid) return { ok: false, error: 'Invalid Branch Manager PIN.' };
+
+  const reason = input.reason.trim();
+  if (!reason) return { ok: false, error: 'Please enter a refund reason.' };
+
+  const returnedItems = input.items.filter((it) => it.qty > 0);
+  if (returnedItems.length === 0) {
+    return { ok: false, error: 'Select at least one item quantity to refund.' };
+  }
+
+  const refundAmount =
+    Math.round(returnedItems.reduce((s, it) => s + it.qty * it.unitPrice, 0) * 100) / 100;
+  if (refundAmount <= 0) {
+    return { ok: false, error: 'Refund amount must be greater than zero.' };
+  }
+
+  const admin = getStackiesAdminClient();
+  const { data: sale } = await admin
+    .from('retail_sales')
+    .select('id, organization_id, branch_id, receipt_number, total, refunded_amount, status')
+    .eq('id', input.saleId)
+    .eq('organization_id', input.organizationId)
+    .single();
+
+  if (!sale) return { ok: false, error: 'Sale not found.' };
+  if (sale.status === 'voided') {
+    return { ok: false, error: 'Cannot refund a voided bill.' };
+  }
+
+  const prevRefunded = Number((sale as { refunded_amount?: number }).refunded_amount || 0);
+  if (prevRefunded + refundAmount > Number(sale.total || 0) + 0.01) {
+    return { ok: false, error: 'Refund exceeds remaining bill total.' };
+  }
+
+  const { error: insertErr } = await admin.from('retail_sale_refunds').insert({
+    organization_id: sale.organization_id,
+    branch_id: sale.branch_id,
+    original_sale_id: sale.id,
+    original_receipt_number: sale.receipt_number,
+    refund_amount: refundAmount,
+    payment_method: input.paymentMethod,
+    reason,
+    items: returnedItems,
+  });
+
+  if (insertErr) return { ok: false, error: insertErr.message };
+
+  await admin
+    .from('retail_sales')
+    .update({ refunded_amount: prevRefunded + refundAmount })
+    .eq('id', sale.id);
+
+  if (sale.branch_id) {
+    const { data: saleItems } = await admin
+      .from('retail_sale_items')
+      .select('product_id, product_name')
+      .eq('sale_id', sale.id);
+
+    for (const ret of returnedItems) {
+      const match = (saleItems || []).find((si) => si.product_name === ret.name);
+      if (!match?.product_id) continue;
+      const { data: bal } = await admin
+        .from('inventory_balances')
+        .select('quantity')
+        .eq('organization_id', sale.organization_id)
+        .eq('branch_id', sale.branch_id)
+        .eq('product_id', match.product_id)
+        .maybeSingle();
+
+      if (bal) {
+        await admin
+          .from('inventory_balances')
+          .update({ quantity: Number(bal.quantity || 0) + Number(ret.qty) })
+          .eq('organization_id', sale.organization_id)
+          .eq('branch_id', sale.branch_id)
+          .eq('product_id', match.product_id);
+      }
+    }
+  }
+
+  if (input.tenantSlug) {
+    revalidatePath(`/w/${encodeURIComponent(input.tenantSlug)}/sales`);
+  }
+  return { ok: true };
+}

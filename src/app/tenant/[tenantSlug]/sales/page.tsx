@@ -48,7 +48,7 @@ export default async function SalesPage(props: {
   let query = supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, status, void_reason, payment_edited_at, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, status, void_reason, payment_edited_at, refunded_amount, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organization.id)
     .gte('created_at', startOfDay)
@@ -61,6 +61,25 @@ export default async function SalesPage(props: {
   }
 
   const { data: rows } = await query;
+
+  let refundQuery = supabase
+    .from('retail_sale_refunds')
+    .select('refund_amount, payment_method')
+    .eq('organization_id', organization.id)
+    .gte('created_at', startOfDay)
+    .lte('created_at', endOfDay);
+  if (selectedBranchId !== 'all') {
+    refundQuery = refundQuery.eq('branch_id', selectedBranchId);
+  }
+  const { data: refundRows } = await refundQuery;
+  const todayRefundsTotal = (refundRows || []).reduce(
+    (s, r) => s + Number(r.refund_amount || 0),
+    0
+  );
+  const todayCashRefundsTotal = (refundRows || []).reduce(
+    (s, r) => (r.payment_method === 'cash' ? s + Number(r.refund_amount || 0) : s),
+    0
+  );
 
   // Number walk-in customers chronologically starting at 001 each local business day
   const walkinNumberBySaleId = new Map<string, number>();
@@ -105,6 +124,7 @@ export default async function SalesPage(props: {
       status: (row as { status?: string | null }).status ?? null,
       void_reason: (row as { void_reason?: string | null }).void_reason ?? null,
       payment_edited_at: (row as { payment_edited_at?: string | null }).payment_edited_at ?? null,
+      refunded_amount: Number((row as { refunded_amount?: number | null }).refunded_amount ?? 0),
       customer_label: customerLabel,
       customer_phone: customerPhone,
       payment_method: row.payment_method,
@@ -144,6 +164,8 @@ export default async function SalesPage(props: {
         currency={currency}
         timeZone={timeZone}
         storeName={configuration?.organization.name || organization.name}
+        todayRefundsTotal={todayRefundsTotal}
+        todayCashRefundsTotal={todayCashRefundsTotal}
       />
     </div>
   );
