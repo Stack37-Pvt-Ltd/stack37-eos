@@ -210,6 +210,7 @@ const FEATURE_TOGGLES = [
   { id: 'customers', label: 'Customers' },
   { id: 'inventory', label: 'Inventory' },
   { id: 'team', label: 'Team' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 const ROLE_DEFAULT_FEATURES: Record<string, string[]> = {
