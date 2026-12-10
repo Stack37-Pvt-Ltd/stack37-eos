@@ -40,6 +40,7 @@ export function WorkspaceNavigation({
   const inSettings = !inTeam && (pathname === '/settings' || pathname.endsWith('/settings'));
 
   const allItems = [
+    { key: 'overview', href: overviewHref, label: 'Overview', icon: LayoutDashboard, active: pathname === overviewHref },
     { key: 'pos', href: retailHref, label: 'POS', icon: ShoppingCart, active: inRetail },
     { key: 'sales', href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
     { key: 'customers', href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
