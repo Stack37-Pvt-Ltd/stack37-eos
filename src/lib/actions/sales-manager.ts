@@ -27,13 +27,15 @@ async function verifyManagerPinInternal(organizationId: string, pin: string): Pr
   const admin = getStackiesAdminClient();
   const { data: rows } = await admin
     .from('organization_members')
-    .select('id, is_owner, manager_pin_hash')
+    .select('id, is_owner, feature_access, manager_pin_hash')
     .eq('organization_id', organizationId)
-    .eq('is_owner', true)
     .not('manager_pin_hash', 'is', null);
 
   for (const row of rows || []) {
-    if (row.manager_pin_hash && verifyPin(pin.trim(), row.manager_pin_hash)) {
+    const hasAccess =
+      row.is_owner ||
+      (Array.isArray(row.feature_access) && row.feature_access.includes('sales'));
+    if (hasAccess && row.manager_pin_hash && verifyPin(pin.trim(), row.manager_pin_hash)) {
       return true;
     }
   }
@@ -66,12 +68,17 @@ export async function setMyManagerPinAction(input: {
   const admin = getStackiesAdminClient();
   const { data: membership } = await admin
     .from('organization_members')
-    .select('id, is_owner')
+    .select('id, is_owner, feature_access')
     .eq('organization_id', input.organizationId)
     .eq('user_id', userData.user.id)
     .maybeSingle();
 
-  if (!membership || !membership.is_owner) {
+  const canSetPin =
+    membership &&
+    (membership.is_owner ||
+      (Array.isArray(membership.feature_access) && membership.feature_access.includes('sales')));
+
+  if (!canSetPin) {
     return { ok: false, error: 'Only a Branch Manager or above can set a Manager PIN.' };
   }
 
