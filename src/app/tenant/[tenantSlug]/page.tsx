@@ -18,7 +18,13 @@ export default async function TenantOverviewPage(props: {
   if (!access.authorized) return null;
 
   const { organization, membership } = access.context;
-  const featureAccess = (membership as { feature_access?: string[] | null }).feature_access;
+  const supabase = await createClient();
+  const { data: memberRow } = await supabase
+    .from('organization_members')
+    .select('feature_access')
+    .eq('id', membership.id)
+    .maybeSingle();
+  const featureAccess = (memberRow as { feature_access?: string[] | null } | null)?.feature_access;
   const canViewOverview =
     membership.is_owner || (Array.isArray(featureAccess) && featureAccess.includes('overview'));
 
@@ -34,8 +40,6 @@ export default async function TenantOverviewPage(props: {
   );
   const todayStr = getLocalTodayDateString(timeZone);
   const { startIso, endIso } = getLocalDayBounds(todayStr, timeZone);
-
-  const supabase = await createClient();
 
   const [{ data: todaySales }, { data: products }, { data: balances }] = await Promise.all([
     supabase
