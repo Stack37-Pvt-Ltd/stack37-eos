@@ -92,5 +92,8 @@ export default async function RetailOperationsPage(props: {
   }
   const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
   const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
-  return <RetailLiveWorkspace organizationId={organization.id} organizationSlug={organization.slug} organizationName={organization.name} branchId={branchId} branches={branches} products={products} dashboard={dashboard} isOwner={membership.is_owner} inventoryPermission={inventoryPermission} salesPermission={salesPermission} customerReadPermission={customerReadPermission} customerManagePermission={customerManagePermission} customerWritesEnabled={process.env.VERCEL_ENV !== 'preview'} uberCommissionRate={configuration?.organization.uberCommissionRate ?? null} pickmeCommissionRate={configuration?.organization.pickmeCommissionRate ?? null} loadError={loadError} initialTab="pos" hideTabSwitcher />;
+  const featureAccess = (membership as { feature_access?: string[] | null }).feature_access;
+  const effectiveSalesPermission =
+    salesPermission || (Array.isArray(featureAccess) && featureAccess.includes('pos'));
+  return <RetailLiveWorkspace organizationId={organization.id} organizationSlug={organization.slug} organizationName={organization.name} branchId={branchId} branches={branches} products={products} dashboard={dashboard} isOwner={membership.is_owner} inventoryPermission={inventoryPermission} salesPermission={effectiveSalesPermission} customerReadPermission={customerReadPermission} customerManagePermission={customerManagePermission} customerWritesEnabled={process.env.VERCEL_ENV !== 'preview'} uberCommissionRate={configuration?.organization.uberCommissionRate ?? null} pickmeCommissionRate={configuration?.organization.pickmeCommissionRate ?? null} loadError={loadError} initialTab="pos" hideTabSwitcher />;
 }
