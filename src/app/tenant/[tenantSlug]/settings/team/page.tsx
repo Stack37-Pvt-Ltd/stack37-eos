@@ -3,7 +3,10 @@ import { revalidatePath } from 'next/cache';
 import { requireTenantAccess } from '../../../../../lib/auth/tenant-guard';
 import {
   cancelInvitationAction,
+  cancelOwnerTransferAction,
+  completeOwnerTransferAction,
   getTeamRoster,
+  initiateOwnerTransferAction,
   inviteStaffAction,
   resendStaffInvitationAction,
   revokeStaffAccessAction,
@@ -89,6 +92,40 @@ export default async function TeamSettingsPage(props: { params: Promise<{ tenant
     return response;
   }
 
+  async function initiateOwnerTransfer(targetMembershipId: string) {
+    'use server';
+    const currentAccess = await requireTenantAccess(tenantSlug, returnPath);
+    if (!currentAccess.authorized) return { success: false, error: 'Workspace access could not be verified.' };
+    const response = await initiateOwnerTransferAction({
+      organizationId: currentAccess.context.organization.id,
+      targetMembershipId,
+    });
+    if (response.success) revalidatePath(teamRoutePath);
+    return response;
+  }
+
+  async function cancelOwnerTransfer() {
+    'use server';
+    const currentAccess = await requireTenantAccess(tenantSlug, returnPath);
+    if (!currentAccess.authorized) return { success: false, error: 'Workspace access could not be verified.' };
+    const response = await cancelOwnerTransferAction({
+      organizationId: currentAccess.context.organization.id,
+    });
+    if (response.success) revalidatePath(teamRoutePath);
+    return response;
+  }
+
+  async function completeOwnerTransfer() {
+    'use server';
+    const currentAccess = await requireTenantAccess(tenantSlug, returnPath);
+    if (!currentAccess.authorized) return { success: false, error: 'Workspace access could not be verified.' };
+    const response = await completeOwnerTransferAction({
+      organizationId: currentAccess.context.organization.id,
+    });
+    if (response.success) revalidatePath(teamRoutePath);
+    return response;
+  }
+
   return <div className="space-y-6">
     <TeamManagement
       organizationName={organization.name}
@@ -101,6 +138,9 @@ export default async function TeamSettingsPage(props: { params: Promise<{ tenant
         updateMember,
         cancelInvitation,
         updateAssignment,
+        initiateOwnerTransfer,
+        cancelOwnerTransfer,
+        completeOwnerTransfer,
       }}
     />
   </div>;

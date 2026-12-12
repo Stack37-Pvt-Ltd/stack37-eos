@@ -40,7 +40,10 @@ export type TeamActions = {
   resendInvite?(input: { invitationId: string }): Promise<{ success: boolean; error?: string; inviteUrl?: string; emailDelivered?: boolean }>;
   updateMember(input: { membershipId: string; action: 'suspend' | 'reinstate' | 'remove' }): Promise<{ success: boolean; error?: string }>;
   cancelInvitation(input: { invitationId: string }): Promise<{ success: boolean; error?: string }>;
-  updateAssignment?(input: { membershipId: string; roleId: string; branchId: string }): Promise<{ success: boolean; error?: string }>;
+  updateAssignment?(input: { membershipId: string; roleId: string; branchId: string; features?: string[] }): Promise<{ success: boolean; error?: string }>;
+  initiateOwnerTransfer?(targetMembershipId: string): Promise<{ success: boolean; error?: string; effectiveAt?: string }>;
+  cancelOwnerTransfer?(): Promise<{ success: boolean; error?: string }>;
+  completeOwnerTransfer?(): Promise<{ success: boolean; error?: string }>;
 };
 
 function dateLabel(value: string) {
