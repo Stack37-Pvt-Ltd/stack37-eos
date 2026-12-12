@@ -60,7 +60,7 @@ async function getTrustedOrigin(): Promise<string> {
  * Invite a staff member to an organization by email (FEAT-TEAM-001)
  */
 export async function inviteStaffAction(
-  rawInput: InviteStaffInput
+  rawInput: InviteStaffInput & { features?: string[] }
 ): Promise<ActionResponse<{ invitationId: string; email: string; inviteUrl?: string }>> {
   const previewBlock = previewMutationBlocked();
   if (previewBlock) return previewBlock;
@@ -228,6 +228,21 @@ export async function inviteStaffAction(
   const orgSlug = org?.slug || 'workspace';
   const origin = await getTrustedOrigin();
   const inviteUrl = `${origin}/invite/accept?token=${rawToken}`;
+
+  if (
+    Array.isArray(rawInput.features) &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    const adminClient = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+    await adminClient
+      .from('invitations')
+      .update({ feature_access: rawInput.features })
+      .eq('id', invitationId);
+  }
 
   // 9. Dispatch Transactional Invitation Email (captured via local Mailpit in development)
   const inviterName = user.user_metadata?.full_name || user.email || 'An administrator';
@@ -1041,7 +1056,6 @@ export async function resendStaffInvitationAction(
   const orgSlug = org?.slug || 'workspace';
   const origin = await getTrustedOrigin();
   const inviteUrl = `${origin}/invite/accept?token=${rawToken}`;
-
   const inviterName = user.user_metadata?.full_name || user.email || 'An administrator';
   const emailResult = await sendInvitationEmail({
     to: existingInvite.email,
@@ -1303,4 +1317,150 @@ export async function getTeamRoster(
       name: b.name,
     })),
   };
+}
+
+export async function initiateOwnerTransferAction(input: {
+  organizationId: string;
+  targetMembershipId: string;
+}): Promise<ActionResponse<{ effectiveAt: string }>> {
+  const previewBlock = previewMutationBlocked();
+  if (previewBlock) return previewBlock;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'Authentication required.' };
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { success: false, error: 'Server configuration missing.' };
+  }
+  const admin = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+
+  const { data: caller } = await admin
+    .from('organization_members')
+    .select('id, is_owner')
+    .eq('organization_id', input.organizationId)
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (!caller?.is_owner) {
+    return { success: false, error: 'Only the current Primary Owner can transfer primary ownership.' };
+  }
+
+  const now = new Date();
+  const effectiveAt = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+
+  const { error } = await admin
+    .from('organizations')
+    .update({
+      pending_owner_membership_id: input.targetMembershipId,
+      owner_transfer_requested_at: now.toISOString(),
+      owner_transfer_effective_at: effectiveAt,
+    })
+    .eq('id', input.organizationId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true, effectiveAt };
+}
+
+export async function cancelOwnerTransferAction(input: {
+  organizationId: string;
+}): Promise<ActionResponse> {
+  const previewBlock = previewMutationBlocked();
+  if (previewBlock) return previewBlock;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'Authentication required.' };
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { success: false, error: 'Server configuration missing.' };
+  }
+  const admin = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+
+  const { data: caller } = await admin
+    .from('organization_members')
+    .select('id, is_owner')
+    .eq('organization_id', input.organizationId)
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (!caller?.is_owner) {
+    return { success: false, error: 'Only the current Primary Owner can cancel this transfer.' };
+  }
+
+  const { error } = await admin
+    .from('organizations')
+    .update({
+      pending_owner_membership_id: null,
+      owner_transfer_requested_at: null,
+      owner_transfer_effective_at: null,
+    })
+    .eq('id', input.organizationId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+}
+
+export async function completeOwnerTransferAction(input: {
+  organizationId: string;
+}): Promise<ActionResponse> {
+  const previewBlock = previewMutationBlocked();
+  if (previewBlock) return previewBlock;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: 'Authentication required.' };
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { success: false, error: 'Server configuration missing.' };
+  }
+  const admin = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+
+  const { data: org } = await admin
+    .from('organizations')
+    .select('pending_owner_membership_id, owner_transfer_effective_at')
+    .eq('id', input.organizationId)
+    .maybeSingle();
+
+  if (!org?.pending_owner_membership_id || !org?.owner_transfer_effective_at) {
+    return { success: false, error: 'No pending ownership transfer found.' };
+  }
+
+  if (new Date() < new Date(org.owner_transfer_effective_at)) {
+    return { success: false, error: 'The 3-day waiting period has not completed yet.' };
+  }
+
+  await admin
+    .from('organization_members')
+    .update({ is_owner: false, feature_access: ['pos', 'sales', 'customers', 'inventory', 'team'] })
+    .eq('organization_id', input.organizationId)
+    .eq('is_owner', true);
+
+  await admin
+    .from('organization_members')
+    .update({ is_owner: true, feature_access: ['pos', 'sales', 'customers', 'inventory', 'team'] })
+    .eq('id', org.pending_owner_membership_id)
+    .eq('organization_id', input.organizationId);
+
+  await admin
+    .from('organizations')
+    .update({
+      pending_owner_membership_id: null,
+      owner_transfer_requested_at: null,
+      owner_transfer_effective_at: null,
+    })
+    .eq('id', input.organizationId);
+
+  return { success: true };
 }
