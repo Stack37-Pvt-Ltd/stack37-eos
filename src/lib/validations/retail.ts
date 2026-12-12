@@ -34,7 +34,7 @@ export const CompleteRetailCheckoutSchema = z.object({
   lines: z.array(z.object({
     productId: z.string().uuid(),
     quantity: z.number().finite().positive().max(100000).refine((value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-8, 'Use no more than 3 decimal places.'),
-  })).min(1).max(100),
+  })).min(1).max(500),
 }).strict().superRefine((data, context) => {
   if (!data.managerApproved && data.discountPercent > MAX_CASHIER_DISCOUNT_PERCENT) {
     context.addIssue({
