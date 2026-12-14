@@ -73,22 +73,25 @@ export default async function RetailOperationsPage(props: {
       ]);
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
-      const createdAtById = new Map<string, string>();
-      for (let from = 0; ; from += 1000) {
-        const { data: tsRows } = await supabase
-          .from('products')
-          .select('id, created_at')
-          .eq('organization_id', organization.id)
-          .eq('is_active', true)
-          .range(from, from + 999);
-        if (!tsRows || tsRows.length === 0) break;
-        for (const row of tsRows as { id: string; created_at: string | null }[]) {
-          if (row.created_at) createdAtById.set(row.id, row.created_at);
-        }
-        if (tsRows.length < 1000) break;
-      }
       const catalogRows = Array.isArray(catalogData) ? catalogData : [];
-      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; quantity: number }) => ({
+      const hasRpcCreatedAt = catalogRows.length === 0 || catalogRows[0]?.created_at !== undefined;
+      const createdAtById = new Map<string, string>();
+      if (!hasRpcCreatedAt) {
+        for (let from = 0; ; from += 1000) {
+          const { data: tsRows } = await supabase
+            .from('products')
+            .select('id, created_at')
+            .eq('organization_id', organization.id)
+            .eq('is_active', true)
+            .range(from, from + 999);
+          if (!tsRows || tsRows.length === 0) break;
+          for (const row of tsRows as { id: string; created_at: string | null }[]) {
+            if (row.created_at) createdAtById.set(row.id, row.created_at);
+          }
+          if (tsRows.length < 1000) break;
+        }
+      }
+      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; created_at?: string | null; quantity: number }) => ({
         id: product.id,
         name: product.name,
         sku: product.sku,
@@ -97,7 +100,7 @@ export default async function RetailOperationsPage(props: {
         cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
         category_name: product.category_name || undefined,
         quantity: Number(product.quantity || 0),
-        created_at: createdAtById.get(product.id) || null,
+        created_at: product.created_at ?? (createdAtById.get(product.id) || null),
       }));
       dashboard = totals as typeof dashboard;
     }

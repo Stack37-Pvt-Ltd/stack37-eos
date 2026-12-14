@@ -6,7 +6,6 @@ import {
   Plus,
   Minus,
   Edit2,
-  Trash2,
   Search,
   Package,
   ShoppingBag,
@@ -19,6 +18,7 @@ import {
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
+import { writeCatalogCache } from '../../lib/retail-catalog-cache';
 import {
   adjustInventoryAction,
   recordBulkOpeningStockAction,
@@ -172,6 +172,10 @@ export function RetailLiveWorkspace({
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
   const [inventorySort, setInventorySort] = React.useState<'name' | 'newest'>('name');
+
+  React.useEffect(() => {
+    writeCatalogCache(organizationId, branchId, products);
+  }, [organizationId, branchId, products]);
 
   const currency = dashboard?.currency || 'LKR';
   const formatter = React.useMemo(
