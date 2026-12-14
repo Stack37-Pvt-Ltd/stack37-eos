@@ -341,17 +341,22 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
 }
 
 export async function updateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<Record<string, unknown>>> {
-  const parsed = UpdateCustomProductSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { success: false, error: 'Check product details.', fieldErrors: parsed.error.flatten().fieldErrors };
-  }
-  const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate } = parsed.data;
   const extra = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as {
     priceChangeReason?: 'typo' | 'price_change';
     addedQuantity?: number;
     newBatchExpiryDate?: string | null;
     branchId?: string | null;
   };
+  const parsed = UpdateCustomProductSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const firstErr = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
+    return {
+      success: false,
+      error: firstErr || 'Check product details.',
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+  const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate } = parsed.data;
   const priceChangeReason =
     extra.priceChangeReason === 'typo' || extra.priceChangeReason === 'price_change'
       ? extra.priceChangeReason
