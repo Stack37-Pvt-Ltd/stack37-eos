@@ -582,6 +582,7 @@ export type CreditSummary = {
   totalUnpaidBills: number;
   openBills: CreditBillEntry[];
   recentPayments: CreditPaymentEntry[];
+  loyaltyPointsByPhone: Record<string, number>;
 };
 
 export async function getCreditSummaryAction(
@@ -657,6 +658,23 @@ export async function getCreditSummaryAction(
     };
   });
 
+  const { data: loyaltySales } = await supabase
+    .from('retail_sales')
+    .select('total, customers(phone)')
+    .neq('status', 'voided')
+    .limit(5000);
+
+  const loyaltyPointsByPhone: Record<string, number> = {};
+  for (const row of (loyaltySales || []) as any[]) {
+    const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+    const phone = cust?.phone ? String(cust.phone).trim() : '';
+    if (!phone) continue;
+    const pts = Math.floor(Number(row.total || 0) / 100);
+    if (pts > 0) {
+      loyaltyPointsByPhone[phone] = (loyaltyPointsByPhone[phone] || 0) + pts;
+    }
+  }
+
   return {
     success: true,
     data: {
@@ -665,6 +683,7 @@ export async function getCreditSummaryAction(
       totalUnpaidBills: openBills.length,
       openBills,
       recentPayments,
+      loyaltyPointsByPhone,
     },
   };
 }
