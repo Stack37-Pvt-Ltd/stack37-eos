@@ -156,7 +156,7 @@ function validateCustomerName(raw: string): string | null {
   }
 
   return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-5">
-    <div><p className="eyebrow mb-2">Retail &amp; E-Commerce operations</p><h2 id="retail-customers-title" className="text-2xl font-semibold tracking-tight text-brand-navy">Customers</h2><p className="mt-2 text-sm text-slate-600">Names and phone numbers are linked to completed receipts. Phone numbers are for future transactional e-bills; SMS is not enabled yet. Purchase history reflects branches assigned to your account.</p></div>
+    <div><h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-brand-navy">Customers</h2></div>
     {canManage && writesEnabled && <form onSubmit={saveCustomer} className="grid gap-3 border border-brand-line bg-white p-4 sm:grid-cols-3 sm:items-end">
       <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">{editingCustomer ? 'Customer name' : 'New customer'}<input required minLength={1} maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="Enter a customer name" /></label>
       <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">Phone number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="+94 77 123 4567" /></label>
@@ -168,97 +168,43 @@ function validateCustomerName(raw: string): string | null {
     {notice && <Alert variant="success" title="Saved">{notice}</Alert>}
 
     {creditSummary && (
-      <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-brand-line bg-white p-4">
-            <p className="text-xs font-medium uppercase text-slate-500">Total Credit Owed</p>
-            <p className="mt-1 text-xl font-bold text-rose-600">
-              LKR {creditSummary.totalOwed.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="rounded-xl border border-brand-line bg-white p-4">
-            <p className="text-xs font-medium uppercase text-slate-500">Credit Customers</p>
-            <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalCreditCustomers}</p>
-          </div>
-          <div className="rounded-xl border border-brand-line bg-white p-4">
-            <p className="text-xs font-medium uppercase text-slate-500">Unpaid Credit Bills</p>
-            <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalUnpaidBills}</p>
-          </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-brand-line bg-white p-4">
+          <p className="text-xs font-medium uppercase text-slate-500">Total Credit Owed</p>
+          <p className="mt-1 text-xl font-bold text-rose-600">
+            LKR {creditSummary.totalOwed.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
         </div>
-
-        {creditSummary.openBills.length > 0 && (
-          <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
-            <div className="border-b border-brand-line px-4 py-3">
-              <h3 className="text-sm font-semibold text-brand-navy">Open Credit Bills</h3>
-            </div>
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Receipt #</th>
-                  <th className="px-4 py-2.5 font-medium">Customer</th>
-                  <th className="px-4 py-2.5 font-medium">Preferred Settlement</th>
-                  <th className="px-4 py-2.5 font-medium">Balance Due</th>
-                  {canManage && <th className="px-4 py-2.5 font-medium text-right">Action</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {creditSummary.openBills.map((bill) => (
-                  <tr key={bill.id} className="border-t border-brand-line">
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-brand-navy">{bill.receipt_number}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="font-medium text-slate-800">{bill.customer_name}</span>
-                      {bill.customer_phone && <span className="ml-2 text-xs text-slate-500">{bill.customer_phone}</span>}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-600">
-                      {bill.credit_due_date ? new Date(bill.credit_due_date).toLocaleString() : '—'}
-                    </td>
-                    <td className="px-4 py-2.5 font-semibold text-rose-600">
-                      LKR {bill.balance_due.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-2.5 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={!writesEnabled}
-                          onClick={() => {
-                            setPayBill(bill);
-                            setPayAmount(String(bill.balance_due));
-                            setPayMethod('cash');
-                          }}
-                        >
-                          Pay Credit
-                        </Button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="rounded-xl border border-brand-line bg-white p-4">
+          <p className="text-xs font-medium uppercase text-slate-500">Credit Customers</p>
+          <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalCreditCustomers}</p>
+        </div>
+        <div className="rounded-xl border border-brand-line bg-white p-4">
+          <p className="text-xs font-medium uppercase text-slate-500">Unpaid Credit Bills</p>
+          <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalUnpaidBills}</p>
+        </div>
       </div>
     )}
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
+        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-sky-50/40 shadow-2xl overflow-hidden">
+          <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
             <div>
               <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
-              <p className="text-xs text-slate-500">
-                {selectedCustomer.phone || 'No phone'} · Loyalty Points:{' '}
-                <span className="font-semibold text-brand-blue">
-                  {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0}
-                </span>
-              </p>
+              <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
               Close
             </Button>
           </div>
-          <div className="flex-1 overflow-auto p-5 space-y-5">
+          <div className="flex-1 overflow-auto p-5 space-y-4">
+            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90">Loyalty Balance</p>
+              <p className="mt-1 text-2xl font-bold">
+                {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0} pts
+              </p>
+            </div>
             {(() => {
               const custOpenBills = (creditSummary?.openBills || []).filter(
                 (b) => b.customer_id === selectedCustomer.id
@@ -488,22 +434,23 @@ function validateCustomerName(raw: string): string | null {
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
+        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-sky-50/40 shadow-2xl overflow-hidden">
+          <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
             <div>
               <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
-              <p className="text-xs text-slate-500">
-                {selectedCustomer.phone || 'No phone'} · Loyalty Points:{' '}
-                <span className="font-semibold text-brand-blue">
-                  {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0}
-                </span>
-              </p>
+              <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
               Close
             </Button>
           </div>
-          <div className="flex-1 overflow-auto p-5 space-y-5">
+          <div className="flex-1 overflow-auto p-5 space-y-4">
+            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90">Loyalty Balance</p>
+              <p className="mt-1 text-2xl font-bold">
+                {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0} pts
+              </p>
+            </div>
             {(() => {
               const custOpenBills = (creditSummary?.openBills || []).filter(
                 (b) => b.customer_id === selectedCustomer.id
