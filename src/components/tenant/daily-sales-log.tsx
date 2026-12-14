@@ -116,6 +116,7 @@ export function DailySalesLog({
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = React.useState('');
+  const [paymentFilter, setPaymentFilter] = React.useState<string>('all');
   const [showCloseShift, setShowCloseShift] = React.useState(false);
   const [showPinGate, setShowPinGate] = React.useState(false);
   const [pinTarget, setPinTarget] = React.useState<'close_shift' | 'daily_total'>('close_shift');
@@ -366,6 +367,27 @@ export function DailySalesLog({
             />
           </div>
 
+          <div className="space-y-1">
+            <label htmlFor="sales-log-payment" className="block text-xs font-medium text-slate-600">
+              Payment Method
+            </label>
+            <select
+              id="sales-log-payment"
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
+            >
+              <option value="all">All Methods</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="credit">Credit</option>
+              <option value="uber">Uber</option>
+              <option value="pickme">PickMe</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="cheque">Cheque</option>
+            </select>
+          </div>
+
           {branches.length > 1 && (
             <div className="space-y-1">
               <label htmlFor="sales-log-branch" className="block text-xs font-medium text-slate-600">
@@ -602,6 +624,12 @@ export function DailySalesLog({
               <tbody className="divide-y divide-slate-100">
                 {sales
                   .filter((sale) => {
+                    if (paymentFilter !== 'all') {
+                      const matchesMethod =
+                        sale.payment_method === paymentFilter ||
+                        sale.tenders?.some((t) => t.tender_type === paymentFilter);
+                      if (!matchesMethod) return false;
+                    }
                     const q = invoiceSearch.trim().toLowerCase();
                     if (!q) return true;
                     return (
@@ -635,7 +663,28 @@ export function DailySalesLog({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">{sale.customer_label}</td>
-                    {branches.length > 1 && (
+                    <div className="space-y-1">
+            <label htmlFor="sales-log-payment" className="block text-xs font-medium text-slate-600">
+              Payment Method
+            </label>
+            <select
+              id="sales-log-payment"
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
+            >
+              <option value="all">All Methods</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="credit">Credit</option>
+              <option value="uber">Uber</option>
+              <option value="pickme">PickMe</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="cheque">Cheque</option>
+            </select>
+          </div>
+
+          {branches.length > 1 && (
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{sale.branch_name || '—'}</td>
                     )}
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
