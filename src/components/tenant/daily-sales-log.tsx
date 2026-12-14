@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { recordManualReturnAction } from '../../lib/actions/retail';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Eye, Lock, MoreVertical, Printer, Receipt } from 'lucide-react';
 import {
@@ -117,6 +118,13 @@ export function DailySalesLog({
   const [printingId, setPrintingId] = React.useState<string | null>(null);
   const [invoiceSearch, setInvoiceSearch] = React.useState('');
   const [paymentFilter, setPaymentFilter] = React.useState<string>('all');
+  const [showManualReturn, setShowManualReturn] = React.useState(false);
+  const [retProductId, setRetProductId] = React.useState('');
+  const [retQty, setRetQty] = React.useState('1');
+  const [retAmount, setRetAmount] = React.useState('');
+  const [retNote, setRetNote] = React.useState('');
+  const [retBusy, setRetBusy] = React.useState(false);
+  const [retError, setRetError] = React.useState<string | null>(null);
   const [showCloseShift, setShowCloseShift] = React.useState(false);
   const [showPinGate, setShowPinGate] = React.useState(false);
   const [pinTarget, setPinTarget] = React.useState<'close_shift' | 'daily_total'>('close_shift');
@@ -386,6 +394,20 @@ export function DailySalesLog({
               <option value="bank_transfer">Bank Transfer</option>
               <option value="cheque">Cheque</option>
             </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-slate-600">&nbsp;</label>
+            <button
+              type="button"
+              onClick={() => {
+                setRetError(null);
+                setShowManualReturn(true);
+              }}
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Manual Return
+            </button>
           </div>
 
           {branches.length > 1 && (
@@ -663,7 +685,21 @@ export function DailySalesLog({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">{sale.customer_label}</td>
-                    {branches.length > 1 && (
+                    <div className="space-y-1">
+            <label className="block text-xs font-medium text-slate-600">&nbsp;</label>
+            <button
+              type="button"
+              onClick={() => {
+                setRetError(null);
+                setShowManualReturn(true);
+              }}
+              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Manual Return
+            </button>
+          </div>
+
+          {branches.length > 1 && (
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{sale.branch_name || '—'}</td>
                     )}
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
