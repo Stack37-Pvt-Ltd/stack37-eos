@@ -581,7 +581,7 @@ export async function getCreditSummaryAction(
   const { data, error } = await supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, customer_id, total, paid_amount, balance_due, credit_due_date, status, created_at, customers(full_name, phone)'
+      'id, receipt_number, customer_id, total, paid_amount, balance_due, credit_due_date, status, created_at, customers(name, phone)'
     )
     .eq('organization_id', organizationId)
     .eq('payment_method', 'credit')
@@ -611,7 +611,7 @@ export async function getCreditSummaryAction(
       id: row.id,
       receipt_number: row.receipt_number,
       customer_id: row.customer_id || null,
-      customer_name: cust?.full_name || 'Walk-in',
+      customer_name: cust?.name || 'Walk-in',
       customer_phone: cust?.phone || null,
       total,
       paid_amount: paid,
