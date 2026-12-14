@@ -66,7 +66,11 @@ export function WorkspaceNavigation({
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             aria-current={item.active ? 'page' : undefined}
-            className={collapsed ? 'justify-center px-0' : ''}
+            className={`rounded-xl transition ${
+              item.active
+                ? 'bg-gradient-to-r from-sky-500 to-blue-600 !text-white font-semibold shadow-sm'
+                : 'hover:bg-sky-50 hover:text-sky-700'
+            } ${collapsed ? 'justify-center px-0' : ''}`}
           >
             <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             {!collapsed && item.label}
