@@ -234,29 +234,27 @@ export function RetailPointOfSale({
   const [quickExpiryDate, setQuickExpiryDate] = React.useState('');
   const [quickNoExpiry, setQuickNoExpiry] = React.useState(false);
   const [quickBusy, setQuickBusy] = React.useState(false);
+  const [quickLookingUp, setQuickLookingUp] = React.useState(false);
   const [quickLookupNote, setQuickLookupNote] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (!unmatchedBarcode) {
-      setQuickLookupNote(null);
-      return;
-    }
-    let cancelled = false;
-    setQuickLookupNote('Looking up barcode...');
-    lookupBarcodeDetails(unmatchedBarcode).then((res) => {
-      if (cancelled) return;
-      if (res.found) {
-        if (res.name) setQuickName((prev) => (prev.trim() ? prev : res.name!));
-        if (res.category) setQuickCategory((prev) => (prev.trim() ? prev : res.category!));
-        setQuickLookupNote(`Loaded from ${res.source}`);
-      } else {
-        setQuickLookupNote('Not found — enter details manually');
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    setQuickLookupNote(null);
   }, [unmatchedBarcode]);
+
+  async function handleQuickBarcodeLookup() {
+    if (!unmatchedBarcode) return;
+    setQuickLookingUp(true);
+    setQuickLookupNote(null);
+    const res = await lookupBarcodeDetails(unmatchedBarcode);
+    setQuickLookingUp(false);
+    if (res.found) {
+      if (res.name) setQuickName((prev) => (prev.trim() ? prev : res.name!));
+      if (res.category) setQuickCategory((prev) => (prev.trim() ? prev : res.category!));
+      setQuickLookupNote(`Loaded from ${res.source}`);
+    } else {
+      setQuickLookupNote('Not found — enter details manually');
+    }
+  }
   const [extraProducts, setExtraProducts] = React.useState<Product[]>([]);
   const [soldDeltaById, setSoldDeltaById] = React.useState<Record<string, number>>({});
   React.useEffect(() => {
@@ -1128,7 +1126,8 @@ export function RetailPointOfSale({
         <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_330px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
-            {/* High-speed Barcode Scanner & Search Box */}
+            {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product) */}
+            {!unmatchedBarcode && (
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
               <label htmlFor="pos-barcode-scanner" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-blue">
                 <Barcode className="h-4 w-4" /> Scan barcode, SKU or search product
@@ -1187,6 +1186,7 @@ export function RetailPointOfSale({
                 )}
               </div>
             </div>
+            )}
 
             {/* Inline Horizontal Add New Product (when scanned barcode is not in inventory) */}
             {cashRequiredModal && (
@@ -1229,6 +1229,16 @@ export function RetailPointOfSale({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      isLoading={quickLookingUp}
+                      disabled={quickLookingUp || quickBusy}
+                      onClick={handleQuickBarcodeLookup}
+                    >
+                      Lookup
+                    </Button>
                     <button
                       type="button"
                       onClick={() => {
