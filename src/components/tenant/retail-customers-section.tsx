@@ -42,6 +42,8 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [payBusy, setPayBusy] = React.useState(false);
   const [receiptPayment, setReceiptPayment] = React.useState<CreditPaymentEntry | null>(null);
   const [selectedCustomer, setSelectedCustomer] = React.useState<RetailCustomer | null>(null);
+  const [customerModalOpen, setCustomerModalOpen] = React.useState(false);
+  const [listFilter, setListFilter] = React.useState<'all' | 'credit' | 'points'>('all');
   const [customerBills, setCustomerBills] = React.useState<CustomerBillEntry[]>([]);
   const [billsLoading, setBillsLoading] = React.useState(false);
 
@@ -155,18 +157,30 @@ function validateCustomerName(raw: string): string | null {
     </section>;
   }
 
-  return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-4 rounded-2xl bg-sky-50/70 p-4 sm:p-6">
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex items-center justify-between">
-      <div>
-        <h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-brand-navy">Customers</h2>
-        <p className="text-xs text-slate-500">Click any customer name to view their loyalty balance, bills, and credit.</p>
+  return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-4 rounded-2xl bg-[#EFF8FF] p-4 sm:p-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
+      <div className="flex items-center gap-3">
+        <h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-slate-900">Customers</h2>
+        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
+          {customers.length}
+        </span>
       </div>
+      {canManage && writesEnabled && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditingCustomer(null);
+            setName('');
+            setPhone('');
+            setCustomerModalOpen(true);
+          }}
+          className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-sky-600 cursor-pointer"
+        >
+          + Add Customer
+        </button>
+      )}
     </div>
-    {canManage && writesEnabled && <form onSubmit={saveCustomer} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-3 sm:items-end">
-      <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">{editingCustomer ? 'Customer name' : 'New customer'}<input required minLength={1} maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="Enter a customer name" /></label>
-      <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">Phone number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="+94 77 123 4567" /></label>
-      <div className="flex gap-2"><Button type="submit" disabled={!name.trim() || !phone.trim() || busy} isLoading={busy}>{editingCustomer ? 'Save changes' : 'Add customer'}</Button>{editingCustomer && <Button type="button" variant="outline" onClick={() => { setEditingCustomer(null); setName(''); setPhone(''); }}>Cancel</Button>}</div>
-    </form>}
+
     {canManage && !writesEnabled && <Alert variant="info" title="Preview changes are read-only">Customer records can be reviewed in Preview, but saving changes is disabled to protect shared live business data.</Alert>}
     {!canManage && <Alert variant="info" title="View-only customer access">Your role can search customer records but cannot add or change them.</Alert>}
     {error && <Alert variant="error" title="Customer information unavailable">{error}</Alert>}
@@ -174,20 +188,182 @@ function validateCustomerName(raw: string): string | null {
 
     {creditSummary && (
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-brand-line bg-white p-4">
-          <p className="text-xs font-medium uppercase text-slate-500">Total Credit Owed</p>
-          <p className="mt-1 text-xl font-bold text-rose-600">
+        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Credit Owed</p>
+          <p className="mt-1.5 text-xl font-bold text-rose-600">
             LKR {creditSummary.totalOwed.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
-        <div className="rounded-xl border border-brand-line bg-white p-4">
-          <p className="text-xs font-medium uppercase text-slate-500">Credit Customers</p>
-          <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalCreditCustomers}</p>
+        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Credit Customers</p>
+          <p className="mt-1.5 text-xl font-bold text-slate-900">{creditSummary.totalCreditCustomers}</p>
         </div>
-        <div className="rounded-xl border border-brand-line bg-white p-4">
-          <p className="text-xs font-medium uppercase text-slate-500">Unpaid Credit Bills</p>
-          <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalUnpaidBills}</p>
+        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Unpaid Credit Bills</p>
+          <p className="mt-1.5 text-xl font-bold text-slate-900">{creditSummary.totalUnpaidBills}</p>
         </div>
+      </div>
+    )}
+
+    <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-h-10 w-full sm:max-w-xs rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm outline-none focus:border-sky-400 focus:bg-white"
+          placeholder="Search by name or phone..."
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            ['all', 'All'],
+            ['credit', 'Has Credit'],
+            ['points', 'Has Points'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setListFilter(key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                listFilter === key
+                  ? 'bg-sky-500 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="divide-y divide-slate-100">
+        {customers
+          .filter((c) => {
+            const pts = (c.phone && creditSummary?.loyaltyPointsByPhone?.[c.phone]) ?? 0;
+            const hasCred = (creditSummary?.openBills || []).some((b) => b.customer_id === c.id);
+            if (listFilter === 'credit') return hasCred;
+            if (listFilter === 'points') return Number(pts) > 0;
+            return true;
+          })
+          .map((customer) => {
+            const pts = (customer.phone && creditSummary?.loyaltyPointsByPhone?.[customer.phone]) ?? 0;
+            const custCredit = (creditSummary?.openBills || [])
+              .filter((b) => b.customer_id === customer.id)
+              .reduce((sum, b) => sum + b.balance_due, 0);
+            return (
+              <div
+                key={customer.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5 px-2 hover:bg-sky-50/40 rounded-xl transition"
+              >
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomer(customer)}
+                    className="text-left text-sm font-bold text-slate-900 hover:text-sky-600 cursor-pointer"
+                  >
+                    {customer.name}
+                  </button>
+                  <p className="text-xs text-slate-500">
+                    {customer.phone || 'No phone'} · Last visit: {purchaseDate(customer.lastPurchaseAt)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {custCredit > 0 && (
+                    <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600">
+                      Due: LKR {custCredit.toFixed(0)}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-600">
+                    {pts} pts
+                  </span>
+                  {canManage && (
+                    <button
+                      type="button"
+                      disabled={!writesEnabled || busy}
+                      onClick={() => {
+                        setEditingCustomer(customer);
+                        setName(customer.name);
+                        setPhone(customer.phone || '');
+                        setNotice(null);
+                        setCustomerModalOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomer(customer)}
+                    className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+                  >
+                    View →
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        {!customers.length && (
+          <p className="py-10 text-center text-sm text-slate-500">
+            {error ? 'Customer records could not be loaded.' : query ? 'No customers match your search.' : 'No customers have been added yet.'}
+          </p>
+        )}
+      </div>
+    </div>
+
+    {customerModalOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <form
+          onSubmit={async (e) => {
+            await saveCustomer(e);
+            setCustomerModalOpen(false);
+          }}
+          className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4"
+        >
+          <h3 className="text-base font-bold text-slate-900">
+            {editingCustomer ? 'Edit Customer' : 'Add Customer'}
+          </h3>
+          <label className="block space-y-1 text-xs font-semibold uppercase text-slate-600">
+            Customer name
+            <input
+              required
+              minLength={1}
+              maxLength={160}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-400"
+              placeholder="Enter a customer name"
+            />
+          </label>
+          <label className="block space-y-1 text-xs font-semibold uppercase text-slate-600">
+            Phone number
+            <input
+              required
+              type="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              className="min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm font-normal outline-none focus:border-sky-400"
+              placeholder="+94 77 123 4567"
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCustomerModalOpen(false);
+                setEditingCustomer(null);
+                setName('');
+                setPhone('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!name.trim() || !phone.trim() || busy} isLoading={busy}>
+              {editingCustomer ? 'Save changes' : 'Add customer'}
+            </Button>
+          </div>
+        </form>
       </div>
     )}
 
