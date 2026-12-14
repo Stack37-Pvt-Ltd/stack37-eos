@@ -235,7 +235,7 @@ export function TeamManagement({ organizationName, roster, rosterError, actions,
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Status status={member.status} />
+              {member.status !== 'active' && <Status status={member.status} />}
               {member.isOwner ? (
                 <span className="text-xs text-slate-400 px-2">Protected</span>
               ) : (
