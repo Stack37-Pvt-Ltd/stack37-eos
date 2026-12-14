@@ -151,41 +151,186 @@ export function TeamManagement({ organizationName, roster, rosterError, actions,
     } finally { setBusy(false); }
   }
 
-  return <div className="min-w-0 space-y-8">
-    <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="eyebrow mb-3">People & access</p><h1 className="text-3xl font-semibold tracking-tight text-brand-navy">Team</h1><p className="mt-2 max-w-2xl text-sm text-slate-600">Manage who can access {organizationName}.</p></div>
-      <Button onClick={() => { if (!canInvite) return; setInviteOpen(true); setNotice(null); setInviteUrl(null); }} disabled={!canInvite} aria-describedby={!canInvite ? mutationHelpId : undefined}><MailPlus aria-hidden="true" className="h-4 w-4" />Invite employee</Button>
+  return <div className="min-w-0 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
+      <div className="flex items-center gap-3">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">Team</h1>
+        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
+          {members.length}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={() => { if (!canInvite) return; setInviteOpen(true); setNotice(null); setInviteUrl(null); }}
+        disabled={!canInvite}
+        aria-describedby={!canInvite ? mutationHelpId : undefined}
+        className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-sky-600 disabled:opacity-50 cursor-pointer"
+      >
+        <MailPlus aria-hidden="true" className="h-4 w-4" />
+        Invite employee
+      </button>
     </div>
 
-    {notice && <Alert variant={notice.kind} title={notice.kind === 'success' ? 'Updated' : 'Action needs attention'}>{notice.message}{inviteUrl && <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input aria-label="One-time invitation link" readOnly value={inviteUrl} className="min-h-10 min-w-0 flex-1 border border-slate-300 bg-white px-3 text-xs text-slate-700" /><Button variant="outline" size="sm" onClick={async () => { try { await navigator.clipboard.writeText(inviteUrl); setNotice({ kind: 'success', message: 'Invitation link copied. Share it only with the invited employee.' }); } catch { setNotice({ kind: 'error', message: 'Could not copy the invitation link. Select and copy it manually.' }); } }}><Copy aria-hidden="true" className="h-4 w-4" />Copy link</Button></div>}</Alert>}
-    {previewReadOnly && <Alert variant="info" title="Read-only preview">Team changes are disabled here to protect shared live records. Invitations, role and branch assignments, cancellation, suspension, reinstatement, and removal are unavailable.</Alert>}
+    {notice && <Alert variant={notice.kind} title={notice.kind === 'success' ? 'Updated' : 'Action needs attention'}>{notice.message}{inviteUrl && <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input aria-label="One-time invitation link" readOnly value={inviteUrl} className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-700" /><Button variant="outline" size="sm" onClick={async () => { try { await navigator.clipboard.writeText(inviteUrl); setNotice({ kind: 'success', message: 'Invitation link copied. Share it only with the invited employee.' }); } catch { setNotice({ kind: 'error', message: 'Could not copy the invitation link. Select and copy it manually.' }); } }}><Copy aria-hidden="true" className="h-4 w-4" />Copy link</Button></div>}</Alert>}
+    {previewReadOnly && <Alert variant="info" title="Read-only preview">Team changes are disabled here to protect shared live records.</Alert>}
     {!roster && (rosterError
       ? <Alert variant="error" title="Team data unavailable">{rosterError}</Alert>
-      : <Alert variant="info" title="Team connection pending">This workspace is not connected to the Team Management service yet. No changes can be submitted.</Alert>)}
+      : <Alert variant="info" title="Team connection pending">This workspace is not connected to the Team Management service yet.</Alert>)}
     {roster && !roster.canManageTeam && <Alert variant="info" title="View only">Your current access does not allow team changes.</Alert>}
     {(!canManage || !canInvite) && <p id={mutationHelpId} className="sr-only">{mutationUnavailableReason}</p>}
 
-    <section aria-labelledby="team-members-heading" className="min-w-0 border border-brand-line bg-white">
-      <div className="flex flex-col gap-4 border-b border-brand-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div><h2 id="team-members-heading" className="text-base font-semibold text-brand-navy">Employees</h2><p className="mt-1 text-sm text-slate-500">{roster ? `${members.length} ${members.length === 1 ? 'person' : 'people'} with workspace access` : 'Team roster unavailable'}</p></div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="relative"><span className="sr-only">Search employees</span><Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search team" className="min-h-10 w-full border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-blue sm:w-56" /></label>
-          <label className="relative"><span className="sr-only">Filter by status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="min-h-10 w-full appearance-none border border-slate-300 bg-white py-2 pl-3 pr-9 text-sm text-slate-700 outline-none focus:border-brand-blue sm:w-36"><option value="all">All status</option><option value="active">Active</option><option value="suspended">Suspended</option></select><ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" /></label>
+    <section aria-labelledby="team-members-heading" className="min-w-0 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search team by name or email..."
+          className="min-h-10 w-full sm:max-w-xs rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm outline-none focus:border-sky-400 focus:bg-white"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            ['all', 'All'],
+            ['active', 'Active'],
+            ['suspended', 'Suspended'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setStatusFilter(key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                statusFilter === key
+                  ? 'bg-sky-500 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-[760px] border-collapse text-left text-sm"><thead><tr className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500"><th scope="col" className="px-6 py-3">Employee</th><th scope="col" className="px-4 py-3">Role</th><th scope="col" className="px-4 py-3">Branch</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3">Joined</th><th scope="col" aria-label="Actions" className="px-4 py-3"></th></tr></thead>
-          <tbody className="divide-y divide-slate-100">{filtered.map((member) => <tr key={member.membershipId} className="text-slate-700 hover:bg-slate-50/70"><td className="px-6 py-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">{(member.fullName || member.email).slice(0, 1).toUpperCase()}</span><span className="min-w-0"><span className="flex items-center gap-2 font-medium text-brand-navy">{member.fullName || 'Name not provided'}{member.isOwner && <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"><Shield aria-hidden="true" className="h-3 w-3" />Primary Owner</span>}</span><span className="block truncate text-xs text-slate-500">{member.email}</span></span></div></td><td className="px-4 py-4">{member.isOwner ? 'Primary Owner' : member.roles.map((role) => role.name).join(', ') || '—'}</td><td className="px-4 py-4">{member.branches.map((branch) => branch.name).join(', ') || 'All branches'}</td><td className="px-4 py-4"><Status status={member.status} /></td><td className="px-4 py-4 whitespace-nowrap text-slate-500">{dateLabel(member.joinedAt)}</td><td className="px-4 py-4 text-right">{member.isOwner ? <span className="text-xs text-slate-400">Protected</span> : <div className="relative inline-flex gap-1"><Button variant="ghost" size="sm" disabled={!canManage} aria-describedby={!canManage ? mutationHelpId : undefined} aria-label={`Change role or branch for ${member.fullName || member.email}`} onClick={() => setAssignmentTarget(member)}>Assign</Button>{actions?.initiateOwnerTransfer && member.status === 'active' && <Button variant="ghost" size="sm" disabled={!canManage || busy} onClick={async () => { if (busy) return; setBusy(true); try { const res = await actions.initiateOwnerTransfer!(member.membershipId); setNotice(res.success ? { kind: 'success', message: `Primary Owner transfer to ${member.fullName || member.email} initiated (effective after 3 days: ${res.effectiveAt ? dateLabel(res.effectiveAt) : '72h'}).` } : { kind: 'error', message: res.error || 'Could not initiate transfer.' }); } finally { setBusy(false); } }}>Make Primary Owner</Button>}<Button variant="ghost" size="sm" disabled={!canManage} aria-describedby={!canManage ? mutationHelpId : undefined} aria-label={`Suspend or reinstate ${member.fullName || member.email}`} onClick={() => requestAction(member, member.status === 'active' ? 'suspend' : 'reinstate')}>{member.status === 'active' ? 'Suspend' : 'Reinstate'}</Button><Button variant="ghost" size="sm" disabled={!canManage} aria-describedby={!canManage ? mutationHelpId : undefined} aria-label={`Remove ${member.fullName || member.email}`} onClick={() => requestAction(member, 'remove')}><MoreHorizontal className="h-4 w-4" /></Button></div>}</td></tr>)}
-            {roster && filtered.length === 0 && <tr><td colSpan={6} className="px-6 py-12 text-center"><Users aria-hidden="true" className="mx-auto h-5 w-5 text-slate-400" /><p className="mt-3 text-sm font-medium text-slate-700">{query || statusFilter !== 'all' ? 'No matching employees' : 'No employees yet'}</p><p className="mt-1 text-xs text-slate-500">{query || statusFilter !== 'all' ? 'Try another search or status.' : canInvite ? 'Invite a teammate to give them access.' : 'No employees currently have access to this workspace.'}</p></td></tr>}
-            {!roster && <tr><td colSpan={6} className="px-6 py-12 text-center"><Users aria-hidden="true" className="mx-auto h-5 w-5 text-slate-400" /><p className="mt-3 text-sm font-medium text-slate-700">Employee list unavailable</p><p className="mt-1 text-xs text-slate-500">{rosterError || 'Connect the team service to load workspace members.'}</p></td></tr>}
-          </tbody></table>
+
+      <div className="divide-y divide-slate-100">
+        {filtered.map((member) => (
+          <div
+            key={member.membershipId}
+            className="flex flex-wrap items-center justify-between gap-3 py-3.5 px-2 hover:bg-sky-50/40 rounded-xl transition"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 text-xs font-bold text-sky-600">
+                {(member.fullName || member.email).slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <span className="truncate">{member.fullName || 'Name not provided'}</span>
+                  {member.isOwner && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-600">
+                      <Shield aria-hidden="true" className="h-3 w-3" /> Primary Owner
+                    </span>
+                  )}
+                </p>
+                <p className="truncate text-xs text-slate-500">
+                  {member.email} · {member.isOwner ? 'Primary Owner' : member.roles.map((r) => r.name).join(', ') || '—'} · {member.branches.map((b) => b.name).join(', ') || 'All branches'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Status status={member.status} />
+              {member.isOwner ? (
+                <span className="text-xs text-slate-400 px-2">Protected</span>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={!canManage}
+                    onClick={() => setAssignmentTarget(member)}
+                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    Assign
+                  </button>
+                  {actions?.initiateOwnerTransfer && member.status === 'active' && (
+                    <button
+                      type="button"
+                      disabled={!canManage || busy}
+                      onClick={async () => {
+                        if (busy) return;
+                        setBusy(true);
+                        try {
+                          const res = await actions.initiateOwnerTransfer!(member.membershipId);
+                          setNotice(res.success ? { kind: 'success', message: `Primary Owner transfer to ${member.fullName || member.email} initiated (effective after 3 days: ${res.effectiveAt ? dateLabel(res.effectiveAt) : '72h'}).` } : { kind: 'error', message: res.error || 'Could not initiate transfer.' });
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                    >
+                      Make Owner
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canManage}
+                    onClick={() => requestAction(member, member.status === 'active' ? 'suspend' : 'reinstate')}
+                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    {member.status === 'active' ? 'Suspend' : 'Reinstate'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canManage}
+                    aria-label={`Remove ${member.fullName || member.email}`}
+                    onClick={() => requestAction(member, 'remove')}
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+        {roster && filtered.length === 0 && (
+          <div className="py-10 text-center">
+            <Users aria-hidden="true" className="mx-auto h-5 w-5 text-slate-400" />
+            <p className="mt-2 text-sm font-medium text-slate-700">{query || statusFilter !== 'all' ? 'No matching employees' : 'No employees yet'}</p>
+          </div>
+        )}
       </div>
     </section>
 
-    <section aria-labelledby="pending-heading" className="min-w-0 border border-brand-line bg-white">
-      <div className="flex flex-col gap-3 border-b border-brand-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"><div><h2 id="pending-heading" className="text-base font-semibold text-brand-navy">Invitations</h2><p className="mt-1 text-sm text-slate-500">People invited to join this workspace.</p></div>{roster ? <div className="flex flex-wrap gap-2" aria-label={`${currentInvites.length} pending invitations and ${expiredInvites.length} expired invitations`}><span className="border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs text-indigo-900">{currentInvites.length} pending</span><span className="border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">{expiredInvites.length} expired</span></div> : <span className="border border-slate-200 px-2 py-1 text-xs text-slate-600">Unavailable</span>}</div>
-      <div className="divide-y divide-slate-100">{[...currentInvites, ...expiredInvites].map((invite) => { const expired = new Date(invite.expiresAt).valueOf() <= Date.now(); return <div key={invite.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><div className="min-w-0"><p className="truncate text-sm font-medium text-brand-navy">{invite.email}</p><p className="mt-1 text-xs text-slate-500">{invite.roleName} <span className="px-1 text-slate-300">·</span> {invite.branchName || 'All branches'}</p></div><div className="flex items-center justify-between gap-4 sm:justify-end"><div className="flex items-center gap-3"><Status status={expired ? 'expired' : 'pending'} /><span className="text-xs text-slate-500">{expired ? `Expired ${dateLabel(invite.expiresAt)}` : `Expires ${dateLabel(invite.expiresAt)}`}</span></div><div className="flex items-center gap-2">{actions?.resendInvite && <Button variant="outline" size="sm" disabled={!canManage || resendingId === invite.id} isLoading={resendingId === invite.id} aria-describedby={!canManage ? mutationHelpId : undefined} onClick={() => handleResend(invite)}>Resend</Button>}<Button variant="outline" size="sm" disabled={!canManage || resendingId === invite.id} aria-describedby={!canManage ? mutationHelpId : undefined} onClick={() => requestCancel(invite)}>Cancel</Button></div></div></div>; })}
-        {invites.length === 0 && <div className="px-6 py-8 text-sm text-slate-500">{roster ? 'No pending invitations.' : 'Invitation list unavailable.'}</div>}
+    <section aria-labelledby="pending-heading" className="min-w-0 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="pending-heading" className="text-sm font-bold text-slate-900">Invitations</h2>
+          <p className="text-xs text-slate-500">People invited to join this workspace.</p>
+        </div>
+        {roster && (
+          <div className="flex gap-1.5">
+            <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">{currentInvites.length} pending</span>
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">{expiredInvites.length} expired</span>
+          </div>
+        )}
+      </div>
+      <div className="divide-y divide-slate-100">
+        {[...currentInvites, ...expiredInvites].map((invite) => {
+          const expired = new Date(invite.expiresAt).valueOf() <= Date.now();
+          return (
+            <div key={invite.id} className="flex flex-wrap items-center justify-between gap-3 py-3 px-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-900">{invite.email}</p>
+                <p className="text-xs text-slate-500">{invite.roleName} · {invite.branchName || 'All branches'}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Status status={expired ? 'expired' : 'pending'} />
+                {actions?.resendInvite && (
+                  <Button variant="outline" size="sm" disabled={!canManage || resendingId === invite.id} isLoading={resendingId === invite.id} onClick={() => handleResend(invite)}>Resend</Button>
+                )}
+                <Button variant="outline" size="sm" disabled={!canManage || resendingId === invite.id} onClick={() => requestCancel(invite)}>Cancel</Button>
+              </div>
+            </div>
+          );
+        })}
+        {invites.length === 0 && <p className="py-6 text-center text-xs text-slate-500">{roster ? 'No pending invitations.' : 'Invitation list unavailable.'}</p>}
       </div>
     </section>
 
