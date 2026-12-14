@@ -155,9 +155,14 @@ function validateCustomerName(raw: string): string | null {
     </section>;
   }
 
-  return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-5">
-    <div><h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-brand-navy">Customers</h2></div>
-    {canManage && writesEnabled && <form onSubmit={saveCustomer} className="grid gap-3 border border-brand-line bg-white p-4 sm:grid-cols-3 sm:items-end">
+  return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-4 rounded-2xl bg-sky-50/70 p-4 sm:p-6">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex items-center justify-between">
+      <div>
+        <h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-brand-navy">Customers</h2>
+        <p className="text-xs text-slate-500">Click any customer name to view their loyalty balance, bills, and credit.</p>
+      </div>
+    </div>
+    {canManage && writesEnabled && <form onSubmit={saveCustomer} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-3 sm:items-end">
       <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">{editingCustomer ? 'Customer name' : 'New customer'}<input required minLength={1} maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="Enter a customer name" /></label>
       <label className="min-w-0 space-y-1 text-sm font-medium text-slate-700">Phone number<input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="min-h-11 w-full border border-slate-300 px-3" placeholder="+94 77 123 4567" /></label>
       <div className="flex gap-2"><Button type="submit" disabled={!name.trim() || !phone.trim() || busy} isLoading={busy}>{editingCustomer ? 'Save changes' : 'Add customer'}</Button>{editingCustomer && <Button type="button" variant="outline" onClick={() => { setEditingCustomer(null); setName(''); setPhone(''); }}>Cancel</Button>}</div>
@@ -602,7 +607,7 @@ function validateCustomerName(raw: string): string | null {
         </div>
       </div>
     )}
-    <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
+    <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
       <div className="border-b border-brand-line p-4"><label className="block max-w-md space-y-1 text-sm text-slate-600"><span>Search customers</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="min-h-11 w-full min-w-0 border border-brand-line px-3" placeholder="Search by name or phone" /></label></div>
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-slate-50 text-xs text-slate-600"><tr><th scope="col" className="px-4 py-3 font-medium">Customer</th><th scope="col" className="px-4 py-3 font-medium">Phone</th><th scope="col" className="px-4 py-3 font-medium">Loyalty Points</th><th scope="col" className="px-4 py-3 font-medium">Latest visible purchase</th><th scope="col" className="px-4 py-3 font-medium">Added</th>{canManage && <th scope="col" className="px-4 py-3 font-medium">Action</th>}</tr></thead>
