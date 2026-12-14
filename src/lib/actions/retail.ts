@@ -658,20 +658,14 @@ export async function getCreditSummaryAction(
     };
   });
 
-  const { data: loyaltySales } = await supabase
-    .from('retail_sales')
-    .select('total, customers(phone)')
-    .neq('status', 'voided')
-    .limit(5000);
+  const { data: loyaltyMap } = await supabase.rpc('get_cross_system_loyalty_points', {
+    p_organization_id: organizationId,
+  });
 
   const loyaltyPointsByPhone: Record<string, number> = {};
-  for (const row of (loyaltySales || []) as any[]) {
-    const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
-    const phone = cust?.phone ? String(cust.phone).trim() : '';
-    if (!phone) continue;
-    const pts = Math.floor(Number(row.total || 0) / 100);
-    if (pts > 0) {
-      loyaltyPointsByPhone[phone] = (loyaltyPointsByPhone[phone] || 0) + pts;
+  if (loyaltyMap && typeof loyaltyMap === 'object') {
+    for (const [phone, pts] of Object.entries(loyaltyMap as Record<string, unknown>)) {
+      loyaltyPointsByPhone[phone] = Number(pts || 0);
     }
   }
 
