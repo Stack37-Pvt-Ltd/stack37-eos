@@ -66,9 +66,14 @@ export function WorkspaceNavigation({
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             aria-current={item.active ? 'page' : undefined}
+            style={
+              item.active
+                ? { background: 'linear-gradient(to right, #0ea5e9, #2563eb)', color: '#ffffff' }
+                : undefined
+            }
             className={`rounded-xl transition ${
               item.active
-                ? 'bg-gradient-to-r from-sky-500 to-blue-600 !text-white font-semibold shadow-sm'
+                ? 'font-semibold shadow-sm'
                 : 'hover:bg-sky-50 hover:text-sky-700'
             } ${collapsed ? 'justify-center px-0' : ''}`}
           >

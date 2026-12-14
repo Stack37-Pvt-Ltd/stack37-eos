@@ -231,7 +231,7 @@ export function WorkspaceShellClient({
             </div>
           )}
 
-          <div className={`flex items-center gap-2.5 rounded-xl bg-sky-50/70 p-2 ${collapsed ? 'justify-center' : ''}`}>
+          <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
             <span className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-xs font-semibold text-white shrink-0">
               {(email || 'S').slice(0, 2).toUpperCase()}
             </span>
