@@ -162,7 +162,7 @@ export function WorkspaceShellClient({
     <div className="h-dvh overflow-hidden bg-[#F9FAFB] flex print:h-auto print:overflow-visible print:block">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
-        className={`hidden md:flex print:hidden flex-col justify-between bg-white border-r border-[#E5E7EB] shrink-0 transition-all ${
+        className={`hidden md:flex print:hidden flex-col justify-between bg-[#F7FBFF] border-r border-sky-100 shrink-0 transition-all ${
           collapsed ? 'w-[56px] p-2' : 'w-[244px] p-3.5'
         }`}
       >
@@ -185,7 +185,7 @@ export function WorkspaceShellClient({
                 type="button"
                 onClick={() => setManualCollapsed((c) => !c)}
                 title="Collapse sidebar"
-                className="w-8 h-8 rounded-[6px] border border-[#E5E7EB] text-slate-500 hover:bg-[#F9FAFB] inline-flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-xl border border-sky-100 bg-white text-sky-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
               >
                 <ChevronsLeft className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -208,7 +208,7 @@ export function WorkspaceShellClient({
           <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} featureAccess={featureAccess} />
         </div>
 
-        <div className="pt-3 border-t border-[#E5E7EB] space-y-2">
+        <div className="pt-3 border-t border-sky-100 space-y-2">
           {!collapsed && (
             <div className="px-2 py-1.5 flex items-center justify-between">
               <span className="text-[11px] font-medium text-slate-500">Appearance</span>
