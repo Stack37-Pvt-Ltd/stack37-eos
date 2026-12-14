@@ -157,7 +157,7 @@ function validateCustomerName(raw: string): string | null {
     </section>;
   }
 
-  return <section aria-labelledby="retail-customers-title" className="min-w-0 space-y-4 rounded-2xl bg-[#EFF8FF] p-4 sm:p-6">
+  return <section aria-labelledby="retail-customers-title" className="w-full min-w-0 space-y-4 rounded-2xl bg-[#EFF8FF] p-4">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white p-5 shadow-2xs">
       <div className="flex items-center gap-3">
         <h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-slate-900">Customers</h2>
