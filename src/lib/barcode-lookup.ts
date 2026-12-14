@@ -2,7 +2,7 @@ export type BarcodeLookupResult = {
   found: boolean;
   name?: string;
   category?: string;
-  source?: 'Open Food Facts' | 'Open Beauty Facts';
+  source?: 'Open Food Facts' | 'Open Beauty Facts' | 'UPCitemdb';
 };
 
 type OffProduct = {
@@ -75,6 +75,16 @@ export async function lookupBarcodeDetails(rawBarcode: string): Promise<BarcodeL
 
   const beauty = await queryOpenFacts('world.openbeautyfacts.org', barcode, 'Open Beauty Facts');
   if (beauty) return beauty;
+
+  try {
+    const res = await fetch(`/api/barcode-lookup?barcode=${encodeURIComponent(barcode)}`);
+    if (res.ok) {
+      const data = (await res.json()) as BarcodeLookupResult;
+      if (data.found) return data;
+    }
+  } catch {
+    // Ignore fallback errors
+  }
 
   return { found: false };
 }
