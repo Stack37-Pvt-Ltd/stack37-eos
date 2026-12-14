@@ -19,6 +19,7 @@ import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
 import { writeCatalogCache } from '../../lib/retail-catalog-cache';
+import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import {
   adjustInventoryAction,
   recordBulkOpeningStockAction,
@@ -1146,7 +1147,24 @@ function AddProductModal({
   const [expiryDate, setExpiryDate] = React.useState('');
   const [noExpiry, setNoExpiry] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [lookingUp, setLookingUp] = React.useState(false);
+  const [lookupNote, setLookupNote] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  async function handleBarcodeLookup() {
+    if (!barcode.trim()) return;
+    setLookingUp(true);
+    setLookupNote(null);
+    const res = await lookupBarcodeDetails(barcode);
+    setLookingUp(false);
+    if (res.found) {
+      if (res.name) setName(res.name);
+      if (res.category && !categoryName.trim()) setCategoryName(res.category);
+      setLookupNote(`Loaded from ${res.source}`);
+    } else {
+      setLookupNote('Not found — enter details manually');
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1260,15 +1278,32 @@ function AddProductModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">Barcode</label>
-              <input
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.preventDefault();
-                }}
-                placeholder="e.g. 4791234567890"
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
-              />
+              <div className="flex gap-1.5">
+                <input
+                  value={barcode}
+                  onChange={(e) => {
+                    setBarcode(e.target.value);
+                    setLookupNote(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault();
+                  }}
+                  placeholder="e.g. 4791234567890"
+                  className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!barcode.trim() || lookingUp}
+                  isLoading={lookingUp}
+                  onClick={handleBarcodeLookup}
+                  className="shrink-0"
+                >
+                  Lookup
+                </Button>
+              </div>
+              {lookupNote && <p className="text-[11px] text-slate-500">{lookupNote}</p>}
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">SKU (Locked)</label>
@@ -1403,7 +1438,24 @@ function EditProductModal({
     !(product as { expiry_date?: string | null }).expiry_date
   );
   const [busy, setBusy] = React.useState(false);
+  const [lookingUp, setLookingUp] = React.useState(false);
+  const [lookupNote, setLookupNote] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  async function handleBarcodeLookup() {
+    if (!barcode.trim()) return;
+    setLookingUp(true);
+    setLookupNote(null);
+    const res = await lookupBarcodeDetails(barcode);
+    setLookingUp(false);
+    if (res.found) {
+      if (res.name) setName(res.name);
+      if (res.category && !categoryName.trim()) setCategoryName(res.category);
+      setLookupNote(`Loaded from ${res.source}`);
+    } else {
+      setLookupNote('Not found — enter details manually');
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1523,15 +1575,32 @@ function EditProductModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">Barcode</label>
-              <input
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.preventDefault();
-                }}
-                placeholder="e.g. 4791234567890"
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
-              />
+              <div className="flex gap-1.5">
+                <input
+                  value={barcode}
+                  onChange={(e) => {
+                    setBarcode(e.target.value);
+                    setLookupNote(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault();
+                  }}
+                  placeholder="e.g. 4791234567890"
+                  className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!barcode.trim() || lookingUp}
+                  isLoading={lookingUp}
+                  onClick={handleBarcodeLookup}
+                  className="shrink-0"
+                >
+                  Lookup
+                </Button>
+              </div>
+              {lookupNote && <p className="text-[11px] text-slate-500">{lookupNote}</p>}
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-500">SKU (Locked)</label>
