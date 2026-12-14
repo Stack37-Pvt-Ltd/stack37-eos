@@ -188,7 +188,7 @@ function validateCustomerName(raw: string): string | null {
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-sky-50/40 shadow-2xl overflow-hidden">
+        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
             <div>
               <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
@@ -434,7 +434,7 @@ function validateCustomerName(raw: string): string | null {
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-sky-50/40 shadow-2xl overflow-hidden">
+        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
             <div>
               <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
