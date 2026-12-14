@@ -783,13 +783,5 @@ function validateCustomerName(raw: string): string | null {
         </div>
       </div>
     )}
-    <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
-      <div className="border-b border-brand-line p-4"><label className="block max-w-md space-y-1 text-sm text-slate-600"><span>Search customers</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="min-h-11 w-full min-w-0 border border-brand-line px-3" placeholder="Search by name or phone" /></label></div>
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs text-slate-600"><tr><th scope="col" className="px-4 py-3 font-medium">Customer</th><th scope="col" className="px-4 py-3 font-medium">Phone</th><th scope="col" className="px-4 py-3 font-medium">Loyalty Points</th><th scope="col" className="px-4 py-3 font-medium">Latest visible purchase</th><th scope="col" className="px-4 py-3 font-medium">Added</th>{canManage && <th scope="col" className="px-4 py-3 font-medium">Action</th>}</tr></thead>
-        <tbody>{customers.map((customer) => <tr key={customer.id} className="border-t border-brand-line"><td className="px-4 py-3 font-medium text-brand-navy"><button type="button" onClick={() => setSelectedCustomer(customer)} className="text-left font-semibold text-brand-blue hover:underline cursor-pointer">{customer.name}</button></td><td className="px-4 py-3 text-slate-600">{customer.phone || '—'}</td><td className="px-4 py-3 font-semibold text-brand-blue">{(customer.phone && creditSummary?.loyaltyPointsByPhone?.[customer.phone]) ?? 0}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.lastPurchaseAt)}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.createdAt)}</td>{canManage && <td className="px-4 py-3"><Button type="button" variant="outline" size="sm" disabled={!writesEnabled || busy} onClick={() => { setEditingCustomer(customer); setName(customer.name); setPhone(customer.phone || ''); setNotice(null); }}>Edit</Button></td>}</tr>)}
-        {!customers.length && <tr><td colSpan={canManage ? 6 : 5} className="px-4 py-9 text-center text-sm text-slate-600">{error ? 'Customer records could not be loaded.' : query ? 'No customers match your search.' : 'No customers have been added yet.'}</td></tr>}</tbody>
-      </table>
-    </div>
   </section>;
 }
