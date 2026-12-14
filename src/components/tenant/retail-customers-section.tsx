@@ -188,21 +188,25 @@ function validateCustomerName(raw: string): string | null {
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl overflow-hidden">
-          <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
-            <div>
-              <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
-              <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
+        <div className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-sky-50 shadow-2xl overflow-hidden">
+          <div className="flex-1 overflow-auto p-4 space-y-3.5">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div>
+                <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
+                <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
+                Close
+              </Button>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
-              Close
-            </Button>
-          </div>
-          <div className="flex-1 overflow-auto p-5 space-y-4">
-            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
+
+            <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90">Loyalty Balance</p>
               <p className="mt-1 text-2xl font-bold">
                 {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0} pts
+              </p>
+              <p className="mt-1 text-[11px] opacity-85">
+                Cross-system points earned across Stackies partner stores.
               </p>
             </div>
             {(() => {
@@ -434,21 +438,25 @@ function validateCustomerName(raw: string): string | null {
 
     {selectedCustomer && (
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4">
-        <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl overflow-hidden">
-          <div className="flex items-center justify-between bg-white border-b border-slate-200 px-5 py-4">
-            <div>
-              <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
-              <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
+        <div className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-sky-50 shadow-2xl overflow-hidden">
+          <div className="flex-1 overflow-auto p-4 space-y-3.5">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div>
+                <h3 className="text-base font-bold text-brand-navy">{selectedCustomer.name}</h3>
+                <p className="text-xs text-slate-500">{selectedCustomer.phone || 'No phone'}</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
+                Close
+              </Button>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCustomer(null)}>
-              Close
-            </Button>
-          </div>
-          <div className="flex-1 overflow-auto p-5 space-y-4">
-            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
+
+            <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 p-4 text-white shadow-sm">
               <p className="text-[11px] font-semibold uppercase tracking-wider opacity-90">Loyalty Balance</p>
               <p className="mt-1 text-2xl font-bold">
                 {(selectedCustomer.phone && creditSummary?.loyaltyPointsByPhone?.[selectedCustomer.phone]) ?? 0} pts
+              </p>
+              <p className="mt-1 text-[11px] opacity-85">
+                Cross-system points earned across Stackies partner stores.
               </p>
             </div>
             {(() => {
