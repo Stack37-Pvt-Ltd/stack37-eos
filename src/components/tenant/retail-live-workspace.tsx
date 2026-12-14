@@ -1440,8 +1440,9 @@ function EditProductModal({
   const [noExpiry, setNoExpiry] = React.useState(
     !(product as { expiry_date?: string | null }).expiry_date
   );
-  const [priceChangeReason, setPriceChangeReason] = React.useState<'typo' | 'price_change'>('typo');
+  const [priceChangeReason, setPriceChangeReason] = React.useState<'typo' | 'price_change' | null>(null);
   const [addedQuantity, setAddedQuantity] = React.useState('');
+  const [newBatchExpiryDate, setNewBatchExpiryDate] = React.useState('');
   const priceChanged =
     Number(sellingPrice) !== Number(product.selling_price) ||
     (costPrice !== '' ? Number(costPrice) : null) !== (product.cost_price ?? null);
@@ -1481,6 +1482,10 @@ function EditProductModal({
       setError('Cost price cannot be higher than selling price.');
       return;
     }
+    if (priceChanged && !priceChangeReason) {
+      setError('Please select a reason for changing the price.');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -1494,8 +1499,9 @@ function EditProductModal({
         sku: sku.trim() || null,
         categoryName: categoryName.trim() || null,
         expiryDate: noExpiry ? null : expiryDate || null,
-        priceChangeReason: priceChanged ? priceChangeReason : undefined,
+        priceChangeReason: priceChanged ? (priceChangeReason ?? undefined) : undefined,
         addedQuantity: priceChanged && priceChangeReason === 'price_change' && addedQuantity ? Number(addedQuantity) : 0,
+        newBatchExpiryDate: priceChanged && priceChangeReason === 'price_change' ? (newBatchExpiryDate || null) : null,
         branchId,
       });
 
@@ -1693,19 +1699,32 @@ function EditProductModal({
                 </label>
               </div>
               {priceChangeReason === 'price_change' && (
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase text-slate-700">
-                    New Stock Quantity to Add (Optional)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.001"
-                    value={addedQuantity}
-                    onChange={(e) => setAddedQuantity(e.target.value)}
-                    placeholder="0"
-                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold uppercase text-slate-700">
+                      New Stock Quantity to Add (Optional)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={addedQuantity}
+                      onChange={(e) => setAddedQuantity(e.target.value)}
+                      placeholder="0"
+                      className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold uppercase text-slate-700">
+                      New Stock Expiry Date (Optional)
+                    </label>
+                    <input
+                      type="date"
+                      value={newBatchExpiryDate}
+                      onChange={(e) => setNewBatchExpiryDate(e.target.value)}
+                      className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                    />
+                  </div>
                 </div>
               )}
             </div>

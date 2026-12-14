@@ -349,6 +349,7 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
   const extra = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as {
     priceChangeReason?: 'typo' | 'price_change';
     addedQuantity?: number;
+    newBatchExpiryDate?: string | null;
     branchId?: string | null;
   };
   const priceChangeReason =
@@ -359,6 +360,10 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
     typeof extra.addedQuantity === 'number' && Number.isFinite(extra.addedQuantity) && extra.addedQuantity > 0
       ? extra.addedQuantity
       : 0;
+  const newBatchExpiryDate =
+    typeof extra.newBatchExpiryDate === 'string' && extra.newBatchExpiryDate.trim()
+      ? extra.newBatchExpiryDate.trim()
+      : null;
   const branchId = typeof extra.branchId === 'string' && extra.branchId ? extra.branchId : null;
 
   const { supabase, user, error: accessError } = await verifyActiveMember(organizationId);
@@ -406,7 +411,7 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
       new_cost_price: costPrice ?? null,
       reason: priceChangeReason,
       added_quantity: priceChangeReason === 'price_change' ? addedQuantity : 0,
-      new_expiry_date: priceChangeReason === 'price_change' ? (expiryDate || null) : null,
+      new_expiry_date: priceChangeReason === 'price_change' ? newBatchExpiryDate : null,
       changed_by: user?.id ?? null,
     });
   }
