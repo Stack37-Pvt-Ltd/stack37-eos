@@ -9,6 +9,7 @@ import {
   type RetailCustomer,
   type CreditSummary,
   type CreditBillEntry,
+  type CreditPaymentEntry,
 } from '../../lib/actions/retail';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -37,6 +38,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [payAmount, setPayAmount] = React.useState('');
   const [payMethod, setPayMethod] = React.useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
   const [payBusy, setPayBusy] = React.useState(false);
+  const [receiptPayment, setReceiptPayment] = React.useState<CreditPaymentEntry | null>(null);
   const searchSequence = React.useRef(0);
 
   const loadCreditSummary = React.useCallback(async () => {
@@ -214,6 +216,75 @@ function validateCustomerName(raw: string): string | null {
             </table>
           </div>
         )}
+        {creditSummary && creditSummary.recentPayments.length > 0 && (
+          <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
+            <div className="border-b border-brand-line px-4 py-3">
+              <h3 className="text-sm font-semibold text-brand-navy">Recent Credit Payments</h3>
+            </div>
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Receipt #</th>
+                  <th className="px-4 py-2.5 font-medium">Customer</th>
+                  <th className="px-4 py-2.5 font-medium">Method</th>
+                  <th className="px-4 py-2.5 font-medium">Paid</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {creditSummary?.recentPayments.map((p) => (
+                  <tr key={p.id} className="border-t border-brand-line">
+                    <td className="px-4 py-2.5 text-xs text-slate-600">{new Date(p.created_at).toLocaleString()}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-brand-navy">{p.receipt_number}</td>
+                    <td className="px-4 py-2.5 text-slate-800">{p.customer_name}</td>
+                    <td className="px-4 py-2.5 text-xs uppercase text-slate-600">{p.payment_method.replace('_', ' ')}</td>
+                    <td className="px-4 py-2.5 font-semibold text-emerald-700">
+                      LKR {p.amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReceiptPayment(p)}>
+                        Reprint
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    )}
+
+    {receiptPayment && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+          <div className="text-center border-b border-dashed border-slate-300 pb-3">
+            <h3 className="text-base font-bold text-brand-navy">Credit Payment Receipt</h3>
+            <p className="text-xs text-slate-500">{new Date(receiptPayment.created_at).toLocaleString()}</p>
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between"><span className="text-slate-500">Original Bill:</span><span className="font-mono font-semibold">{receiptPayment.receipt_number}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Customer:</span><span className="font-semibold">{receiptPayment.customer_name}</span></div>
+            {receiptPayment.customer_phone && <div className="flex justify-between"><span className="text-slate-500">Phone:</span><span>{receiptPayment.customer_phone}</span></div>}
+            <div className="flex justify-between"><span className="text-slate-500">Payment Method:</span><span className="uppercase font-semibold">{receiptPayment.payment_method.replace('_', ' ')}</span></div>
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-emerald-700">
+              <span>Amount Paid:</span>
+              <span>LKR {receiptPayment.amount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-rose-600">
+              <span>Remaining Balance:</span>
+              <span>LKR {receiptPayment.balance_due.toFixed(2)}</span>
+            </div>
+            <div className="pt-4 border-t border-dashed border-slate-300 text-slate-500">
+              Customer Signature: _______________________
+            </div>
+          </div>
+          <div className="print:hidden flex justify-end gap-2 pt-2 border-t border-brand-line">
+            <Button type="button" variant="outline" onClick={() => setReceiptPayment(null)}>Close</Button>
+            <Button type="button" onClick={() => window.print()}>Print Receipt</Button>
+          </div>
+        </div>
       </div>
     )}
 
@@ -275,8 +346,21 @@ function validateCustomerName(raw: string): string | null {
                   setError(res.error || 'Could not record payment.');
                   return;
                 }
+                const paidAmt = Number(payAmount);
+                const paidBill = payBill;
+                const methodUsed = payMethod;
                 setPayBill(null);
                 setNotice('Credit payment recorded.');
+                setReceiptPayment({
+                  id: `temp-${Date.now()}`,
+                  receipt_number: paidBill.receipt_number,
+                  customer_name: paidBill.customer_name,
+                  customer_phone: paidBill.customer_phone,
+                  amount: paidAmt,
+                  payment_method: methodUsed,
+                  balance_due: res.data?.balanceDue ?? Math.max(0, paidBill.balance_due - paidAmt),
+                  created_at: new Date().toISOString(),
+                });
                 void loadCreditSummary();
               }}
             >
@@ -284,14 +368,83 @@ function validateCustomerName(raw: string): string | null {
             </Button>
           </div>
         </div>
+        {creditSummary && creditSummary.recentPayments.length > 0 && (
+          <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
+            <div className="border-b border-brand-line px-4 py-3">
+              <h3 className="text-sm font-semibold text-brand-navy">Recent Credit Payments</h3>
+            </div>
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Receipt #</th>
+                  <th className="px-4 py-2.5 font-medium">Customer</th>
+                  <th className="px-4 py-2.5 font-medium">Method</th>
+                  <th className="px-4 py-2.5 font-medium">Paid</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {creditSummary?.recentPayments.map((p) => (
+                  <tr key={p.id} className="border-t border-brand-line">
+                    <td className="px-4 py-2.5 text-xs text-slate-600">{new Date(p.created_at).toLocaleString()}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-brand-navy">{p.receipt_number}</td>
+                    <td className="px-4 py-2.5 text-slate-800">{p.customer_name}</td>
+                    <td className="px-4 py-2.5 text-xs uppercase text-slate-600">{p.payment_method.replace('_', ' ')}</td>
+                    <td className="px-4 py-2.5 font-semibold text-emerald-700">
+                      LKR {p.amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReceiptPayment(p)}>
+                        Reprint
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    )}
+
+    {receiptPayment && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+          <div className="text-center border-b border-dashed border-slate-300 pb-3">
+            <h3 className="text-base font-bold text-brand-navy">Credit Payment Receipt</h3>
+            <p className="text-xs text-slate-500">{new Date(receiptPayment.created_at).toLocaleString()}</p>
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between"><span className="text-slate-500">Original Bill:</span><span className="font-mono font-semibold">{receiptPayment.receipt_number}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Customer:</span><span className="font-semibold">{receiptPayment.customer_name}</span></div>
+            {receiptPayment.customer_phone && <div className="flex justify-between"><span className="text-slate-500">Phone:</span><span>{receiptPayment.customer_phone}</span></div>}
+            <div className="flex justify-between"><span className="text-slate-500">Payment Method:</span><span className="uppercase font-semibold">{receiptPayment.payment_method.replace('_', ' ')}</span></div>
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-emerald-700">
+              <span>Amount Paid:</span>
+              <span>LKR {receiptPayment.amount.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-rose-600">
+              <span>Remaining Balance:</span>
+              <span>LKR {receiptPayment.balance_due.toFixed(2)}</span>
+            </div>
+            <div className="pt-4 border-t border-dashed border-slate-300 text-slate-500">
+              Customer Signature: _______________________
+            </div>
+          </div>
+          <div className="print:hidden flex justify-end gap-2 pt-2 border-t border-brand-line">
+            <Button type="button" variant="outline" onClick={() => setReceiptPayment(null)}>Close</Button>
+            <Button type="button" onClick={() => window.print()}>Print Receipt</Button>
+          </div>
+        </div>
       </div>
     )}
     <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
       <div className="border-b border-brand-line p-4"><label className="block max-w-md space-y-1 text-sm text-slate-600"><span>Search customers</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="min-h-11 w-full min-w-0 border border-brand-line px-3" placeholder="Search by name or phone" /></label></div>
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs text-slate-600"><tr><th scope="col" className="px-4 py-3 font-medium">Customer</th><th scope="col" className="px-4 py-3 font-medium">Phone</th><th scope="col" className="px-4 py-3 font-medium">Latest visible purchase</th><th scope="col" className="px-4 py-3 font-medium">Added</th>{canManage && <th scope="col" className="px-4 py-3 font-medium">Action</th>}</tr></thead>
-        <tbody>{customers.map((customer) => <tr key={customer.id} className="border-t border-brand-line"><td className="px-4 py-3 font-medium text-brand-navy">{customer.name}</td><td className="px-4 py-3 text-slate-600">{customer.phone || '—'}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.lastPurchaseAt)}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.createdAt)}</td>{canManage && <td className="px-4 py-3"><Button type="button" variant="outline" size="sm" disabled={!writesEnabled || busy} onClick={() => { setEditingCustomer(customer); setName(customer.name); setPhone(customer.phone || ''); setNotice(null); }}>Edit</Button></td>}</tr>)}
-        {!customers.length && <tr><td colSpan={canManage ? 5 : 4} className="px-4 py-9 text-center text-sm text-slate-600">{error ? 'Customer records could not be loaded.' : query ? 'No customers match your search.' : 'No customers have been added yet.'}</td></tr>}</tbody>
+        <thead className="bg-slate-50 text-xs text-slate-600"><tr><th scope="col" className="px-4 py-3 font-medium">Customer</th><th scope="col" className="px-4 py-3 font-medium">Phone</th><th scope="col" className="px-4 py-3 font-medium">Loyalty Points</th><th scope="col" className="px-4 py-3 font-medium">Latest visible purchase</th><th scope="col" className="px-4 py-3 font-medium">Added</th>{canManage && <th scope="col" className="px-4 py-3 font-medium">Action</th>}</tr></thead>
+        <tbody>{customers.map((customer) => <tr key={customer.id} className="border-t border-brand-line"><td className="px-4 py-3 font-medium text-brand-navy">{customer.name}</td><td className="px-4 py-3 text-slate-600">{customer.phone || '—'}</td><td className="px-4 py-3 font-semibold text-brand-blue">{Number((customer as any).loyaltyPoints ?? (customer as any).loyalty_points ?? 0)}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.lastPurchaseAt)}</td><td className="px-4 py-3 text-slate-600">{purchaseDate(customer.createdAt)}</td>{canManage && <td className="px-4 py-3"><Button type="button" variant="outline" size="sm" disabled={!writesEnabled || busy} onClick={() => { setEditingCustomer(customer); setName(customer.name); setPhone(customer.phone || ''); setNotice(null); }}>Edit</Button></td>}</tr>)}
+        {!customers.length && <tr><td colSpan={canManage ? 6 : 5} className="px-4 py-9 text-center text-sm text-slate-600">{error ? 'Customer records could not be loaded.' : query ? 'No customers match your search.' : 'No customers have been added yet.'}</td></tr>}</tbody>
       </table>
     </div>
   </section>;

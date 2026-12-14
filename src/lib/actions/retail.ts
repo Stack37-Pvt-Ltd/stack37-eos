@@ -565,11 +565,23 @@ export type CreditBillEntry = {
   created_at: string;
 };
 
+export type CreditPaymentEntry = {
+  id: string;
+  receipt_number: string;
+  customer_name: string;
+  customer_phone: string | null;
+  amount: number;
+  payment_method: string;
+  balance_due: number;
+  created_at: string;
+};
+
 export type CreditSummary = {
   totalOwed: number;
   totalCreditCustomers: number;
   totalUnpaidBills: number;
   openBills: CreditBillEntry[];
+  recentPayments: CreditPaymentEntry[];
 };
 
 export async function getCreditSummaryAction(
@@ -621,6 +633,30 @@ export async function getCreditSummaryAction(
     });
   }
 
+  const { data: payRows } = await supabase
+    .from('customer_credit_payments')
+    .select(
+      'id, amount, payment_method, created_at, retail_sales(receipt_number, balance_due), customers(name, phone)'
+    )
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  const recentPayments: CreditPaymentEntry[] = ((payRows || []) as any[]).map((p) => {
+    const sale = Array.isArray(p.retail_sales) ? p.retail_sales[0] : p.retail_sales;
+    const cust = Array.isArray(p.customers) ? p.customers[0] : p.customers;
+    return {
+      id: p.id,
+      receipt_number: sale?.receipt_number || '—',
+      customer_name: cust?.name || 'Walk-in',
+      customer_phone: cust?.phone || null,
+      amount: Number(p.amount || 0),
+      payment_method: p.payment_method,
+      balance_due: Number(sale?.balance_due || 0),
+      created_at: p.created_at,
+    };
+  });
+
   return {
     success: true,
     data: {
@@ -628,6 +664,7 @@ export async function getCreditSummaryAction(
       totalCreditCustomers: customerIds.size,
       totalUnpaidBills: openBills.length,
       openBills,
+      recentPayments,
     },
   };
 }
