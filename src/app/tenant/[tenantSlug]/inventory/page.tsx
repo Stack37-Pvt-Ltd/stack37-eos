@@ -67,16 +67,26 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }, { data: productTimestamps }] = await Promise.all([
+      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }] = await Promise.all([
         supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
-        supabase.from('products').select('id, created_at').eq('organization_id', organization.id).eq('is_active', true),
       ]);
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
-      const createdAtById = new Map<string, string>(
-        (productTimestamps || []).map((row: { id: string; created_at: string | null }) => [row.id, row.created_at || ''])
-      );
+      const createdAtById = new Map<string, string>();
+      for (let from = 0; ; from += 1000) {
+        const { data: tsRows } = await supabase
+          .from('products')
+          .select('id, created_at')
+          .eq('organization_id', organization.id)
+          .eq('is_active', true)
+          .range(from, from + 999);
+        if (!tsRows || tsRows.length === 0) break;
+        for (const row of tsRows as { id: string; created_at: string | null }[]) {
+          if (row.created_at) createdAtById.set(row.id, row.created_at);
+        }
+        if (tsRows.length < 1000) break;
+      }
       const catalogRows = Array.isArray(catalogData) ? catalogData : [];
       products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; expiry_date?: string | null; quantity: number }) => ({
         id: product.id,
