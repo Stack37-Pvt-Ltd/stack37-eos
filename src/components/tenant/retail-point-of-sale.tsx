@@ -234,6 +234,9 @@ export function RetailPointOfSale({
   const [quickExpiryDate, setQuickExpiryDate] = React.useState('');
   const [quickNoExpiry, setQuickNoExpiry] = React.useState(false);
   const [quickBusy, setQuickBusy] = React.useState(false);
+  const [creditPaidNow, setCreditPaidNow] = React.useState('');
+  const [creditPartialMethod, setCreditPartialMethod] = React.useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
+  const [creditDueDate, setCreditDueDate] = React.useState('');
   const [quickLookingUp, setQuickLookingUp] = React.useState(false);
   const [quickLookupNote, setQuickLookupNote] = React.useState<string | null>(null);
 
@@ -1968,6 +1971,7 @@ export function RetailPointOfSale({
                 )}
 
                 {hasCreditTender && (
+                  <div className="space-y-2">
                   <div
                     className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs ${
                       hasValidCustomer
@@ -1995,6 +1999,52 @@ export function RetailPointOfSale({
                     >
                       {hasValidCustomer ? 'Change' : '+ Add Customer'}
                     </button>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 space-y-2 text-xs">
+                    <div className="space-y-1">
+                      <label className="block text-[10px] font-semibold uppercase text-slate-600">
+                        Preferred Settlement Date &amp; Time
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={creditDueDate}
+                        onChange={(e) => setCreditDueDate(e.target.value)}
+                        className="min-h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs outline-none focus:border-brand-blue"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-semibold uppercase text-slate-600">
+                          Partial Paid Now (LKR)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={creditPaidNow}
+                          onChange={(e) => setCreditPaidNow(e.target.value)}
+                          placeholder="0.00"
+                          className="min-h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs outline-none focus:border-brand-blue"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-semibold uppercase text-slate-600">
+                          Paid Via
+                        </label>
+                        <select
+                          value={creditPartialMethod}
+                          onChange={(e) => setCreditPartialMethod(e.target.value as any)}
+                          className="min-h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs outline-none focus:border-brand-blue"
+                        >
+                          <option value="cash">Cash</option>
+                          <option value="card">Card</option>
+                          <option value="bank_transfer">Bank Transfer</option>
+                          <option value="cheque">Cheque</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                   </div>
                 )}
 
