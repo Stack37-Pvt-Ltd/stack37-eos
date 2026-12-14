@@ -736,14 +736,10 @@ export async function getCustomerBillsAction(
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
-  const { data, error } = await supabase
-    .from('retail_sales')
-    .select('id, receipt_number, total, payment_method, status, created_at, receipt_token')
-    .eq('organization_id', organizationId)
-    .eq('customer_id', customerId)
-    .neq('status', 'voided')
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const { data, error } = await supabase.rpc('get_customer_bills', {
+    p_organization_id: organizationId,
+    p_customer_id: customerId,
+  });
 
   if (error) {
     return { success: false, error: error.message || 'Could not load customer bills.' };
@@ -751,7 +747,7 @@ export async function getCustomerBillsAction(
 
   return {
     success: true,
-    data: ((data || []) as any[]).map((row) => ({
+    data: (Array.isArray(data) ? data : []).map((row: any) => ({
       id: row.id,
       receipt_number: row.receipt_number,
       total: Number(row.total || 0),
