@@ -341,19 +341,30 @@ export async function createCustomProductAction(rawInput: unknown): Promise<Reta
 }
 
 export async function updateCustomProductAction(rawInput: unknown): Promise<RetailActionResult<Record<string, unknown>>> {
-  const extra = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as {
+  const extra = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as Record<string, unknown> & {
     priceChangeReason?: 'typo' | 'price_change';
     addedQuantity?: number;
     newBatchExpiryDate?: string | null;
     branchId?: string | null;
   };
-  const parsed = UpdateCustomProductSchema.safeParse(rawInput);
+  const parsed = UpdateCustomProductSchema.safeParse({
+    organizationId: extra.organizationId,
+    productId: extra.productId,
+    name: extra.name,
+    sellingPrice: extra.sellingPrice,
+    costPrice: extra.costPrice,
+    barcode: extra.barcode,
+    sku: extra.sku,
+    categoryName: extra.categoryName,
+    expiryDate: extra.expiryDate,
+  });
   if (!parsed.success) {
-    const firstErr = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
+    const flat = parsed.error.flatten();
+    const firstErr = flat.formErrors[0] || Object.values(flat.fieldErrors).flat()[0];
     return {
       success: false,
       error: firstErr || 'Check product details.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      fieldErrors: flat.fieldErrors,
     };
   }
   const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate } = parsed.data;
