@@ -758,3 +758,55 @@ export async function getCustomerBillsAction(
     })),
   };
 }
+
+export async function recordManualReturnAction(input: {
+  organizationId: string;
+  branchId: string;
+  productId: string;
+  quantity: number;
+  refundAmount: number;
+  note?: string;
+}): Promise<RetailActionResult<{ success: boolean }>> {
+  const { organizationId, branchId, productId, quantity, refundAmount, note } = input;
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    return { success: false, error: 'Enter a valid return quantity.' };
+  }
+  if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
+    return { success: false, error: 'Enter a valid refund amount.' };
+  }
+
+  const { supabase, user, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { error: invErr } = await supabase.rpc('adjust_inventory', {
+    p_organization_id: organizationId,
+    p_branch_id: branchId,
+    p_product_id: productId,
+    p_quantity_delta: quantity,
+    p_reason: note?.trim() || 'Manual customer return',
+  });
+
+  if (invErr) {
+    return { success: false, error: invErr.message || 'Could not restock product.' };
+  }
+
+  const { error: saleErr } = await supabase.from('retail_sales').insert({
+    organization_id: organizationId,
+    branch_id: branchId,
+    cashier_id: user?.id ?? null,
+    receipt_number: `RET-${Date.now().toString().slice(-6)}`,
+    subtotal: -Math.abs(refundAmount),
+    tax_total: 0,
+    total: -Math.abs(refundAmount),
+    payment_method: 'cash',
+    status: 'refunded',
+    notes: note?.trim() || 'Manual customer return',
+  });
+
+  if (saleErr) {
+    return { success: false, error: saleErr.message || 'Restocked, but could not log refund in sales.' };
+  }
+
+  await revalidateRetailPaths(supabase, organizationId);
+  return { success: true, data: { success: true } };
+}
