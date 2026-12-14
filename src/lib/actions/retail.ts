@@ -551,3 +551,144 @@ export async function getPriceHistoryAction(
 
   return { success: true, data: rows };
 }
+
+export type CreditBillEntry = {
+  id: string;
+  receipt_number: string;
+  customer_id: string | null;
+  customer_name: string;
+  customer_phone: string | null;
+  total: number;
+  paid_amount: number;
+  balance_due: number;
+  credit_due_date: string | null;
+  created_at: string;
+};
+
+export type CreditSummary = {
+  totalOwed: number;
+  totalCreditCustomers: number;
+  totalUnpaidBills: number;
+  openBills: CreditBillEntry[];
+};
+
+export async function getCreditSummaryAction(
+  organizationId: string
+): Promise<RetailActionResult<CreditSummary>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data, error } = await supabase
+    .from('retail_sales')
+    .select(
+      'id, receipt_number, customer_id, total, paid_amount, balance_due, credit_due_date, status, created_at, customers(full_name, phone)'
+    )
+    .eq('organization_id', organizationId)
+    .eq('payment_method', 'credit')
+    .neq('status', 'voided')
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error) {
+    return { success: false, error: error.message || 'Could not load credit summary.' };
+  }
+
+  const openBills: CreditBillEntry[] = [];
+  const customerIds = new Set<string>();
+  let totalOwed = 0;
+
+  for (const row of (data || []) as any[]) {
+    const total = Number(row.total || 0);
+    const paid = Number(row.paid_amount || 0);
+    const balance = row.balance_due != null ? Number(row.balance_due) : Math.max(0, total - paid);
+    if (balance <= 0.009) continue;
+
+    const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+    if (row.customer_id) customerIds.add(row.customer_id);
+    totalOwed += balance;
+
+    openBills.push({
+      id: row.id,
+      receipt_number: row.receipt_number,
+      customer_id: row.customer_id || null,
+      customer_name: cust?.full_name || 'Walk-in',
+      customer_phone: cust?.phone || null,
+      total,
+      paid_amount: paid,
+      balance_due: balance,
+      credit_due_date: row.credit_due_date || null,
+      created_at: row.created_at,
+    });
+  }
+
+  return {
+    success: true,
+    data: {
+      totalOwed,
+      totalCreditCustomers: customerIds.size,
+      totalUnpaidBills: openBills.length,
+      openBills,
+    },
+  };
+}
+
+export async function recordCreditPaymentAction(input: {
+  organizationId: string;
+  saleId: string;
+  customerId: string | null;
+  amount: number;
+  paymentMethod: 'cash' | 'card' | 'bank_transfer' | 'cheque';
+}): Promise<RetailActionResult<{ balanceDue: number }>> {
+  const { organizationId, saleId, customerId, amount, paymentMethod } = input;
+  if (!['cash', 'card', 'bank_transfer', 'cheque'].includes(paymentMethod)) {
+    return { success: false, error: 'Select a valid non-credit payment method.' };
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { success: false, error: 'Enter a valid payment amount.' };
+  }
+
+  const { supabase, user, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data: sale, error: saleErr } = await supabase
+    .from('retail_sales')
+    .select('id, total, paid_amount, balance_due')
+    .eq('id', saleId)
+    .eq('organization_id', organizationId)
+    .maybeSingle();
+
+  if (saleErr || !sale) {
+    return { success: false, error: 'Credit bill not found.' };
+  }
+
+  const total = Number(sale.total || 0);
+  const currentPaid = Number(sale.paid_amount || 0);
+  const currentBalance = sale.balance_due != null ? Number(sale.balance_due) : Math.max(0, total - currentPaid);
+  const applied = Math.min(amount, currentBalance);
+  const nextPaid = currentPaid + applied;
+  const nextBalance = Math.max(0, currentBalance - applied);
+
+  const { error: payErr } = await supabase.from('customer_credit_payments').insert({
+    organization_id: organizationId,
+    customer_id: customerId,
+    sale_id: saleId,
+    amount: applied,
+    payment_method: paymentMethod,
+    recorded_by: user?.id ?? null,
+  });
+  if (payErr) {
+    return { success: false, error: payErr.message || 'Could not record payment.' };
+  }
+
+  const { error: updErr } = await supabase
+    .from('retail_sales')
+    .update({ paid_amount: nextPaid, balance_due: nextBalance })
+    .eq('id', saleId)
+    .eq('organization_id', organizationId);
+  if (updErr) {
+    return { success: false, error: updErr.message || 'Could not update bill balance.' };
+  }
+
+  await revalidateRetailPaths(supabase, organizationId);
+  return { success: true, data: { balanceDue: nextBalance } };
+}

@@ -1,7 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { searchRetailCustomersAction, upsertRetailCustomerAction, type RetailCustomer } from '../../lib/actions/retail';
+import {
+  searchRetailCustomersAction,
+  upsertRetailCustomerAction,
+  getCreditSummaryAction,
+  recordCreditPaymentAction,
+  type RetailCustomer,
+  type CreditSummary,
+  type CreditBillEntry,
+} from '../../lib/actions/retail';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 
@@ -24,7 +32,24 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [creditSummary, setCreditSummary] = React.useState<CreditSummary | null>(null);
+  const [payBill, setPayBill] = React.useState<CreditBillEntry | null>(null);
+  const [payAmount, setPayAmount] = React.useState('');
+  const [payMethod, setPayMethod] = React.useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
+  const [payBusy, setPayBusy] = React.useState(false);
   const searchSequence = React.useRef(0);
+
+  const loadCreditSummary = React.useCallback(async () => {
+    if (!canRead) return;
+    const res = await getCreditSummaryAction(organizationId);
+    if (res.success && res.data) {
+      setCreditSummary(res.data);
+    }
+  }, [canRead, organizationId]);
+
+  React.useEffect(() => {
+    void loadCreditSummary();
+  }, [loadCreditSummary]);
 
   const loadCustomers = React.useCallback(async (search: string) => {
     if (!canRead) return;
@@ -117,6 +142,150 @@ function validateCustomerName(raw: string): string | null {
     {!canManage && <Alert variant="info" title="View-only customer access">Your role can search customer records but cannot add or change them.</Alert>}
     {error && <Alert variant="error" title="Customer information unavailable">{error}</Alert>}
     {notice && <Alert variant="success" title="Saved">{notice}</Alert>}
+
+    {creditSummary && (
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-brand-line bg-white p-4">
+            <p className="text-xs font-medium uppercase text-slate-500">Total Credit Owed</p>
+            <p className="mt-1 text-xl font-bold text-rose-600">
+              LKR {creditSummary.totalOwed.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="rounded-xl border border-brand-line bg-white p-4">
+            <p className="text-xs font-medium uppercase text-slate-500">Credit Customers</p>
+            <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalCreditCustomers}</p>
+          </div>
+          <div className="rounded-xl border border-brand-line bg-white p-4">
+            <p className="text-xs font-medium uppercase text-slate-500">Unpaid Credit Bills</p>
+            <p className="mt-1 text-xl font-bold text-brand-navy">{creditSummary.totalUnpaidBills}</p>
+          </div>
+        </div>
+
+        {creditSummary.openBills.length > 0 && (
+          <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
+            <div className="border-b border-brand-line px-4 py-3">
+              <h3 className="text-sm font-semibold text-brand-navy">Open Credit Bills</h3>
+            </div>
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Receipt #</th>
+                  <th className="px-4 py-2.5 font-medium">Customer</th>
+                  <th className="px-4 py-2.5 font-medium">Preferred Settlement</th>
+                  <th className="px-4 py-2.5 font-medium">Balance Due</th>
+                  {canManage && <th className="px-4 py-2.5 font-medium text-right">Action</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {creditSummary.openBills.map((bill) => (
+                  <tr key={bill.id} className="border-t border-brand-line">
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-brand-navy">{bill.receipt_number}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="font-medium text-slate-800">{bill.customer_name}</span>
+                      {bill.customer_phone && <span className="ml-2 text-xs text-slate-500">{bill.customer_phone}</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-slate-600">
+                      {bill.credit_due_date ? new Date(bill.credit_due_date).toLocaleString() : '—'}
+                    </td>
+                    <td className="px-4 py-2.5 font-semibold text-rose-600">
+                      LKR {bill.balance_due.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    {canManage && (
+                      <td className="px-4 py-2.5 text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={!writesEnabled}
+                          onClick={() => {
+                            setPayBill(bill);
+                            setPayAmount(String(bill.balance_due));
+                            setPayMethod('cash');
+                          }}
+                        >
+                          Pay Credit
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    )}
+
+    {payBill && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+          <div>
+            <h3 className="text-base font-bold text-brand-navy">Pay Credit Bill</h3>
+            <p className="text-xs text-slate-500">
+              {payBill.receipt_number} · {payBill.customer_name} (Due: LKR {payBill.balance_due.toFixed(2)})
+            </p>
+          </div>
+          <div className="space-y-3">
+            <label className="block space-y-1 text-xs font-semibold uppercase text-slate-700">
+              Amount Paid (LKR)
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                max={payBill.balance_due}
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-normal outline-none focus:border-brand-blue"
+              />
+            </label>
+            <label className="block space-y-1 text-xs font-semibold uppercase text-slate-700">
+              Payment Method
+              <select
+                value={payMethod}
+                onChange={(e) => setPayMethod(e.target.value as any)}
+                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue"
+              >
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="cheque">Cheque</option>
+              </select>
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-brand-line">
+            <Button type="button" variant="outline" onClick={() => setPayBill(null)} disabled={payBusy}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              isLoading={payBusy}
+              disabled={payBusy}
+              onClick={async () => {
+                setPayBusy(true);
+                const res = await recordCreditPaymentAction({
+                  organizationId,
+                  saleId: payBill.id,
+                  customerId: payBill.customer_id,
+                  amount: Number(payAmount),
+                  paymentMethod: payMethod,
+                });
+                setPayBusy(false);
+                if (!res.success) {
+                  setError(res.error || 'Could not record payment.');
+                  return;
+                }
+                setPayBill(null);
+                setNotice('Credit payment recorded.');
+                void loadCreditSummary();
+              }}
+            >
+              Record Payment
+            </Button>
+          </div>
+        </div>
+      </div>
+    )}
     <div className="max-w-full overflow-x-auto border border-brand-line bg-white">
       <div className="border-b border-brand-line p-4"><label className="block max-w-md space-y-1 text-sm text-slate-600"><span>Search customers</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="min-h-11 w-full min-w-0 border border-brand-line px-3" placeholder="Search by name or phone" /></label></div>
       <table className="w-full min-w-[640px] text-left text-sm">
