@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -233,6 +234,29 @@ export function RetailPointOfSale({
   const [quickExpiryDate, setQuickExpiryDate] = React.useState('');
   const [quickNoExpiry, setQuickNoExpiry] = React.useState(false);
   const [quickBusy, setQuickBusy] = React.useState(false);
+  const [quickLookupNote, setQuickLookupNote] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!unmatchedBarcode) {
+      setQuickLookupNote(null);
+      return;
+    }
+    let cancelled = false;
+    setQuickLookupNote('Looking up barcode...');
+    lookupBarcodeDetails(unmatchedBarcode).then((res) => {
+      if (cancelled) return;
+      if (res.found) {
+        if (res.name) setQuickName((prev) => (prev.trim() ? prev : res.name!));
+        if (res.category) setQuickCategory((prev) => (prev.trim() ? prev : res.category!));
+        setQuickLookupNote(`Loaded from ${res.source}`);
+      } else {
+        setQuickLookupNote('Not found — enter details manually');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [unmatchedBarcode]);
   const [extraProducts, setExtraProducts] = React.useState<Product[]>([]);
   const [soldDeltaById, setSoldDeltaById] = React.useState<Record<string, number>>({});
   React.useEffect(() => {
@@ -1199,6 +1223,9 @@ export function RetailPointOfSale({
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       Save directly to inventory and add to the current bill.
+                      {quickLookupNote && (
+                        <span className="ml-2 font-medium text-brand-blue">{quickLookupNote}</span>
+                      )}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
