@@ -26,6 +26,8 @@ import {
   createCustomProductAction,
   updateCustomProductAction,
   deactivateCustomProductAction,
+  getPriceHistoryAction,
+  type PriceHistoryEntry,
 } from '../../lib/actions/retail';
 
 type Branch = { id: string; name: string };
@@ -165,6 +167,7 @@ export function RetailLiveWorkspace({
   const [editProductTarget, setEditProductTarget] = React.useState<Product | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<Product | null>(null);
   const [stocktakeOpen, setStocktakeOpen] = React.useState(false);
+  const [priceHistoryOpen, setPriceHistoryOpen] = React.useState(false);
 
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
@@ -408,6 +411,16 @@ export function RetailLiveWorkspace({
                 type="button"
                 variant="outline"
                 size="sm"
+                onClick={() => setPriceHistoryOpen(true)}
+                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+              >
+                Price History
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setAddProductOpen(true)}
                 className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
               >
@@ -627,6 +640,13 @@ export function RetailLiveWorkspace({
         />
       )}
 
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
+        />
+      )}
+
       {/* MODAL 2: Stock Removal */}
       {stockRemovalOpen && branchId && (
         <StockRemovalModal
@@ -647,6 +667,13 @@ export function RetailLiveWorkspace({
             });
             router.refresh();
           }}
+        />
+      )}
+
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
         />
       )}
 
@@ -673,6 +700,13 @@ export function RetailLiveWorkspace({
         />
       )}
 
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
+        />
+      )}
+
       {/* MODAL 4: Edit Product */}
       {editProductTarget && (
         <EditProductModal
@@ -689,6 +723,13 @@ export function RetailLiveWorkspace({
             });
             router.refresh();
           }}
+        />
+      )}
+
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
         />
       )}
 
@@ -709,6 +750,13 @@ export function RetailLiveWorkspace({
         />
       )}
 
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
+        />
+      )}
+
       {/* MODAL 6: Bulk Opening Stocktake */}
       {stocktakeOpen && branchId && (
         <OpeningStocktakeModal
@@ -725,6 +773,13 @@ export function RetailLiveWorkspace({
             });
             router.refresh();
           }}
+        />
+      )}
+
+      {priceHistoryOpen && (
+        <PriceHistoryModal
+          organizationId={organizationId}
+          onClose={() => setPriceHistoryOpen(false)}
         />
       )}
     </div>
@@ -2019,6 +2074,128 @@ function OpeningStocktakeModal({
             </Button>
           </div>
         </form>
+      </section>
+    </div>
+  );
+}
+
+function PriceHistoryModal({
+  organizationId,
+  onClose,
+}: {
+  organizationId: string;
+  onClose: () => void;
+}) {
+  const [rows, setRows] = React.useState<PriceHistoryEntry[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [reasonFilter, setReasonFilter] = React.useState<'all' | 'typo' | 'price_change'>('all');
+
+  React.useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getPriceHistoryAction(organizationId).then((res) => {
+      if (!active) return;
+      if (res.success && res.data) {
+        setRows(res.data);
+      } else {
+        setError(res.error || 'Could not load price history.');
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [organizationId]);
+
+  const filtered = rows.filter((r) => reasonFilter === 'all' || r.reason === reasonFilter);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <section className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <header className="flex items-center justify-between gap-3 border-b border-brand-line px-5 py-4">
+          <div>
+            <h2 className="text-base font-bold text-brand-navy">Price History</h2>
+            <p className="text-xs text-slate-500">
+              Audit log of product price edits (typos vs. actual price changes).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={reasonFilter}
+              onChange={(e) => setReasonFilter(e.target.value as any)}
+              className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-brand-blue"
+            >
+              <option value="all">All Reasons</option>
+              <option value="typo">Typo / Mistake</option>
+              <option value="price_change">Price Increase / Decrease</option>
+            </select>
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-auto p-4">
+          {loading ? (
+            <p className="py-10 text-center text-sm text-slate-500">Loading price history...</p>
+          ) : error ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>
+          ) : filtered.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-500">No price changes recorded yet.</p>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">Date</th>
+                  <th className="px-3 py-2">Product</th>
+                  <th className="px-3 py-2">Reason</th>
+                  <th className="px-3 py-2">Selling Price</th>
+                  <th className="px-3 py-2">Cost Price</th>
+                  <th className="px-3 py-2">New Stock / Expiry</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50/70">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-500">
+                      {new Date(row.created_at).toLocaleString()}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <p className="font-semibold text-brand-navy">{row.product_name}</p>
+                      <p className="font-mono text-[11px] text-slate-400">{row.product_sku}</p>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          row.reason === 'price_change'
+                            ? 'bg-blue-50 text-brand-blue'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        {row.reason === 'price_change' ? 'Price Change' : 'Typo / Mistake'}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono">
+                      <span className="text-slate-400">{row.old_selling_price}</span>
+                      {' → '}
+                      <span className="font-semibold text-slate-900">{row.new_selling_price}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono">
+                      <span className="text-slate-400">{row.old_cost_price ?? '—'}</span>
+                      {' → '}
+                      <span className="font-semibold text-slate-900">{row.new_cost_price ?? '—'}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                      {row.added_quantity > 0 ? `+${row.added_quantity} units` : '—'}
+                      {row.new_expiry_date ? ` · Exp: ${row.new_expiry_date}` : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </section>
     </div>
   );

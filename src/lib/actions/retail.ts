@@ -496,3 +496,58 @@ export async function getCashierSalesMetricsAction(rawInput: unknown): Promise<R
   return { success: true, data: data as any };
 }
 
+
+export type PriceHistoryEntry = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  product_sku: string;
+  old_selling_price: number;
+  new_selling_price: number;
+  old_cost_price: number | null;
+  new_cost_price: number | null;
+  reason: 'typo' | 'price_change';
+  added_quantity: number;
+  new_expiry_date: string | null;
+  created_at: string;
+};
+
+export async function getPriceHistoryAction(
+  organizationId: string
+): Promise<RetailActionResult<PriceHistoryEntry[]>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data, error } = await supabase
+    .from('product_price_history')
+    .select(
+      'id, product_id, old_selling_price, new_selling_price, old_cost_price, new_cost_price, reason, added_quantity, new_expiry_date, created_at, products(name, sku)'
+    )
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (error) {
+    return { success: false, error: error.message || 'Could not load price history.' };
+  }
+
+  const rows: PriceHistoryEntry[] = (data || []).map((row: any) => {
+    const prod = Array.isArray(row.products) ? row.products[0] : row.products;
+    return {
+      id: row.id,
+      product_id: row.product_id,
+      product_name: prod?.name || 'Unknown Product',
+      product_sku: prod?.sku || '—',
+      old_selling_price: Number(row.old_selling_price),
+      new_selling_price: Number(row.new_selling_price),
+      old_cost_price: row.old_cost_price != null ? Number(row.old_cost_price) : null,
+      new_cost_price: row.new_cost_price != null ? Number(row.new_cost_price) : null,
+      reason: row.reason === 'price_change' ? 'price_change' : 'typo',
+      added_quantity: Number(row.added_quantity || 0),
+      new_expiry_date: row.new_expiry_date || null,
+      created_at: row.created_at,
+    };
+  });
+
+  return { success: true, data: rows };
+}
