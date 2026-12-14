@@ -6,10 +6,12 @@ import {
   upsertRetailCustomerAction,
   getCreditSummaryAction,
   recordCreditPaymentAction,
+  getCustomerBillsAction,
   type RetailCustomer,
   type CreditSummary,
   type CreditBillEntry,
   type CreditPaymentEntry,
+  type CustomerBillEntry,
 } from '../../lib/actions/retail';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -40,6 +42,25 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [payBusy, setPayBusy] = React.useState(false);
   const [receiptPayment, setReceiptPayment] = React.useState<CreditPaymentEntry | null>(null);
   const [selectedCustomer, setSelectedCustomer] = React.useState<RetailCustomer | null>(null);
+  const [customerBills, setCustomerBills] = React.useState<CustomerBillEntry[]>([]);
+  const [billsLoading, setBillsLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!selectedCustomer) {
+      setCustomerBills([]);
+      return;
+    }
+    let active = true;
+    setBillsLoading(true);
+    getCustomerBillsAction(organizationId, selectedCustomer.id).then((res) => {
+      if (!active) return;
+      setCustomerBills(res.success && res.data ? res.data : []);
+      setBillsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [organizationId, selectedCustomer]);
   const searchSequence = React.useRef(0);
 
   const loadCreditSummary = React.useCallback(async () => {
@@ -247,6 +268,41 @@ function validateCustomerName(raw: string): string | null {
               );
               return (
                 <>
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-semibold uppercase text-slate-500">Previous Bills ({customerBills.length})</h4>
+                    {billsLoading ? (
+                      <p className="text-xs text-slate-500">Loading bills...</p>
+                    ) : customerBills.length === 0 ? (
+                      <p className="text-xs text-slate-500">No previous bills found.</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                        {customerBills.map((bill) => (
+                          <div key={bill.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
+                            <div>
+                              <p className="font-mono font-semibold text-brand-navy">{bill.receipt_number}</p>
+                              <p className="text-slate-500">
+                                {new Date(bill.created_at).toLocaleString()} · {bill.payment_method.toUpperCase()}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-semibold text-slate-900">LKR {bill.total.toFixed(2)}</p>
+                              {bill.receipt_token && (
+                                <a
+                                  href={`/r/${bill.receipt_token}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[11px] font-semibold text-brand-blue hover:underline"
+                                >
+                                  View bill →
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="space-y-2">
                     <h4 className="text-xs font-semibold uppercase text-slate-500">Open Credit Bills</h4>
                     {custOpenBills.length === 0 ? (
@@ -457,6 +513,41 @@ function validateCustomerName(raw: string): string | null {
               );
               return (
                 <>
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-semibold uppercase text-slate-500">Previous Bills ({customerBills.length})</h4>
+                    {billsLoading ? (
+                      <p className="text-xs text-slate-500">Loading bills...</p>
+                    ) : customerBills.length === 0 ? (
+                      <p className="text-xs text-slate-500">No previous bills found.</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                        {customerBills.map((bill) => (
+                          <div key={bill.id} className="flex items-center justify-between px-3 py-2.5 text-xs">
+                            <div>
+                              <p className="font-mono font-semibold text-brand-navy">{bill.receipt_number}</p>
+                              <p className="text-slate-500">
+                                {new Date(bill.created_at).toLocaleString()} · {bill.payment_method.toUpperCase()}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-semibold text-slate-900">LKR {bill.total.toFixed(2)}</p>
+                              {bill.receipt_token && (
+                                <a
+                                  href={`/r/${bill.receipt_token}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[11px] font-semibold text-brand-blue hover:underline"
+                                >
+                                  View bill →
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="space-y-2">
                     <h4 className="text-xs font-semibold uppercase text-slate-500">Open Credit Bills</h4>
                     {custOpenBills.length === 0 ? (

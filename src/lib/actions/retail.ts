@@ -718,3 +718,47 @@ export async function recordCreditPaymentAction(input: {
     data: { balanceDue: Number((data as { balance_due?: number } | null)?.balance_due ?? 0) },
   };
 }
+
+export type CustomerBillEntry = {
+  id: string;
+  receipt_number: string;
+  total: number;
+  payment_method: string;
+  status: string;
+  created_at: string;
+  receipt_token: string | null;
+};
+
+export async function getCustomerBillsAction(
+  organizationId: string,
+  customerId: string
+): Promise<RetailActionResult<CustomerBillEntry[]>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data, error } = await supabase
+    .from('retail_sales')
+    .select('id, receipt_number, total, payment_method, status, created_at, receipt_token')
+    .eq('organization_id', organizationId)
+    .eq('customer_id', customerId)
+    .neq('status', 'voided')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    return { success: false, error: error.message || 'Could not load customer bills.' };
+  }
+
+  return {
+    success: true,
+    data: ((data || []) as any[]).map((row) => ({
+      id: row.id,
+      receipt_number: row.receipt_number,
+      total: Number(row.total || 0),
+      payment_method: row.payment_method,
+      status: row.status,
+      created_at: row.created_at,
+      receipt_token: row.receipt_token || null,
+    })),
+  };
+}
