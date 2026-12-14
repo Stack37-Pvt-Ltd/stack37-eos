@@ -67,12 +67,16 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }] = await Promise.all([
+      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }, { data: productTimestamps }] = await Promise.all([
         supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
+        supabase.from('products').select('id, created_at').eq('organization_id', organization.id).eq('is_active', true),
       ]);
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
+      const createdAtById = new Map<string, string>(
+        (productTimestamps || []).map((row: { id: string; created_at: string | null }) => [row.id, row.created_at || ''])
+      );
       const catalogRows = Array.isArray(catalogData) ? catalogData : [];
       products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; quantity: number }) => ({
         id: product.id,
@@ -83,6 +87,7 @@ export default async function RetailOperationsPage(props: {
         cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
         category_name: product.category_name || undefined,
         quantity: Number(product.quantity || 0),
+        created_at: createdAtById.get(product.id) || null,
       }));
       dashboard = totals as typeof dashboard;
     }

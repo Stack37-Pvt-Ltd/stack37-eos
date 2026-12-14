@@ -38,6 +38,7 @@ export type Product = {
   cost_price?: number;
   quantity: number;
   expiry_date?: string | null;
+  created_at?: string | null;
 };
 type Dashboard = {
   salesToday: number;
@@ -216,10 +217,10 @@ export function RetailLiveWorkspace({
       })
       .sort((a, b) => {
         if (inventorySort === 'newest') {
-          const skuNumA = Number((a.sku || '').match(/(\d+)$/)?.[1] || 0);
-          const skuNumB = Number((b.sku || '').match(/(\d+)$/)?.[1] || 0);
-          if (skuNumB !== skuNumA) return skuNumB - skuNumA;
-          return (b.sku || '').localeCompare(a.sku || '');
+          const timeA = a.created_at ? Date.parse(a.created_at) : 0;
+          const timeB = b.created_at ? Date.parse(b.created_at) : 0;
+          if (timeB !== timeA) return timeB - timeA;
+          return a.name.localeCompare(b.name);
         }
         return a.name.localeCompare(b.name);
       });
