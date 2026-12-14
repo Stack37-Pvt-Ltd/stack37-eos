@@ -346,8 +346,39 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
     return { success: false, error: 'Check product details.', fieldErrors: parsed.error.flatten().fieldErrors };
   }
   const { organizationId, productId, name, sellingPrice, costPrice, barcode, sku, categoryName, expiryDate } = parsed.data;
-  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  const extra = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as {
+    priceChangeReason?: 'typo' | 'price_change';
+    addedQuantity?: number;
+    branchId?: string | null;
+  };
+  const priceChangeReason =
+    extra.priceChangeReason === 'typo' || extra.priceChangeReason === 'price_change'
+      ? extra.priceChangeReason
+      : undefined;
+  const addedQuantity =
+    typeof extra.addedQuantity === 'number' && Number.isFinite(extra.addedQuantity) && extra.addedQuantity > 0
+      ? extra.addedQuantity
+      : 0;
+  const branchId = typeof extra.branchId === 'string' && extra.branchId ? extra.branchId : null;
+
+  const { supabase, user, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
+
+  let oldPrices: { selling_price: number; cost_price: number | null } | null = null;
+  if (priceChangeReason) {
+    const { data: prev } = await supabase
+      .from('products')
+      .select('selling_price, cost_price')
+      .eq('id', productId)
+      .eq('organization_id', organizationId)
+      .maybeSingle();
+    if (prev) {
+      oldPrices = {
+        selling_price: Number(prev.selling_price),
+        cost_price: prev.cost_price != null ? Number(prev.cost_price) : null,
+      };
+    }
+  }
 
   const { data, error } = await supabase.rpc('update_custom_product', {
     p_organization_id: organizationId,
@@ -363,6 +394,31 @@ export async function updateCustomProductAction(rawInput: unknown): Promise<Reta
 
   if (error || !data) {
     return { success: false, error: error?.message || 'Product could not be updated.' };
+  }
+
+  if (priceChangeReason && oldPrices) {
+    await supabase.from('product_price_history').insert({
+      organization_id: organizationId,
+      product_id: productId,
+      old_selling_price: oldPrices.selling_price,
+      new_selling_price: sellingPrice,
+      old_cost_price: oldPrices.cost_price,
+      new_cost_price: costPrice ?? null,
+      reason: priceChangeReason,
+      added_quantity: priceChangeReason === 'price_change' ? addedQuantity : 0,
+      new_expiry_date: priceChangeReason === 'price_change' ? (expiryDate || null) : null,
+      changed_by: user?.id ?? null,
+    });
+  }
+
+  if (priceChangeReason === 'price_change' && addedQuantity > 0 && branchId) {
+    await supabase.rpc('adjust_inventory', {
+      p_organization_id: organizationId,
+      p_branch_id: branchId,
+      p_product_id: productId,
+      p_quantity_delta: addedQuantity,
+      p_reason: 'Price change new stock batch',
+    });
   }
 
   await revalidateRetailPaths(supabase, organizationId);

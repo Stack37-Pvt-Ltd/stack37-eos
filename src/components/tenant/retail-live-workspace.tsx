@@ -667,6 +667,7 @@ export function RetailLiveWorkspace({
       {editProductTarget && (
         <EditProductModal
           organizationId={organizationId}
+          branchId={branchId}
           product={editProductTarget}
           categories={categories.filter((c) => c !== 'All')}
           onClose={() => setEditProductTarget(null)}
@@ -1409,12 +1410,14 @@ function getProductValidationErrors(product: Product): string[] {
 
 function EditProductModal({
   organizationId,
+  branchId,
   product,
   categories = [],
   onClose,
   onSuccess,
 }: {
   organizationId: string;
+  branchId: string | null;
   product: Product;
   categories?: string[];
   onClose: () => void;
@@ -1437,6 +1440,11 @@ function EditProductModal({
   const [noExpiry, setNoExpiry] = React.useState(
     !(product as { expiry_date?: string | null }).expiry_date
   );
+  const [priceChangeReason, setPriceChangeReason] = React.useState<'typo' | 'price_change'>('typo');
+  const [addedQuantity, setAddedQuantity] = React.useState('');
+  const priceChanged =
+    Number(sellingPrice) !== Number(product.selling_price) ||
+    (costPrice !== '' ? Number(costPrice) : null) !== (product.cost_price ?? null);
   const [busy, setBusy] = React.useState(false);
   const [lookingUp, setLookingUp] = React.useState(false);
   const [lookupNote, setLookupNote] = React.useState<string | null>(null);
@@ -1486,6 +1494,9 @@ function EditProductModal({
         sku: sku.trim() || null,
         categoryName: categoryName.trim() || null,
         expiryDate: noExpiry ? null : expiryDate || null,
+        priceChangeReason: priceChanged ? priceChangeReason : undefined,
+        addedQuantity: priceChanged && priceChangeReason === 'price_change' && addedQuantity ? Number(addedQuantity) : 0,
+        branchId,
       });
 
       if (res.success && res.data) {
@@ -1653,6 +1664,52 @@ function EditProductModal({
               </label>
             </div>
           </div>
+
+          {priceChanged && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2.5">
+              <p className="text-xs font-semibold uppercase text-brand-navy">
+                Price Change Reason
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="priceChangeReason"
+                    checked={priceChangeReason === 'typo'}
+                    onChange={() => setPriceChangeReason('typo')}
+                    className="text-brand-blue"
+                  />
+                  Typo / Mistake
+                </label>
+                <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="priceChangeReason"
+                    checked={priceChangeReason === 'price_change'}
+                    onChange={() => setPriceChangeReason('price_change')}
+                    className="text-brand-blue"
+                  />
+                  Price Increase / Decrease
+                </label>
+              </div>
+              {priceChangeReason === 'price_change' && (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold uppercase text-slate-700">
+                    New Stock Quantity to Add (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    value={addedQuantity}
+                    onChange={(e) => setAddedQuantity(e.target.value)}
+                    placeholder="0"
+                    className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-blue"
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-3 border-t border-brand-line">
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
