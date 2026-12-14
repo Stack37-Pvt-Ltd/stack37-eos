@@ -1216,6 +1216,11 @@ export function RetailPointOfSale({
 
         {unmatchedBarcode && branchId && (
               <div className="rounded-xl border-2 border-brand-blue/40 bg-blue-50/40 p-3 space-y-2.5">
+                {error && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                    {error}
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="text-xs font-bold text-brand-navy truncate">
