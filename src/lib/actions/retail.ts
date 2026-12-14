@@ -647,48 +647,24 @@ export async function recordCreditPaymentAction(input: {
     return { success: false, error: 'Enter a valid payment amount.' };
   }
 
-  const { supabase, user, error: accessError } = await verifyActiveMember(organizationId);
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
 
-  const { data: sale, error: saleErr } = await supabase
-    .from('retail_sales')
-    .select('id, total, paid_amount, balance_due')
-    .eq('id', saleId)
-    .eq('organization_id', organizationId)
-    .maybeSingle();
-
-  if (saleErr || !sale) {
-    return { success: false, error: 'Credit bill not found.' };
-  }
-
-  const total = Number(sale.total || 0);
-  const currentPaid = Number(sale.paid_amount || 0);
-  const currentBalance = sale.balance_due != null ? Number(sale.balance_due) : Math.max(0, total - currentPaid);
-  const applied = Math.min(amount, currentBalance);
-  const nextPaid = currentPaid + applied;
-  const nextBalance = Math.max(0, currentBalance - applied);
-
-  const { error: payErr } = await supabase.from('customer_credit_payments').insert({
-    organization_id: organizationId,
-    customer_id: customerId,
-    sale_id: saleId,
-    amount: applied,
-    payment_method: paymentMethod,
-    recorded_by: user?.id ?? null,
+  const { data, error } = await supabase.rpc('record_credit_payment', {
+    p_organization_id: organizationId,
+    p_sale_id: saleId,
+    p_customer_id: customerId,
+    p_amount: amount,
+    p_payment_method: paymentMethod,
   });
-  if (payErr) {
-    return { success: false, error: payErr.message || 'Could not record payment.' };
-  }
 
-  const { error: updErr } = await supabase
-    .from('retail_sales')
-    .update({ paid_amount: nextPaid, balance_due: nextBalance })
-    .eq('id', saleId)
-    .eq('organization_id', organizationId);
-  if (updErr) {
-    return { success: false, error: updErr.message || 'Could not update bill balance.' };
+  if (error) {
+    return { success: false, error: error.message || 'Could not record payment.' };
   }
 
   await revalidateRetailPaths(supabase, organizationId);
-  return { success: true, data: { balanceDue: nextBalance } };
+  return {
+    success: true,
+    data: { balanceDue: Number((data as { balance_due?: number } | null)?.balance_due ?? 0) },
+  };
 }
