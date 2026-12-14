@@ -55,14 +55,6 @@ export default async function CustomersPage(props: {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <p className="eyebrow">Directory</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Customers</h1>
-        <p className="text-sm text-slate-600">
-          View customer details, phone numbers, and last recorded purchase dates.
-        </p>
-      </div>
-
       <RetailCustomersSection
         organizationId={organization.id}
         canRead={customerReadPermission}
