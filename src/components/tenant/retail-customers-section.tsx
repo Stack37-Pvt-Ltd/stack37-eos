@@ -43,7 +43,9 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [receiptPayment, setReceiptPayment] = React.useState<CreditPaymentEntry | null>(null);
   const [selectedCustomer, setSelectedCustomer] = React.useState<RetailCustomer | null>(null);
   const [customerModalOpen, setCustomerModalOpen] = React.useState(false);
-  const [listFilter, setListFilter] = React.useState<'all' | 'credit' | 'points'>('all');
+  const [listFilter, setListFilter] = React.useState<
+    'all' | 'credit' | 'overdue' | 'points' | 'top_points' | 'top_credit' | 'recent'
+  >('all');
   const [customerBills, setCustomerBills] = React.useState<CustomerBillEntry[]>([]);
   const [billsLoading, setBillsLoading] = React.useState(false);
 
@@ -218,7 +220,11 @@ function validateCustomerName(raw: string): string | null {
           {([
             ['all', 'All'],
             ['credit', 'Has Credit'],
+            ['overdue', 'Overdue Credit'],
             ['points', 'Has Points'],
+            ['top_points', 'Top Points'],
+            ['top_credit', 'Top Credit'],
+            ['recent', 'Recent Purchases'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -239,11 +245,37 @@ function validateCustomerName(raw: string): string | null {
       <div className="divide-y divide-slate-100">
         {customers
           .filter((c) => {
-            const pts = (c.phone && creditSummary?.loyaltyPointsByPhone?.[c.phone]) ?? 0;
-            const hasCred = (creditSummary?.openBills || []).some((b) => b.customer_id === c.id);
-            if (listFilter === 'credit') return hasCred;
-            if (listFilter === 'points') return Number(pts) > 0;
+            const pts = Number((c.phone && creditSummary?.loyaltyPointsByPhone?.[c.phone]) ?? 0);
+            const custBills = (creditSummary?.openBills || []).filter((b) => b.customer_id === c.id);
+            if (listFilter === 'credit' || listFilter === 'top_credit') return custBills.length > 0;
+            if (listFilter === 'overdue') {
+              const now = Date.now();
+              return custBills.some((b) => b.credit_due_date && Date.parse(b.credit_due_date) < now);
+            }
+            if (listFilter === 'points' || listFilter === 'top_points') return pts > 0;
             return true;
+          })
+          .sort((a, b) => {
+            if (listFilter === 'top_points') {
+              const ptsA = Number((a.phone && creditSummary?.loyaltyPointsByPhone?.[a.phone]) ?? 0);
+              const ptsB = Number((b.phone && creditSummary?.loyaltyPointsByPhone?.[b.phone]) ?? 0);
+              return ptsB - ptsA;
+            }
+            if (listFilter === 'top_credit') {
+              const credA = (creditSummary?.openBills || [])
+                .filter((x) => x.customer_id === a.id)
+                .reduce((s, x) => s + x.balance_due, 0);
+              const credB = (creditSummary?.openBills || [])
+                .filter((x) => x.customer_id === b.id)
+                .reduce((s, x) => s + x.balance_due, 0);
+              return credB - credA;
+            }
+            if (listFilter === 'recent') {
+              const tA = a.lastPurchaseAt ? Date.parse(a.lastPurchaseAt) : 0;
+              const tB = b.lastPurchaseAt ? Date.parse(b.lastPurchaseAt) : 0;
+              return tB - tA;
+            }
+            return 0;
           })
           .map((customer) => {
             const pts = (customer.phone && creditSummary?.loyaltyPointsByPhone?.[customer.phone]) ?? 0;
