@@ -44,7 +44,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [selectedCustomer, setSelectedCustomer] = React.useState<RetailCustomer | null>(null);
   const [customerModalOpen, setCustomerModalOpen] = React.useState(false);
   const [listFilter, setListFilter] = React.useState<
-    'all' | 'credit' | 'overdue' | 'points' | 'top_points' | 'top_credit' | 'recent'
+    'all' | 'credit' | 'overdue' | 'top_points' | 'top_credit' | 'recent'
   >('all');
   const [customerBills, setCustomerBills] = React.useState<CustomerBillEntry[]>([]);
   const [billsLoading, setBillsLoading] = React.useState(false);
@@ -221,7 +221,6 @@ function validateCustomerName(raw: string): string | null {
             ['all', 'All'],
             ['credit', 'Has Credit'],
             ['overdue', 'Overdue Credit'],
-            ['points', 'Has Points'],
             ['top_points', 'Top Points'],
             ['top_credit', 'Top Credit'],
             ['recent', 'Recent Purchases'],
@@ -252,7 +251,7 @@ function validateCustomerName(raw: string): string | null {
               const now = Date.now();
               return custBills.some((b) => b.credit_due_date && Date.parse(b.credit_due_date) < now);
             }
-            if (listFilter === 'points' || listFilter === 'top_points') return pts > 0;
+            if (listFilter === 'top_points') return pts > 0;
             return true;
           })
           .sort((a, b) => {
