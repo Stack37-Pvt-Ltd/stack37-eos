@@ -169,7 +169,9 @@ export function RetailLiveWorkspace({
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
   const [showAllInventory, setShowAllInventory] = React.useState(false);
-  const [stockFilter, setStockFilter] = React.useState<'all' | 'low' | 'out' | 'negative' | 'errors'>('all');
+  const [stockFilter, setStockFilter] = React.useState<
+    'all' | 'low' | 'out' | 'negative' | 'errors' | 'expiring'
+  >('all');
   const deferredInventorySearch = React.useDeferredValue(inventorySearch);
   const [selectedCategory, setSelectedCategory] = React.useState('All');
   const [inventorySort, setInventorySort] = React.useState<'name' | 'newest'>('name');
@@ -216,7 +218,14 @@ export function RetailLiveWorkspace({
           (stockFilter === 'low' && qty > 0 && qty <= 5) ||
           (stockFilter === 'out' && qty <= 0) ||
           (stockFilter === 'negative' && qty < 0) ||
-          (stockFilter === 'errors' && getProductValidationErrors(p).length > 0);
+          (stockFilter === 'errors' && getProductValidationErrors(p).length > 0) ||
+          (stockFilter === 'expiring' && (() => {
+            if (!p.expiry_date) return false;
+            const exp = Date.parse(p.expiry_date);
+            if (!Number.isFinite(exp)) return false;
+            const cutoff = Date.now() + 30 * 24 * 60 * 60 * 1000;
+            return exp <= cutoff;
+          })());
 
         return matchesSearch && matchesCategory && matchesStock;
       })
@@ -421,6 +430,7 @@ export function RetailLiveWorkspace({
               <option value="out">Out of Stock (≤ 0)</option>
               <option value="negative">Negative Stock (&lt; 0)</option>
               <option value="errors">Has Errors (!)</option>
+              <option value="expiring">Expiring Soon (≤ 30d)</option>
             </select>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
