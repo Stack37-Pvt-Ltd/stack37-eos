@@ -48,9 +48,12 @@ async function queryOpenFacts(
   barcode: string,
   source: 'Open Food Facts' | 'Open Beauty Facts'
 ): Promise<BarcodeLookupResult | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(
-      `https://${host}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=product_name,brands,quantity,categories_tags`
+      `https://${host}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=product_name,brands,quantity,categories_tags`,
+      { signal: controller.signal }
     );
     if (!res.ok) return null;
     const json = (await res.json()) as { status?: number; product?: OffProduct };
@@ -58,6 +61,8 @@ async function queryOpenFacts(
     return formatOffResult(json.product, source);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

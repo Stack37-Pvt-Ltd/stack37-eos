@@ -1258,7 +1258,7 @@ export function RetailPointOfSale({
                       onClick={async () => {
                         const trimmedName = quickName.trim();
                         const parsedPrice = Number(quickPrice);
-                        if (!trimmedName || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
+                        if (!trimmedName || !quickPrice.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
                           setError('Enter a valid product name and selling price.');
                           return;
                         }
