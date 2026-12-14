@@ -645,6 +645,7 @@ export function RetailLiveWorkspace({
           organizationId={organizationId}
           branchId={branchId}
           initialBarcode={prefillBarcode}
+          categories={categories.filter((c) => c !== 'All')}
           onClose={() => {
             setAddProductOpen(false);
             setPrefillBarcode('');
@@ -666,6 +667,7 @@ export function RetailLiveWorkspace({
         <EditProductModal
           organizationId={organizationId}
           product={editProductTarget}
+          categories={categories.filter((c) => c !== 'All')}
           onClose={() => setEditProductTarget(null)}
           onSuccess={(updatedProduct) => {
             setEditProductTarget(null);
@@ -1123,12 +1125,14 @@ function AddProductModal({
   organizationId,
   branchId,
   initialBarcode = '',
+  categories = [],
   onClose,
   onSuccess,
 }: {
   organizationId: string;
   branchId: string;
   initialBarcode?: string;
+  categories?: string[];
   onClose: () => void;
   onSuccess: (product: any) => void;
 }) {
@@ -1282,11 +1286,17 @@ function AddProductModal({
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">Category</label>
               <input
+                list="retail-add-category-options"
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
                 placeholder="e.g. Dairy & Eggs"
                 className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
               />
+              <datalist id="retail-add-category-options">
+                {categories.map((cat) => (
+                  <option key={cat} value={cat} />
+                ))}
+              </datalist>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">
@@ -1365,11 +1375,13 @@ function getProductValidationErrors(product: Product): string[] {
 function EditProductModal({
   organizationId,
   product,
+  categories = [],
   onClose,
   onSuccess,
 }: {
   organizationId: string;
   product: Product;
+  categories?: string[];
   onClose: () => void;
   onSuccess: (product: any) => void;
 }) {
@@ -1380,12 +1392,15 @@ function EditProductModal({
   const [costPrice, setCostPrice] = React.useState(
     product.cost_price != null ? String(product.cost_price) : ''
   );
-  const [barcode] = React.useState(product.barcode || '');
+  const [barcode, setBarcode] = React.useState(product.barcode || '');
   const [sku] = React.useState(product.sku);
   const [expiryDate, setExpiryDate] = React.useState(
     (product as { expiry_date?: string | null }).expiry_date
       ? String((product as { expiry_date?: string | null }).expiry_date).slice(0, 10)
       : ''
+  );
+  const [noExpiry, setNoExpiry] = React.useState(
+    !(product as { expiry_date?: string | null }).expiry_date
   );
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -1418,7 +1433,7 @@ function EditProductModal({
         barcode: barcode.trim() || null,
         sku: sku.trim() || null,
         categoryName: categoryName.trim() || null,
-        expiryDate: expiryDate || null,
+        expiryDate: noExpiry ? null : expiryDate || null,
       });
 
       if (res.success && res.data) {
@@ -1507,12 +1522,15 @@ function EditProductModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase text-slate-500">Barcode (Locked)</label>
+              <label className="text-xs font-semibold uppercase text-slate-700">Barcode</label>
               <input
                 value={barcode}
-                readOnly
-                disabled
-                className="min-h-10 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm font-mono text-slate-500 cursor-not-allowed"
+                onChange={(e) => setBarcode(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.preventDefault();
+                }}
+                placeholder="e.g. 4791234567890"
+                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-mono outline-none focus:border-brand-blue"
               />
             </div>
             <div className="space-y-1">
@@ -1530,19 +1548,40 @@ function EditProductModal({
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">Category</label>
               <input
+                list="retail-edit-category-options"
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
+                placeholder="e.g. Dairy & Eggs"
                 className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
               />
+              <datalist id="retail-edit-category-options">
+                {categories.map((cat) => (
+                  <option key={cat} value={cat} />
+                ))}
+              </datalist>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-semibold uppercase text-slate-700">Expiry Date</label>
               <input
                 type="date"
-                value={expiryDate}
+                value={noExpiry ? '' : expiryDate}
+                disabled={noExpiry}
                 onChange={(e) => setExpiryDate(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue"
+                className="min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400"
               />
+              <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={noExpiry}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setNoExpiry(checked);
+                    if (checked) setExpiryDate('');
+                  }}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-brand-blue"
+                />
+                This product doesn&apos;t have an expiry date
+              </label>
             </div>
           </div>
 
