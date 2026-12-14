@@ -315,8 +315,8 @@ export function DailySalesLog({
   }, [selectedDate, selectedBranchId]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="space-y-4 rounded-2xl bg-[#EFF8FF] p-4 sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
         <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-1">
             <label htmlFor="sales-log-date" className="block text-xs font-medium text-slate-600">
@@ -639,7 +639,7 @@ export function DailySalesLog({
                     );
                   })
                   .map((sale) => (
-                  <tr key={sale.id} className="hover:bg-slate-50/70">
+                  <tr key={sale.id} className="hover:bg-sky-50/40 transition">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatTime(sale.created_at, timeZone)}</td>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
                       <span>{formatInvoiceNumber(sale.receipt_number)}</span>
