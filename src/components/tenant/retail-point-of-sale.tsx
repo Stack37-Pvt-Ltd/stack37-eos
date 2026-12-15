@@ -166,6 +166,17 @@ export function RetailPointOfSale({
 
   React.useEffect(() => {
     let active = true;
+    const cacheKey = `stackies_recent_bills_${organizationId}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setRecentBills(parsed);
+          setRecentBillsLoading(false);
+        }
+      }
+    } catch {}
     (async () => {
       try {
         const supabase = createClient();
@@ -184,6 +195,9 @@ export function RetailPointOfSale({
           customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
         }));
         setRecentBills(mapped);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(mapped));
+        } catch {}
       } catch {
         if (active) setRecentBills([]);
       } finally {
