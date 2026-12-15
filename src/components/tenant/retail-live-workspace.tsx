@@ -378,19 +378,12 @@ export function RetailLiveWorkspace({
       {activeTab === 'inventory' && (
         <section className="space-y-4">
           {/* Inventory Actions Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-white px-5 py-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-white px-5 py-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900">Inventory Management</h2>
-                  <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
-                    {products.length}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">
-                  Track and update on-hand quantities for {activeBranchName}.
-                </p>
-              </div>
+              <h2 className="text-lg font-bold text-slate-900">Inventory Management</h2>
+              <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
+                {products.length}
+              </span>
             </div>
 
             {/* Quick Action Buttons */}
@@ -401,7 +394,7 @@ export function RetailLiveWorkspace({
                   setAddStockTarget(null);
                   setAddStockOpen(true);
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
               >
                 <ArrowUpRight className="h-3.5 w-3.5" /> Add Stock
               </button>
@@ -412,7 +405,7 @@ export function RetailLiveWorkspace({
                   setStockRemovalTarget(null);
                   setStockRemovalOpen(true);
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
               >
                 <ArrowDownRight className="h-3.5 w-3.5" /> Stock Removal
               </button>
@@ -420,7 +413,7 @@ export function RetailLiveWorkspace({
               <button
                 type="button"
                 onClick={() => setPriceHistoryOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
               >
                 Price History
               </button>
@@ -428,7 +421,7 @@ export function RetailLiveWorkspace({
               <button
                 type="button"
                 onClick={() => setAddProductOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-600 transition cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-600 transition cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" /> New Product
               </button>
@@ -500,7 +493,7 @@ export function RetailLiveWorkspace({
           {/* Inventory Table */}
           <div className="overflow-x-auto rounded-2xl border border-sky-100 bg-white shadow-2xs">
             <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+              <thead className="sr-only">
                 <tr>
                   <th className="px-4 py-3">Product Name</th>
                   <th className="px-4 py-3">SKU &amp; Barcode</th>
