@@ -1584,27 +1584,39 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {/* Metro Action Tiles */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+            {/* Metro Action Tiles (Windows Phone Mixed-Size Layout) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2.5 pt-1">
+              {/* Row 1: Utilities & Recent Bills */}
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <Keyboard className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <Keyboard className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Keyboard</div>
-                  <div className="text-[11px] text-slate-400">On-screen input</div>
+                  <div className="text-xs font-semibold text-slate-800">Keyboard</div>
+                  <div className="text-[10px] text-slate-400">On-screen</div>
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
-              >
-                <Clock className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+              <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[96px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+                <div className="hidden group-hover:block absolute top-full left-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
+                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
+                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
+                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
+                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
+                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
+                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
+                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
+                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
+                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+                  </div>
+                </div>
+                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Recent Bills</div>
-                  <div className="text-[11px] text-slate-400">Last receipts</div>
+                  <div className="text-xs font-semibold text-slate-900">POS Shortcuts</div>
+                  <div className="text-[10px] text-slate-500">Hover hotkeys</div>
                 </div>
               </div>
 
@@ -1612,14 +1624,14 @@ export function RetailPointOfSale({
                 type="button"
                 onClick={() => void handleConnectPrinterClick()}
                 title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
-                className={`flex flex-col justify-between rounded-xl border p-4 min-h-[110px] text-left cursor-pointer transition ${
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
                   usbPrinterLabel
                     ? 'border-emerald-300 bg-emerald-50/90 hover:bg-emerald-100/80'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                 }`}
               >
                 <Printer
-                  className={`w-6 h-6 ${usbPrinterLabel ? 'text-emerald-700' : 'text-sky-600'}`}
+                  className={`w-5 h-5 ${usbPrinterLabel ? 'text-emerald-700' : 'text-sky-600'}`}
                   strokeWidth={1.6}
                 />
                 <div>
@@ -1634,133 +1646,125 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <Layers className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <Clock className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Keypad</div>
-                  <div className="text-[11px] text-slate-400">Quick number pad</div>
+                  <div className="text-sm font-semibold text-slate-800">Recent Bills</div>
+                  <div className="text-[11px] text-slate-400">Last receipts &amp; quick reprint</div>
+                </div>
+              </div>
+
+              {/* Row 2: Cart & Customer Actions */}
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              >
+                <RotateCcw className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">Refunds</div>
+                  <div className="text-[10px] text-slate-400">Return &amp; credit</div>
                 </div>
               </div>
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <RotateCcw className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <DollarSign className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Refunds</div>
-                  <div className="text-[11px] text-slate-400">Return &amp; credit</div>
+                  <div className="text-xs font-semibold text-slate-800">Discounts</div>
+                  <div className="text-[10px] text-slate-400">Promo</div>
                 </div>
               </div>
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <DollarSign className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Discounts</div>
-                  <div className="text-[11px] text-slate-400">Promo &amp; markdowns</div>
-                </div>
-              </div>
-
-              <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 min-h-[110px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
-                <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
-                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
-                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
-                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
-                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
-                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
-                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
-                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
-                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
-                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
-                  </div>
-                </div>
-                <Keyboard className="w-6 h-6 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">POS Shortcuts</div>
-                  <div className="text-[11px] text-slate-500">Hover for hotkeys</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
-              >
-                <CreditCard className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Change Payment</div>
-                  <div className="text-[11px] text-slate-400">Cash, Card &amp; QR</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
-              >
-                <ShoppingBag className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Hold Bill</div>
-                  <div className="text-[11px] text-slate-400">Pause current cart</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
-              >
-                <FileText className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">View Hold Bills</div>
-                  <div className="text-[11px] text-slate-400">Resume paused carts</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
-              >
-                <UserCheck className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <UserCheck className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Add Customers</div>
-                  <div className="text-[11px] text-slate-400">Attach to bill</div>
+                  <div className="text-[11px] text-slate-400">Attach customer to bill [F2]</div>
                 </div>
               </div>
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <Printer className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <ShoppingBag className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Print Bill (On / Off)</div>
-                  <div className="text-[11px] text-slate-400">Toggle receipt printing</div>
+                  <div className="text-xs font-semibold text-slate-800">Hold Bill</div>
+                  <div className="text-[10px] text-slate-400">Pause [F8]</div>
                 </div>
               </div>
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <CheckCircle2 className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <FileText className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Complete Sale</div>
-                  <div className="text-[11px] text-slate-400">Pay &amp; finish [SPACE]</div>
+                  <div className="text-xs font-semibold text-slate-800">View Hold Bills</div>
+                  <div className="text-[10px] text-slate-400">Resume [F9]</div>
+                </div>
+              </div>
+
+              {/* Row 3: Checkout Zone (Closest to Current Bill) */}
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              >
+                <Layers className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Keypad</div>
+                  <div className="text-[11px] text-slate-400">Quick number &amp; quantity pad</div>
                 </div>
               </div>
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <Banknote className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <CreditCard className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">Change Payment</div>
+                  <div className="text-[10px] text-slate-400">Cash / Card</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              >
+                <Printer className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">Print Bill</div>
+                  <div className="text-[10px] text-slate-400">On / Off</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              >
+                <Banknote className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Cash Given</div>
                   <div className="text-[11px] text-slate-400">Customer tendered cash</div>
+                </div>
+              </div>
+
+              {/* Row 4: Primary Checkout Tile (Bottom-Right, Closest to Bill) */}
+              <div
+                aria-disabled="true"
+                className="col-span-2 sm:col-span-4 xl:col-start-5 xl:col-span-2 flex flex-col justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-4 min-h-[96px] select-none cursor-default"
+              >
+                <CheckCircle2 className="w-6 h-6 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-sky-900">Complete Sale</div>
+                  <div className="text-[11px] text-sky-700">Pay &amp; finish [SPACE]</div>
                 </div>
               </div>
             </div>
