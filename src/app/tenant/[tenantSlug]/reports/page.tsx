@@ -1,5 +1,7 @@
 import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
+import { hasFeatureAccess } from '../../../../lib/auth/feature-access';
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
+import { TenantAccessDenied } from '../../../../components/tenant/access-denied';
 import { getRetailReportAction } from '../../../../lib/actions/reports';
 import { RetailReportsView } from '../../../../components/tenant/retail-reports-view';
 
@@ -14,6 +16,10 @@ export default async function ReportsPage(props: {
   if (!access.authorized) return null;
 
   const { organization, membership } = access.context;
+  const canViewReports = await hasFeatureAccess(organization.id, membership.id, membership.is_owner, 'reports');
+  if (!canViewReports) {
+    return <TenantAccessDenied tenantSlug={tenantSlug} reason="not_a_member" />;
+  }
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const currency = configuration?.organization.currency || 'LKR';
 
