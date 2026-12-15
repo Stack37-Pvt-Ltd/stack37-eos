@@ -1808,11 +1808,11 @@ export function RetailPointOfSale({
               </div>
             </div>
 
-            {/* Embedded Medium 3-Mode On-Screen Keyboard */}
+            {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
-              <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs space-y-2.5">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     {([
                       { id: 'abc', label: 'A-Z' },
                       { id: '123', label: '1-0' },
@@ -1823,7 +1823,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => setKeyboardTab(tab.id)}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                        className={`px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition ${
                           keyboardTab === tab.id
                             ? 'bg-sky-600 text-white'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1833,12 +1833,12 @@ export function RetailPointOfSale({
                       </button>
                     ))}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleMetroKeyPress('CLEAR')}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-sm font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
                     >
                       Clear
                     </button>
@@ -1846,7 +1846,7 @@ export function RetailPointOfSale({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleMetroKeyPress('BACKSPACE')}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-sm font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
                     >
                       ⌫
                     </button>
@@ -1854,7 +1854,7 @@ export function RetailPointOfSale({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleMetroKeyPress('ENTER')}
-                      className="px-3 py-1 rounded-lg bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-sky-600 text-sm font-semibold text-white hover:bg-sky-700 cursor-pointer"
                     >
                       Enter
                     </button>
@@ -1862,21 +1862,21 @@ export function RetailPointOfSale({
                 </div>
 
                 {keyboardTab === 'abc' && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {[
                       ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
                       ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
                       ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ' '],
                     ].map((row, idx) => (
-                      <div key={idx} className="flex flex-wrap gap-1.5">
+                      <div key={idx} className="flex flex-wrap gap-2">
                         {row.map((k) => (
                           <button
                             key={k === ' ' ? 'SPACE' : k}
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => handleMetroKeyPress(k)}
-                            className={`h-9 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
-                              k === ' ' ? 'flex-1 min-w-[90px]' : 'flex-1 min-w-[30px]'
+                            className={`h-12 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
+                              k === ' ' ? 'flex-1 min-w-[110px]' : 'flex-1 min-w-[36px]'
                             }`}
                           >
                             {k === ' ' ? 'Space' : k}
@@ -1888,14 +1888,14 @@ export function RetailPointOfSale({
                 )}
 
                 {keyboardTab === '123' && (
-                  <div className="grid grid-cols-6 gap-1.5">
+                  <div className="grid grid-cols-6 gap-2">
                     {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '-'].map((k) => (
                       <button
                         key={k}
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-10 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
@@ -1904,7 +1904,7 @@ export function RetailPointOfSale({
                 )}
 
                 {keyboardTab === 'sym' && (
-                  <div className="grid grid-cols-9 sm:grid-cols-11 gap-1.5">
+                  <div className="grid grid-cols-8 sm:grid-cols-11 gap-2">
                     {[
                       '~', '`', '!', '@', '#', '$', '%', '^', '&', '*', '(',
                       ')', '_', '+', '-', '=', '{', '}', '|', '[', ']', '\\',
@@ -1915,7 +1915,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-9 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-12 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
