@@ -369,82 +369,71 @@ export function DailySalesLog({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-1">
-            <label htmlFor="sales-log-date" className="block text-xs font-medium text-slate-600">
-              Date
-            </label>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => updateFilters(addDays(selectedDate, -1), selectedBranchId)}
-                disabled={isPending}
-                title="Previous day (Left Arrow)"
-                aria-label="Previous day"
-                className="h-10 w-9 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <input
-                id="sales-log-date"
-                type="date"
-                value={selectedDate}
-                onChange={(e) => updateFilters(e.target.value, selectedBranchId)}
-                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-blue focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => updateFilters(addDays(selectedDate, 1), selectedBranchId)}
-                disabled={isPending}
-                title="Next day (Right Arrow)"
-                aria-label="Next day"
-                className="h-10 w-9 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="sales-log-invoice" className="block text-xs font-medium text-slate-600">
-              Scan Receipt Barcode / Invoice #
-            </label>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-3 w-full">
+          <div className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-slate-50/60 px-1">
+            <button
+              type="button"
+              onClick={() => updateFilters(addDays(selectedDate, -1), selectedBranchId)}
+              disabled={isPending}
+              title="Previous day (Left Arrow)"
+              aria-label="Previous day"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50 transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
             <input
-              id="sales-log-invoice"
-              type="search"
-              placeholder="Scan INV-261203-001..."
-              value={invoiceSearch}
-              onChange={(e) => setInvoiceSearch(e.target.value)}
-              className="h-10 w-56 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 focus:border-brand-blue focus:outline-none"
+              id="sales-log-date"
+              type="date"
+              aria-label="Date"
+              value={selectedDate}
+              onChange={(e) => updateFilters(e.target.value, selectedBranchId)}
+              className="h-8 bg-transparent px-2 text-sm font-medium text-slate-800 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => updateFilters(addDays(selectedDate, 1), selectedBranchId)}
+              disabled={isPending}
+              title="Next day (Right Arrow)"
+              aria-label="Next day"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50 transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
 
-          <div className="space-y-1">
-            <span className="block text-xs font-medium text-slate-600">Payment Method</span>
-            <div className="flex flex-wrap gap-1.5">
-              {([
-                ['all', 'All'],
-                ['cash', 'Cash'],
-                ['card', 'Card'],
-                ['credit', 'Credit'],
-                ['uber', 'Uber'],
-                ['pickme', 'PickMe'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setPaymentFilter(key)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
-                    paymentFilter === key
-                      ? 'bg-sky-500 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <input
+            id="sales-log-invoice"
+            type="search"
+            aria-label="Search receipt or customer"
+            placeholder="Search receipt or customer..."
+            value={invoiceSearch}
+            onChange={(e) => setInvoiceSearch(e.target.value)}
+            className="h-10 w-56 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none"
+          />
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+            {([
+              ['all', 'All'],
+              ['cash', 'Cash'],
+              ['card', 'Card'],
+              ['credit', 'Credit'],
+              ['uber', 'Uber'],
+              ['pickme', 'PickMe'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPaymentFilter(key)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                  paymentFilter === key
+                    ? 'bg-sky-500 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {branches.length > 1 && (
