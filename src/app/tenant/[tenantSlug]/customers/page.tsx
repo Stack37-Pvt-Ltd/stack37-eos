@@ -57,7 +57,7 @@ export default async function CustomersPage(props: {
     ? ((
         await supabase
           .from('customers')
-          .select('id, name, phone, email, address, notes, credit_balance, loyalty_points, created_at')
+          .select('id, name, phone, created_at')
           .eq('organization_id', organization.id)
           .order('created_at', { ascending: false })
           .limit(200)
