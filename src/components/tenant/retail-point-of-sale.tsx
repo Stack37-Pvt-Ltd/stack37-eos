@@ -161,7 +161,7 @@ export function RetailPointOfSale({
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
   const [showRecentBills, setShowRecentBills] = React.useState(false);
   const [recentBills, setRecentBills] = React.useState<
-    Array<{ id: string; invoice_number: string; created_at: string; total_amount: number; customer_name: string | null }>
+    Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>
   >([]);
   const [recentBillsLoading, setRecentBillsLoading] = React.useState(false);
 
@@ -173,12 +173,19 @@ export function RetailPointOfSale({
     try {
       const supabase = createClient();
       const { data } = await supabase
-        .from('sales')
-        .select('id, invoice_number, created_at, total_amount, customer_name')
+        .from('retail_sales')
+        .select('id, receipt_number, created_at, total, customers(name)')
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(5);
-      setRecentBills((data as typeof recentBills) || []);
+      const mapped = (data || []).map((row: any) => ({
+        id: row.id,
+        receipt_number: row.receipt_number,
+        created_at: row.created_at,
+        total: Number(row.total || 0),
+        customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+      }));
+      setRecentBills(mapped);
     } catch {
       setRecentBills([]);
     } finally {
@@ -1876,7 +1883,7 @@ export function RetailPointOfSale({
                       >
                         <div className="min-w-0">
                           <div className="text-sm font-bold text-slate-900 truncate">
-                            {bill.invoice_number}
+                            {bill.receipt_number}
                           </div>
                           <div className="text-xs text-slate-500 truncate">
                             {bill.customer_name || 'Walk-in'} &middot;{' '}
@@ -1891,7 +1898,7 @@ export function RetailPointOfSale({
                         </div>
                         <div className="text-right shrink-0 ml-3">
                           <div className="text-sm font-bold text-slate-900">
-                            LKR {Number(bill.total_amount || 0).toFixed(2)}
+                            LKR {Number(bill.total || 0).toFixed(2)}
                           </div>
                           <Link
                             href={
