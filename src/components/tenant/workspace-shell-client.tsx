@@ -46,6 +46,10 @@ export function WorkspaceShellClient({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
   const [isFullscreen, setIsFullscreen] = React.useState(false);
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
+  React.useEffect(() => {
+    setIsDarkMode(document.documentElement.classList.contains('dark'));
+  }, []);
   const [keyboardOpen, setKeyboardOpen] = React.useState(false);
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
@@ -216,16 +220,16 @@ export function WorkspaceShellClient({
                 type="button"
                 onClick={() => {
                   const isDark = document.documentElement.classList.toggle('dark');
+                  setIsDarkMode(isDark);
                   try {
                     localStorage.setItem('stackies_dark_mode', isDark ? '1' : '0');
                   } catch {}
                 }}
                 className="h-11 w-11 shrink-0 rounded-xl border border-sky-100 bg-sky-50/70 text-sky-600 hover:bg-sky-50 inline-flex items-center justify-center transition cursor-pointer"
-                title="Toggle Light / Dark Mode"
-                aria-label="Toggle Light / Dark Mode"
+                title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
-                <Moon className="h-4 w-4 dark:hidden" />
-                <Sun className="hidden h-4 w-4 dark:block" />
+                {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
             </div>
           )}
