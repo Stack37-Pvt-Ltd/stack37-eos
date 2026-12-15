@@ -159,6 +159,32 @@ export function RetailPointOfSale({
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
+  const [showRecentBills, setShowRecentBills] = React.useState(false);
+  const [recentBills, setRecentBills] = React.useState<
+    Array<{ id: string; invoice_number: string; created_at: string; total_amount: number; customer_name: string | null }>
+  >([]);
+  const [recentBillsLoading, setRecentBillsLoading] = React.useState(false);
+
+  async function toggleRecentBills() {
+    const next = !showRecentBills;
+    setShowRecentBills(next);
+    if (!next) return;
+    setRecentBillsLoading(true);
+    try {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('sales')
+        .select('id, invoice_number, created_at, total_amount, customer_name')
+        .eq('organization_id', organizationId)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      setRecentBills((data as typeof recentBills) || []);
+    } catch {
+      setRecentBills([]);
+    } finally {
+      setRecentBillsLoading(false);
+    }
+  }
 
   function handleMetroKeyPress(key: string) {
     const activeEl = document.activeElement;
@@ -1696,16 +1722,23 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={() => void toggleRecentBills()}
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
+                  showRecentBills
+                    ? 'border-sky-400 bg-sky-50/90'
+                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                }`}
               >
-                <Clock className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <Clock className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Recent Bills</div>
-                  <div className="text-[11px] text-slate-400">Last receipts &amp; quick reprint</div>
+                  <div className="text-xs font-semibold text-slate-900">Recent Bills</div>
+                  <div className="text-[10px] text-slate-500">
+                    {showRecentBills ? 'Tap to hide' : 'Last 5 bills & quick view'}
+                  </div>
                 </div>
-              </div>
+              </button>
 
               {/* Row 2: Cart & Customer Actions */}
               <div
@@ -1809,6 +1842,74 @@ export function RetailPointOfSale({
                 </div>
               </div>
             </div>
+
+            {/* Recent Bills (Last 5) */}
+            {showRecentBills && (
+              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <Clock className="w-4 h-4 text-sky-600" />
+                    <span>Recent Bills</span>
+                  </div>
+                  <Link
+                    href={
+                      typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
+                        ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
+                        : '../sales'
+                    }
+                    className="text-xs font-medium text-sky-600 hover:underline"
+                  >
+                    Full View
+                  </Link>
+                </div>
+
+                {recentBillsLoading ? (
+                  <div className="py-4 text-center text-xs text-slate-500">Loading recent bills...</div>
+                ) : recentBills.length === 0 ? (
+                  <div className="py-4 text-center text-xs text-slate-500">No recent bills found.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {recentBills.map((bill) => (
+                      <div
+                        key={bill.id}
+                        className="flex items-center justify-between rounded-xl border border-slate-200/80 px-3.5 py-2.5 hover:bg-slate-50/70 transition"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-slate-900 truncate">
+                            {bill.invoice_number}
+                          </div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {bill.customer_name || 'Walk-in'} &middot;{' '}
+                            {new Date(bill.created_at).toLocaleString([], {
+                              year: 'numeric',
+                              month: '2-digit',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 ml-3">
+                          <div className="text-sm font-bold text-slate-900">
+                            LKR {Number(bill.total_amount || 0).toFixed(2)}
+                          </div>
+                          <Link
+                            href={
+                              typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
+                                ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
+                                : '../sales'
+                            }
+                            className="text-xs font-medium text-sky-600 hover:underline"
+                          >
+                            View bill &rarr;
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
