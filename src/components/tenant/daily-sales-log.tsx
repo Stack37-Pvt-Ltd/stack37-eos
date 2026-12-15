@@ -469,50 +469,6 @@ export function DailySalesLog({
           )}
         </div>
 
-        <div className="flex items-center gap-6">
-          <div className="text-right">
-            <p className="text-xs font-medium text-slate-500">Transactions</p>
-            <p className="text-lg font-semibold text-slate-900">{transactionCount}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-medium text-slate-500">Daily Total</p>
-            <div className="flex items-center justify-end gap-1.5">
-              <p className="text-lg font-semibold text-slate-900">
-                {dailyTotalUnlocked ? formatCurrency(totalRevenue, currency) : '••••••'}
-              </p>
-              {!dailyTotalUnlocked && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPinTarget('daily_total');
-                    setPinInput('');
-                    setPinError(null);
-                    setShowSetPin(false);
-                    setShowPinGate(true);
-                  }}
-                  aria-label="Reveal Daily Total"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPinTarget('close_shift');
-              setPinInput('');
-              setPinError(null);
-              setShowSetPin(false);
-              setShowPinGate(true);
-            }}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-blue px-4 text-xs font-semibold text-white hover:bg-brand-blue/90 transition cursor-pointer"
-          >
-            <Lock className="h-3.5 w-3.5" />
-            Close Shift
-          </button>
-        </div>
       </div>
 
       {showCloseShift && (
