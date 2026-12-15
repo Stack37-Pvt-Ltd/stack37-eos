@@ -214,23 +214,8 @@ export function WorkspaceShellClient({
           )}
 
           {!collapsed && (
-            <div className="pt-1 flex items-center gap-2">
-              <div className="flex-1 min-w-0">{switcher}</div>
-              <button
-                type="button"
-                onClick={() => {
-                  const isDark = document.documentElement.classList.toggle('dark');
-                  setIsDarkMode(isDark);
-                  try {
-                    localStorage.setItem('stackies_dark_mode', isDark ? '1' : '0');
-                  } catch {}
-                }}
-                className="h-11 w-11 shrink-0 rounded-xl border border-sky-100 bg-sky-50/70 text-sky-600 hover:bg-sky-50 inline-flex items-center justify-center transition cursor-pointer"
-                title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              >
-                {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
+            <div className="pt-1">
+              <div className="w-full min-w-0">{switcher}</div>
             </div>
           )}
 
@@ -241,10 +226,25 @@ export function WorkspaceShellClient({
           <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : 'justify-between px-1'}`}>
             <button
               type="button"
+              onClick={() => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                setIsDarkMode(isDark);
+                try {
+                  localStorage.setItem('stackies_dark_mode', isDark ? '1' : '0');
+                } catch {}
+              }}
+              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-sky-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              {isDarkMode ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
+            </button>
+            <button
+              type="button"
               data-fs-toggle="true"
               onClick={() => void toggleFullscreen()}
               title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0 cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" strokeWidth={1.5} /> : <Maximize2 className="w-4 h-4" strokeWidth={1.5} />}
             </button>
@@ -255,11 +255,13 @@ export function WorkspaceShellClient({
             >
               <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
             </a>
-            {!collapsed && (
-              <div onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}>
-                {accountActions}
-              </div>
-            )}
+            <div
+              onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}
+              className={collapsed ? '[&_span]:hidden' : ''}
+              title="Sign out"
+            >
+              {accountActions}
+            </div>
           </div>
 
           <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
