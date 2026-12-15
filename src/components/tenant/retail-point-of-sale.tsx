@@ -1632,41 +1632,43 @@ export function RetailPointOfSale({
             {/* Metro Action Tiles (Windows Phone Mixed-Size Layout) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2.5 pt-1">
               {/* Row 1: Utilities & Recent Bills */}
-              <button
-                type="button"
-                onClick={() => setShowMetroKeyboard((v) => !v)}
-                className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
-                  showMetroKeyboard
-                    ? 'border-sky-400 bg-sky-50/90'
-                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
-                }`}
-              >
-                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-900">Keyboard</div>
-                  <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Tap to hide' : 'Tap to open'}</div>
-                </div>
-              </button>
-
-              <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[96px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
-                <div className="hidden group-hover:block absolute top-full left-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
-                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
-                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
-                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
-                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
-                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
-                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
-                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
-                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
-                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMetroKeyboard((v) => !v)}
+                  className={`flex flex-col justify-between rounded-xl border p-2.5 min-h-[96px] text-left cursor-pointer transition ${
+                    showMetroKeyboard
+                      ? 'border-sky-400 bg-sky-50/90'
+                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                  }`}
+                >
+                  <Keyboard className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-900 leading-tight">Keyboard</div>
+                    <div className="text-[9px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
                   </div>
-                </div>
-                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-900">POS Shortcuts</div>
-                  <div className="text-[10px] text-slate-500">Hover hotkeys</div>
+                </button>
+
+                <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-2.5 min-h-[96px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+                  <div className="hidden group-hover:block absolute top-full left-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
+                    <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
+                    <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
+                      <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
+                      <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
+                      <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
+                      <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
+                      <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
+                      <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
+                      <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
+                      <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
+                      <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+                    </div>
+                  </div>
+                  <Keyboard className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-900 leading-tight">Shortcuts</div>
+                    <div className="text-[9px] text-slate-500">Hotkeys</div>
+                  </div>
                 </div>
               </div>
 
