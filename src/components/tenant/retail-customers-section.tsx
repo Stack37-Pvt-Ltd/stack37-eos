@@ -21,12 +21,13 @@ function purchaseDate(value: string | null) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(value));
 }
 
-export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled, initialCustomers = [] }: {
+export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled, initialCustomers = [], totalCount }: {
   organizationId: string;
   canRead: boolean;
   canManage: boolean;
   writesEnabled: boolean;
   initialCustomers?: RetailCustomer[];
+  totalCount?: number;
 }) {
   const [customers, setCustomers] = React.useState<RetailCustomer[]>(initialCustomers);
   const [query, setQuery] = React.useState('');
@@ -170,7 +171,7 @@ function validateCustomerName(raw: string): string | null {
       <div className="flex items-center gap-3">
         <h2 id="retail-customers-title" className="text-xl font-bold tracking-tight text-slate-900">Customers</h2>
         <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
-          {customers.length}
+          {totalCount ?? customers.length}
         </span>
       </div>
       {canManage && writesEnabled && (

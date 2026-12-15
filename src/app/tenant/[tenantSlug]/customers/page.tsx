@@ -54,9 +54,16 @@ export default async function CustomersPage(props: {
     }
   }
 
-  const initialCustomers = customerReadPermission
-    ? ((await searchRetailCustomersAction(organization.id)).data || [])
-    : [];
+  const [initialCustomers, totalCount] = customerReadPermission
+    ? await Promise.all([
+        searchRetailCustomersAction(organization.id).then((r) => r.data || []),
+        supabase
+          .from('customers')
+          .select('id', { count: 'exact', head: true })
+          .eq('organization_id', organization.id)
+          .then((r) => r.count ?? undefined),
+      ])
+    : [[], undefined];
 
   return (
     <div className="space-y-6">
@@ -66,6 +73,7 @@ export default async function CustomersPage(props: {
         canManage={customerManagePermission}
         writesEnabled={true}
         initialCustomers={initialCustomers as any}
+        totalCount={totalCount}
       />
     </div>
   );
