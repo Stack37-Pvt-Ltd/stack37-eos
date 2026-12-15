@@ -97,10 +97,15 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
     }
   }, [canRead, organizationId]);
 
+  const didSkipInitialLoad = React.useRef(false);
   React.useEffect(() => {
+    if (!didSkipInitialLoad.current && query === '' && initialCustomers.length > 0) {
+      didSkipInitialLoad.current = true;
+      return;
+    }
     const timer = window.setTimeout(() => { void loadCustomers(query); }, 200);
     return () => window.clearTimeout(timer);
-  }, [loadCustomers, query]);
+  }, [loadCustomers, query, initialCustomers.length]);
 
 function normalizeCustomerName(raw: string): string {
   return raw
