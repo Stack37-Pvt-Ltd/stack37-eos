@@ -170,7 +170,7 @@ export async function searchRetailCustomersAction(rawInput: unknown): Promise<Re
     .select('id, name, phone, created_at, updated_at')
     .eq('organization_id', organizationId)
     .order('name', { ascending: true })
-    .limit(limit);
+    .limit(1000);
   if (query) request = request.ilike('name', `%${query}%`);
   const { data: nameMatches, error } = await request;
   if (error) return { success: false, error: 'Customer records could not be loaded.' };
@@ -182,7 +182,7 @@ export async function searchRetailCustomersAction(rawInput: unknown): Promise<Re
       .eq('organization_id', organizationId)
       .ilike('phone', `%${query}%`)
       .order('name', { ascending: true })
-      .limit(limit);
+      .limit(1000);
     if (phoneError) return { success: false, error: 'Customer records could not be loaded.' };
     const seen = new Set(data.map((customer) => customer.id));
     data = [...data, ...(phoneMatches || []).filter((customer) => !seen.has(customer.id))].slice(0, limit);
