@@ -1642,10 +1642,10 @@ export function RetailPointOfSale({
                       : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                   }`}
                 >
-                  <Keyboard className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
+                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-900 leading-tight">Keyboard</div>
-                    <div className="text-[9px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
+                    <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
                   </div>
                 </button>
 
@@ -1664,10 +1664,10 @@ export function RetailPointOfSale({
                       <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
                     </div>
                   </div>
-                  <Keyboard className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
+                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-900 leading-tight">Shortcuts</div>
-                    <div className="text-[9px] text-slate-500">Hotkeys</div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
+                    <div className="text-[10px] text-slate-500">Hotkeys</div>
                   </div>
                 </div>
               </div>
