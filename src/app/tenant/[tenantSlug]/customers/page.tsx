@@ -1,5 +1,6 @@
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { createClient } from '../../../../lib/supabase/server';
+import { searchRetailCustomersAction } from '../../../../lib/actions/retail';
 import { RetailCustomersSection } from '../../../../components/tenant/retail-customers-section';
 
 export const dynamic = 'force-dynamic';
@@ -54,14 +55,7 @@ export default async function CustomersPage(props: {
   }
 
   const initialCustomers = customerReadPermission
-    ? ((
-        await supabase
-          .from('customers')
-          .select('id, name, phone, created_at')
-          .eq('organization_id', organization.id)
-          .order('created_at', { ascending: false })
-          .limit(200)
-      ).data || [])
+    ? ((await searchRetailCustomersAction(organization.id)).data || [])
     : [];
 
   return (
