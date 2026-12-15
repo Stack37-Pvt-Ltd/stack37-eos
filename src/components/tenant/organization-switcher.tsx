@@ -68,6 +68,12 @@ export function OrganizationSwitcher({
               alt={currentOrgName}
               className="h-6 w-6 shrink-0 rounded-lg object-contain bg-white"
             />
+          ) : currentSlug === 'bella-italia' || currentOrgName.toLowerCase().includes('bella italia') ? (
+            <img
+              src="/bella-italia-bw.png"
+              alt={currentOrgName}
+              className="h-6 w-6 shrink-0 rounded-lg object-contain bg-white"
+            />
           ) : (
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white font-bold text-[10px]">
               {currentOrgName.slice(0, 2).toUpperCase()}
