@@ -188,7 +188,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine('');
   pushLine('');
   // Feed lines so tear bar / auto-cutter never clips the bottom barcode
-  const feedLines = Math.max(5, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
+  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
   pushBytes(ESC, 0x64, feedLines);
 
   // Auto-cutter (GS V 66 0)
@@ -805,7 +805,7 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
           .join('')
       : `<tr><td style="font-size:11px;">Paid by ${esc(paidByLabel)}</td><td style="text-align:right;font-size:11px;font-weight:400;">(${esc(payload.currency)} ${esc(givenAmount.toFixed(2))})</td></tr>`;
 
-  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
+  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && Number.isFinite(payload.bottomMarginMm) ? payload.bottomMarginMm : 24;
   const fragmentHtml = `
   <div style="font-weight:700;color:#000;">
   <div style="text-align:center;">
@@ -881,7 +881,7 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
   <div style="text-align:center;font-size:12px;font-weight:700;color:#000;">Thank you for shopping with us!</div>
   <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;color:#000;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  <div style="${bottomMarginMm >= 0 ? `height:${bottomMarginMm}mm;` : `margin-top:${bottomMarginMm}mm;height:0;overflow:hidden;`}display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
   </div>`;
 
   return fragmentHtml;
@@ -976,7 +976,7 @@ export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint
   pushLine(divider);
   pushBytes(ESC, 0x61, 0x01);
   pushLine('Billed with Stackies');
-  const feedLines = Math.max(5, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
+  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
   pushBytes(ESC, 0x64, feedLines);
   pushBytes(GS, 0x56, 0x42, 0x00);
   return new Uint8Array(chunks);
@@ -996,7 +996,7 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   const esc = (v: string) =>
     v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const logoSrc = payload.logoUrl ? await resolveLogoDataUrl(payload.logoUrl) : '';
-  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && payload.bottomMarginMm >= 0 ? payload.bottomMarginMm : 24;
+  const bottomMarginMm = typeof payload.bottomMarginMm === 'number' && Number.isFinite(payload.bottomMarginMm) ? payload.bottomMarginMm : 24;
   const closedAtStr = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Colombo',
     year: 'numeric',
@@ -1041,7 +1041,7 @@ export async function printShiftClosingBill(payload: ShiftClosingPayload): Promi
   </table>
   <div style="border-top:1.5px dashed #000;margin:8px 0;"></div>
   <div style="text-align:center;font-size:11px;font-weight:700;">Billed with Stackies</div>
-  <div style="height:${bottomMarginMm}mm;display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
+  <div style="${bottomMarginMm >= 0 ? `height:${bottomMarginMm}mm;` : `margin-top:${bottomMarginMm}mm;height:0;overflow:hidden;`}display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
   </div>`;
 
   await printHtmlInPage(fragmentHtml);
