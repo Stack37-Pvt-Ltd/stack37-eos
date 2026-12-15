@@ -206,14 +206,9 @@ export function WorkspaceShellClient({
             </button>
           )}
 
-          {!collapsed && <div className="pt-1">{switcher}</div>}
-
-          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} featureAccess={featureAccess} />
-        </div>
-
-        <div className="pt-3 border-t border-sky-100 space-y-2">
           {!collapsed && (
-            <div className="px-2 py-1.5 flex items-center">
+            <div className="pt-1 flex items-center gap-2">
+              <div className="flex-1 min-w-0">{switcher}</div>
               <button
                 type="button"
                 onClick={() => {
@@ -222,16 +217,20 @@ export function WorkspaceShellClient({
                     localStorage.setItem('stackies_dark_mode', isDark ? '1' : '0');
                   } catch {}
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="h-11 w-11 shrink-0 rounded-xl border border-sky-100 bg-sky-50/70 text-sky-600 hover:bg-sky-50 inline-flex items-center justify-center transition cursor-pointer"
                 title="Toggle Light / Dark Mode"
+                aria-label="Toggle Light / Dark Mode"
               >
-                <Moon className="h-3.5 w-3.5 dark:hidden" />
-                <Sun className="hidden h-3.5 w-3.5 dark:block" />
-                <span className="dark:hidden">Dark Mode</span>
-                <span className="hidden dark:inline">White Mode</span>
+                <Moon className="h-4 w-4 dark:hidden" />
+                <Sun className="hidden h-4 w-4 dark:block" />
               </button>
             </div>
           )}
+
+          <WorkspaceNavigation categoryName={categoryName} collapsed={collapsed} isOwner={isOwner} featureAccess={featureAccess} />
+        </div>
+
+        <div className="pt-3 border-t border-sky-100 space-y-2">
 
           <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
             <span className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-xs font-semibold text-white shrink-0">
