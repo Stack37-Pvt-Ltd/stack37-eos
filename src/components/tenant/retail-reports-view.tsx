@@ -179,7 +179,7 @@ export function RetailReportsView({
 
         <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>TOTAL NET PROFIT</span>
+            <span>TOTAL SALES PROFIT</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="mt-2 text-2xl font-bold text-emerald-700">
