@@ -21,13 +21,14 @@ function purchaseDate(value: string | null) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(value));
 }
 
-export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled }: {
+export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled, initialCustomers = [] }: {
   organizationId: string;
   canRead: boolean;
   canManage: boolean;
   writesEnabled: boolean;
+  initialCustomers?: RetailCustomer[];
 }) {
-  const [customers, setCustomers] = React.useState<RetailCustomer[]>([]);
+  const [customers, setCustomers] = React.useState<RetailCustomer[]>(initialCustomers);
   const [query, setQuery] = React.useState('');
   const [name, setName] = React.useState('');
   const [phone, setPhone] = React.useState('');

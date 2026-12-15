@@ -53,6 +53,17 @@ export default async function CustomersPage(props: {
     }
   }
 
+  const initialCustomers = customerReadPermission
+    ? ((
+        await supabase
+          .from('customers')
+          .select('id, name, phone, email, address, notes, credit_balance, loyalty_points, created_at')
+          .eq('organization_id', organization.id)
+          .order('created_at', { ascending: false })
+          .limit(200)
+      ).data || [])
+    : [];
+
   return (
     <div className="space-y-6">
       <RetailCustomersSection
@@ -60,6 +71,7 @@ export default async function CustomersPage(props: {
         canRead={customerReadPermission}
         canManage={customerManagePermission}
         writesEnabled={true}
+        initialCustomers={initialCustomers as any}
       />
     </div>
   );
