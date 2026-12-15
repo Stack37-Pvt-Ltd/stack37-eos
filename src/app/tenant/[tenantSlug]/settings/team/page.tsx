@@ -126,7 +126,7 @@ export default async function TeamSettingsPage(props: { params: Promise<{ tenant
     return response;
   }
 
-  return <div className="w-full space-y-6 rounded-2xl bg-[#EFF8FF] p-4 sm:p-6">
+  return <div className="space-y-6">
     <TeamManagement
       organizationName={organization.name}
       roster={roster}

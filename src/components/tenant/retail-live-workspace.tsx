@@ -376,7 +376,7 @@ export function RetailLiveWorkspace({
 
       {/* TAB 2: INVENTORY & STOCK */}
       {activeTab === 'inventory' && (
-        <section className="space-y-4">
+        <section className="space-y-6">
           {/* Inventory Actions Bar */}
           <div className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-white px-5 py-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
