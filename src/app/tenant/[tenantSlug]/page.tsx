@@ -124,7 +124,7 @@ export default async function TenantOverviewPage(props: {
   const base = `/w/${encodeURIComponent(tenantSlug)}`;
 
   return (
-    <div className="space-y-6 rounded-3xl bg-gradient-to-b from-sky-100/70 via-sky-50/40 to-white p-4 sm:p-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-white p-4 shadow-md shadow-sky-100/70">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">Overview</p>
