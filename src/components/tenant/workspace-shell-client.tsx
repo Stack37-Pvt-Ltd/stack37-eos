@@ -39,7 +39,10 @@ export function WorkspaceShellClient({
 }) {
   const pathname = usePathname() || '';
   const isPosRoute = pathname.endsWith('/retail') || pathname.includes('/retail/');
-  const [manualCollapsed, setManualCollapsed] = React.useState(false);
+  const [manualCollapsed, setManualCollapsed] = React.useState(isPosRoute);
+  React.useEffect(() => {
+    setManualCollapsed(isPosRoute);
+  }, [isPosRoute]);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
   const [isFullscreen, setIsFullscreen] = React.useState(false);
@@ -154,7 +157,7 @@ export function WorkspaceShellClient({
     void updateUserUiAccentAction(next);
   }
 
-  const collapsed = isPosRoute || manualCollapsed;
+  const collapsed = manualCollapsed;
   const mainRef = React.useRef<HTMLElement | null>(null);
   const [showBackToTop, setShowBackToTop] = React.useState(false);
 
@@ -195,7 +198,7 @@ export function WorkspaceShellClient({
             )}
           </div>
 
-          {collapsed && !isPosRoute && (
+          {collapsed && (
             <button
               type="button"
               onClick={() => setManualCollapsed(false)}
