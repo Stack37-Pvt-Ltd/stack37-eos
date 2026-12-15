@@ -1770,16 +1770,31 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                disabled={Object.keys(basket).length === 0}
+                onClick={() => {
+                  setNewCustomerError(null);
+                  setShowCustomerModal(true);
+                }}
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left transition ${
+                  Object.keys(basket).length === 0
+                    ? 'border-slate-200/80 bg-white/80 opacity-60 cursor-not-allowed'
+                    : includeCustomer && customerName
+                      ? 'border-sky-400 bg-sky-50/90 hover:bg-sky-100/80 cursor-pointer'
+                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300 cursor-pointer'
+                }`}
               >
-                <UserCheck className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <UserCheck className={`w-5 h-5 ${Object.keys(basket).length === 0 ? 'text-slate-400' : 'text-sky-600'}`} strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Add Customers</div>
-                  <div className="text-[11px] text-slate-400">Attach customer to bill [F2]</div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    {includeCustomer && customerName ? customerName : 'Add Customers'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {includeCustomer && customerPhone ? customerPhone : 'Attach customer to bill [F2]'}
+                  </div>
                 </div>
-              </div>
+              </button>
 
               <div
                 aria-disabled="true"
