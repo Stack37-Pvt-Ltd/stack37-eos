@@ -1730,6 +1730,39 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-400">Attach to bill</div>
                 </div>
               </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <Printer className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Print Bill (On / Off)</div>
+                  <div className="text-[11px] text-slate-400">Toggle receipt printing</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <CheckCircle2 className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Complete Sale</div>
+                  <div className="text-[11px] text-slate-400">Pay &amp; finish [SPACE]</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <Banknote className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Cash Given</div>
+                  <div className="text-[11px] text-slate-400">Customer tendered cash</div>
+                </div>
+              </div>
             </div>
 
           </div>
