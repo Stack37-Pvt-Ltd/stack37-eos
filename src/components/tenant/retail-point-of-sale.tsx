@@ -1664,6 +1664,28 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-400">Promo &amp; markdowns</div>
                 </div>
               </div>
+
+              <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 min-h-[110px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+                <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
+                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
+                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
+                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
+                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
+                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
+                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
+                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
+                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
+                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+                  </div>
+                </div>
+                <Keyboard className="w-6 h-6 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-900">POS Shortcuts</div>
+                  <div className="text-[11px] text-slate-500">Hover for hotkeys</div>
+                </div>
+              </div>
             </div>
 
           </div>
@@ -2433,31 +2455,6 @@ export function RetailPointOfSale({
               </div>
             </div>
           </form>
-        </div>
-
-        {/* Bottom-Right Floating Hotkey Reference Icon */}
-        <div className="fixed bottom-4 right-4 z-40 group print:hidden">
-          <div className="hidden group-hover:block absolute bottom-11 right-0 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
-            <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
-            <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
-              <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
-              <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
-              <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
-              <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
-              <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
-              <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
-              <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
-              <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
-              <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="POS Keyboard Shortcuts"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-md hover:border-brand-blue hover:text-brand-blue transition"
-          >
-            <Keyboard className="h-4 w-4" />
-          </button>
         </div>
       </section>
 
