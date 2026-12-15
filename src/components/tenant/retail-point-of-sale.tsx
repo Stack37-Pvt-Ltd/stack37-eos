@@ -2937,6 +2937,7 @@ export function RetailPointOfSale({
                 <button
                   type="button"
                   onClick={() => {
+                    const bs = typeof window !== 'undefined' ? getBillSettings(organizationId) : undefined;
                     void printThermalReceiptIframe({
                       storeName: organizationName,
                       createdAt: previewBill.created_at,
@@ -2949,6 +2950,8 @@ export function RetailPointOfSale({
                       total: previewBill.total,
                       cashTendered: previewBill.cash_tendered,
                       changeDue: previewBill.change_due,
+                      logoUrl: bs?.logoDataUrl || undefined,
+                      bottomMarginMm: bs?.bottomMarginMm,
                       lines: previewBill.items.map((it) => ({
                         name: it.product_name,
                         quantity: it.quantity,
