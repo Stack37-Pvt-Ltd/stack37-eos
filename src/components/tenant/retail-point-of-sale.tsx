@@ -2137,11 +2137,8 @@ export function RetailPointOfSale({
                   ))
                 ) : (
                   <div className="py-8 text-center space-y-2.5">
-                    <p className="text-sm font-medium text-slate-500">
+                    <p className="text-lg font-semibold text-slate-600">
                       Scan or select products to build bill
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Hardware barcode scanner is live and ready
                     </p>
                     {receipt && (
                       <div className="pt-1">
