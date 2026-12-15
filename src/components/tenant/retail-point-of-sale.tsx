@@ -2949,6 +2949,7 @@ export function RetailPointOfSale({
                     const bs = typeof window !== 'undefined' ? getBillSettings(organizationId) : undefined;
                     void printThermalReceiptIframe({
                       storeName: organizationName,
+                      ...receiptBranding,
                       createdAt: previewBill.created_at,
                       currency,
                       receiptNumber: previewBill.receipt_number,
