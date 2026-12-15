@@ -174,10 +174,13 @@ export function WorkspaceShellClient({
               <Link
                 href={pathname.match(/^\/w\/([^/]+)/)?.[0] ?? '/select-organization'}
                 aria-label="Stackies"
-                className="w-10 h-10 rounded-[8px] flex items-center justify-center text-white font-semibold text-sm mx-auto"
-                style={{ backgroundColor: 'var(--accent-primary)' }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center mx-auto hover:bg-sky-50 transition-colors"
               >
-                S
+                <img
+                  src="/stackies-favicon.png"
+                  alt="Stackies"
+                  className="w-8 h-8 object-contain"
+                />
               </Link>
             )}
             {!collapsed && (
