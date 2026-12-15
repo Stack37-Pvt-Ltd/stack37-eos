@@ -41,7 +41,7 @@ export function WorkspaceShellClient({
   const isPosRoute = pathname.endsWith('/retail') || pathname.includes('/retail/');
   const [manualCollapsed, setManualCollapsed] = React.useState(isPosRoute);
   React.useEffect(() => {
-    setManualCollapsed(isPosRoute);
+    if (isPosRoute) setManualCollapsed(true);
   }, [isPosRoute]);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [accent, setAccent] = React.useState<UiAccentColor>('blue');
@@ -375,6 +375,11 @@ export function WorkspaceShellClient({
         <main
           ref={mainRef}
           id="main-content"
+          onPointerDown={() => {
+            if (isPosRoute && !collapsed) {
+              setManualCollapsed(true);
+            }
+          }}
           onScroll={(e) => {
             if (!isPosRoute) {
               setShowBackToTop(e.currentTarget.scrollTop > 300);
