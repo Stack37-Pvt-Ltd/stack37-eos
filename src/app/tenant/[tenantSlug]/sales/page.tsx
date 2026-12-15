@@ -155,14 +155,6 @@ export default async function SalesPage(props: {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <p className="eyebrow">Transactions</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Daily Sales Log</h1>
-        <p className="text-sm text-slate-600">
-          Review daily POS receipts, payment methods, and transaction totals.
-        </p>
-      </div>
-
       <DailySalesLog
         organizationId={organization.id}
         sales={sales}
