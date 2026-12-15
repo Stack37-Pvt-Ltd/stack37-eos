@@ -436,60 +436,58 @@ export function RetailLiveWorkspace({
           </div>
 
           {/* Quick Search & Category Filter */}
-          <div className="rounded-2xl border border-sky-100 bg-white p-3.5 shadow-2xs space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="search"
-                  placeholder="Search product, SKU, or barcode..."
-                  value={inventorySearch}
-                  onChange={(e) => setInventorySearch(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:bg-white"
-                />
-              </div>
-
-              {categories.length > 2 && (
-                <select
-                  aria-label="Filter category"
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-52 focus:border-sky-400 focus:bg-white focus:outline-none"
-                >
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat === 'All' ? 'All Categories' : cat}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <select
-                aria-label="Sort inventory"
-                value={inventorySort}
-                onChange={(e) => setInventorySort(e.target.value as 'name' | 'newest')}
-                className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-44 focus:border-sky-400 focus:bg-white focus:outline-none"
-              >
-                <option value="name">Sort: Name (A–Z)</option>
-                <option value="newest">Sort: Newly Added</option>
-              </select>
+          <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-sky-100 bg-white p-3.5 shadow-2xs">
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                placeholder="Search product, SKU, or barcode..."
+                value={inventorySearch}
+                onChange={(e) => setInventorySearch(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:bg-white"
+              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            {categories.length > 2 && (
+              <select
+                aria-label="Filter category"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-44 focus:border-sky-400 focus:bg-white focus:outline-none"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Categories' : cat}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Sort inventory"
+              value={inventorySort}
+              onChange={(e) => setInventorySort(e.target.value as 'name' | 'newest')}
+              className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-40 focus:border-sky-400 focus:bg-white focus:outline-none"
+            >
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="newest">Sort: Newly Added</option>
+            </select>
+
+            <div className="flex flex-wrap items-center gap-1.5 xl:ml-auto">
               {([
-                ['all', 'All'],
-                ['low', 'Low'],
-                ['out', 'Out'],
-                ['negative', 'Negative'],
-                ['errors', 'Errors'],
-                ['expiring', 'Expiring'],
-              ] as const).map(([key, label]) => (
+                ['all', 'All', 'bg-sky-500 text-white'],
+                ['low', 'Low', 'bg-amber-500 text-white'],
+                ['out', 'Out', 'bg-rose-500 text-white'],
+                ['negative', 'Negative', 'bg-rose-500 text-white'],
+                ['errors', 'Errors', 'bg-rose-500 text-white'],
+                ['expiring', 'Expiring', 'bg-amber-500 text-white'],
+              ] as const).map(([key, label, activeClass]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setStockFilter(key)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
                     stockFilter === key
-                      ? 'bg-sky-500 text-white'
+                      ? activeClass
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
