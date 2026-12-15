@@ -24,8 +24,8 @@ export default async function ReportsPage(props: {
   const currency = configuration?.organization.currency || 'LKR';
 
   const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
-  const res = await getRetailReportAction(organization.id, startOfToday, now.toISOString());
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString();
+  const res = await getRetailReportAction(organization.id, startOfMonth, now.toISOString());
 
   return (
     <RetailReportsView

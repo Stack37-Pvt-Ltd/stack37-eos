@@ -19,15 +19,18 @@ type PresetKey =
   | 'all'
   | 'custom';
 
-const PRESETS: Array<{ key: PresetKey; label: string }> = [
-  { key: '15m', label: 'Last 15m' },
-  { key: '1h', label: '1 Hour' },
+const PRIMARY_PRESETS: Array<{ key: PresetKey; label: string }> = [
   { key: 'today', label: 'Today' },
   { key: '7d', label: 'Last 7d' },
+  { key: 'this_month', label: 'This Month' },
+  { key: 'last_month', label: 'Previous Month' },
+];
+
+const MORE_PRESETS: Array<{ key: PresetKey; label: string }> = [
+  { key: '15m', label: 'Last 15m' },
+  { key: '1h', label: '1 Hour' },
   { key: 'this_week', label: 'This Week' },
   { key: '30d', label: 'Last 30d' },
-  { key: 'this_month', label: 'This Month' },
-  { key: 'last_month', label: 'Last Month' },
   { key: '3m', label: 'Last 3m' },
   { key: 'this_year', label: 'This Year' },
   { key: 'prev_year', label: 'Previous Year' },
@@ -90,7 +93,8 @@ export function RetailReportsView({
   currency: string;
   initialReport: RetailReportData;
 }) {
-  const [preset, setPreset] = React.useState<PresetKey>('today');
+  const [preset, setPreset] = React.useState<PresetKey>('this_month');
+  const [moreOpen, setMoreOpen] = React.useState(false);
   const [customFrom, setCustomFrom] = React.useState('');
   const [customTo, setCustomTo] = React.useState('');
   const [report, setReport] = React.useState<RetailReportData>(initialReport);
@@ -121,12 +125,15 @@ export function RetailReportsView({
 
       {/* Minimal Time Filter Bar */}
       <div className="rounded-2xl border border-sky-100 bg-white p-3 shadow-2xs space-y-2.5">
-        <div className="flex flex-wrap gap-1.5">
-          {PRESETS.map((p) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {PRIMARY_PRESETS.map((p) => (
             <button
               key={p.key}
               type="button"
-              onClick={() => void loadPreset(p.key)}
+              onClick={() => {
+                setMoreOpen(false);
+                void loadPreset(p.key);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
                 preset === p.key
                   ? 'bg-sky-600 text-white'
@@ -136,7 +143,40 @@ export function RetailReportsView({
               {p.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+              MORE_PRESETS.some((m) => m.key === preset) || moreOpen
+                ? 'bg-sky-100 text-sky-700'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {MORE_PRESETS.find((m) => m.key === preset)?.label || 'More'} ▾
+          </button>
         </div>
+
+        {moreOpen && (
+          <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+            {MORE_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => {
+                  if (p.key !== 'custom') setMoreOpen(false);
+                  void loadPreset(p.key);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                  preset === p.key
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {preset === 'custom' && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
