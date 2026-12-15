@@ -2039,16 +2039,6 @@ export function RetailPointOfSale({
                 <Clock className="w-4 h-4 text-sky-600" />
                 <span>Recent Bills</span>
               </div>
-              <Link
-                href={
-                  typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
-                    ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
-                    : '../sales'
-                }
-                className="text-xs font-medium text-sky-600 hover:underline"
-              >
-                Full View
-              </Link>
             </div>
 
             {recentBillsLoading ? (
