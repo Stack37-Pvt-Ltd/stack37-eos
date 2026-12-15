@@ -63,6 +63,7 @@ export function RetailLiveWorkspace({
   branches,
   products: initialProducts,
   dashboard,
+  initialRecentBills = [],
   isOwner = false,
   inventoryPermission = true,
   salesPermission = true,
@@ -82,6 +83,7 @@ export function RetailLiveWorkspace({
   branches: Branch[];
   products: Product[];
   dashboard: Dashboard | null;
+  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>;
   isOwner?: boolean;
   inventoryPermission?: boolean;
   salesPermission?: boolean;
@@ -359,6 +361,7 @@ export function RetailLiveWorkspace({
       {activeTab === 'pos' && (
         <div className="space-y-4">
           <RetailPointOfSale
+            initialRecentBills={initialRecentBills}
             organizationId={organizationId}
             branchId={branchId}
             organizationName={organizationName}

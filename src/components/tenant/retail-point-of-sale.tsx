@@ -140,6 +140,7 @@ export function RetailPointOfSale({
   pickmeCommissionRate,
   showStockBalances = true,
   initialMetrics,
+  initialRecentBills = [],
 }: {
   organizationId: string;
   branchId: string | null;
@@ -153,6 +154,7 @@ export function RetailPointOfSale({
   pickmeCommissionRate: number | null;
   showStockBalances?: boolean;
   initialMetrics?: SalesMetrics;
+  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>;
 }) {
   const router = useRouter();
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
@@ -161,8 +163,8 @@ export function RetailPointOfSale({
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
   const [recentBills, setRecentBills] = React.useState<
     Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>
-  >([]);
-  const [recentBillsLoading, setRecentBillsLoading] = React.useState(true);
+  >(initialRecentBills);
+  const [recentBillsLoading, setRecentBillsLoading] = React.useState(initialRecentBills.length === 0);
 
   React.useEffect(() => {
     let active = true;

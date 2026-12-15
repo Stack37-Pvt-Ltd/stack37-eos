@@ -23,6 +23,7 @@ export default async function RetailOperationsPage(props: {
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const categoryName = configuration?.organization.categoryName;
 
+  let recentBills: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }> = [];
   if (!supportsRetailOperations(categoryName)) {
     return (
       <section className="max-w-2xl space-y-4">
@@ -67,10 +68,23 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }] = await Promise.all([
+      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }, { data: recentSalesData }] = await Promise.all([
         supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
+        supabase
+          .from('retail_sales')
+          .select('id, receipt_number, created_at, total, customers(name)')
+          .eq('organization_id', organization.id)
+          .order('created_at', { ascending: false })
+          .limit(5),
       ]);
+      recentBills = (recentSalesData || []).map((row: any) => ({
+        id: row.id,
+        receipt_number: row.receipt_number,
+        created_at: row.created_at,
+        total: Number(row.total || 0),
+        customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+      }));
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
       const catalogRows = Array.isArray(catalogData) ? catalogData : [];
@@ -118,5 +132,5 @@ export default async function RetailOperationsPage(props: {
   const featureAccess = (memberRow as { feature_access?: string[] | null } | null)?.feature_access;
   const effectiveSalesPermission =
     salesPermission || (Array.isArray(featureAccess) && featureAccess.includes('pos'));
-  return <RetailLiveWorkspace organizationId={organization.id} organizationSlug={organization.slug} organizationName={organization.name} branchId={branchId} branches={branches} products={products} dashboard={dashboard} isOwner={membership.is_owner} inventoryPermission={inventoryPermission} salesPermission={effectiveSalesPermission} customerReadPermission={customerReadPermission} customerManagePermission={customerManagePermission} customerWritesEnabled={process.env.VERCEL_ENV !== 'preview'} uberCommissionRate={configuration?.organization.uberCommissionRate ?? null} pickmeCommissionRate={configuration?.organization.pickmeCommissionRate ?? null} loadError={loadError} initialTab="pos" hideTabSwitcher />;
+  return <RetailLiveWorkspace organizationId={organization.id} organizationSlug={organization.slug} organizationName={organization.name} branchId={branchId} branches={branches} products={products} dashboard={dashboard} initialRecentBills={recentBills} isOwner={membership.is_owner} inventoryPermission={inventoryPermission} salesPermission={effectiveSalesPermission} customerReadPermission={customerReadPermission} customerManagePermission={customerManagePermission} customerWritesEnabled={process.env.VERCEL_ENV !== 'preview'} uberCommissionRate={configuration?.organization.uberCommissionRate ?? null} pickmeCommissionRate={configuration?.organization.pickmeCommissionRate ?? null} loadError={loadError} initialTab="pos" hideTabSwitcher />;
 }
