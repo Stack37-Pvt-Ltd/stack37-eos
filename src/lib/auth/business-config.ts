@@ -69,6 +69,9 @@ export const CURATED_CATEGORIES: BusinessCategoryItem[] = [
   { id: 'cat-construction', name: 'Construction & Real Estate', description: 'Building contracting, engineering, property' },
 ];
 
+const CATEGORIES_CACHE_TTL_MS = 60 * 60 * 1000;
+let cachedCategories: { data: BusinessCategoryItem[]; expiresAt: number } | null = null;
+
 /**
  * Resolves the complete business configuration state for a workspace.
  * 
@@ -211,23 +214,30 @@ export const getBusinessConfiguration = cache(async function getBusinessConfigur
     );
   }
 
-  // 5. Fetch Business Categories from database with explicit error capture
-  const { data: dbCategories, error: categoriesError } = await supabase
-    .from('business_categories')
-    .select('id, name, description')
-    .order('name');
+  // 5. Fetch Business Categories from database (with 1-hour in-memory cache to reduce egress)
+  let categories: BusinessCategoryItem[] = [];
+  let categoriesError: { message: string } | null = null;
 
-  if (categoriesError) {
-    // Log internal database error server-side ONLY. Do not leak details to the client.
-    console.error('[business-config] Failed to fetch business categories:', categoriesError.message);
+  if (cachedCategories && cachedCategories.expiresAt > Date.now()) {
+    categories = cachedCategories.data;
+  } else {
+    const { data: dbCategories, error } = await supabase
+      .from('business_categories')
+      .select('id, name, description')
+      .order('name');
+
+    if (error) {
+      categoriesError = error;
+      // Log internal database error server-side ONLY. Do not leak details to the client.
+      console.error('[business-config] Failed to fetch business categories:', error.message);
+    } else if (dbCategories && dbCategories.length > 0) {
+      categories = dbCategories;
+      cachedCategories = {
+        data: dbCategories,
+        expiresAt: Date.now() + CATEGORIES_CACHE_TTL_MS,
+      };
+    }
   }
-
-  // Strictly return authentic database categories with valid UUIDs.
-  // Never fallback to non-UUID placeholder IDs like 'cat-retail'.
-  const categories: BusinessCategoryItem[] =
-    !categoriesError && dbCategories && dbCategories.length > 0
-      ? dbCategories
-      : [];
 
   const currentCategory = categories.find((c) => c.id === orgRow?.category_id);
 
