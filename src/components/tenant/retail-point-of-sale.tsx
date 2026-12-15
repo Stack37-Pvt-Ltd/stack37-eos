@@ -46,7 +46,7 @@ import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProdu
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
-import { buildEscPosBytes, hasCachedSilentPrinter, kickCashDrawerViaSerial, preloadReceiptLogo, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildEscPosBytes, connectWebUsbPrinter, getConnectedUsbPrinterLabel, hasCachedSilentPrinter, kickCashDrawerViaSerial, preloadReceiptLogo, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
@@ -155,6 +155,40 @@ export function RetailPointOfSale({
   initialMetrics?: SalesMetrics;
 }) {
   const router = useRouter();
+  const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
+  const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const syncUsb = () => {
+      void getConnectedUsbPrinterLabel().then((label) => {
+        if (active) setUsbPrinterLabel(label);
+      });
+    };
+    syncUsb();
+    const usbApi = typeof navigator !== 'undefined' ? (navigator as any).usb : null;
+    usbApi?.addEventListener?.('connect', syncUsb);
+    usbApi?.addEventListener?.('disconnect', syncUsb);
+    return () => {
+      active = false;
+      usbApi?.removeEventListener?.('connect', syncUsb);
+      usbApi?.removeEventListener?.('disconnect', syncUsb);
+    };
+  }, []);
+
+  async function handleConnectPrinterClick() {
+    setUsbStatusHint(null);
+    const res = await connectWebUsbPrinter();
+    if (res.ok) {
+      setUsbPrinterLabel(res.label || 'USB Printer');
+      setUsbStatusHint(`Connected: ${res.label || 'USB Printer'}`);
+      setTimeout(() => setUsbStatusHint(null), 4000);
+    } else if (!res.cancelled && res.message) {
+      setUsbPrinterLabel(null);
+      setUsbStatusHint(res.message);
+      setTimeout(() => setUsbStatusHint(null), 7000);
+    }
+  }
   const [basket, setBasket] = React.useState<Record<string, number>>(() => {
     if (typeof window === 'undefined' || !organizationId) return {};
     try {
@@ -1549,6 +1583,88 @@ export function RetailPointOfSale({
                 )}
               </div>
             )}
+
+            {/* Metro Action Tiles */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <Keyboard className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Keyboard</div>
+                  <div className="text-[11px] text-slate-400">On-screen input</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <Clock className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Recent Bills</div>
+                  <div className="text-[11px] text-slate-400">Last receipts</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleConnectPrinterClick()}
+                title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
+                className={`flex flex-col justify-between rounded-xl border p-4 min-h-[110px] text-left cursor-pointer transition ${
+                  usbPrinterLabel
+                    ? 'border-emerald-300 bg-emerald-50/90 hover:bg-emerald-100/80'
+                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                }`}
+              >
+                <Printer
+                  className={`w-6 h-6 ${usbPrinterLabel ? 'text-emerald-700' : 'text-sky-600'}`}
+                  strokeWidth={1.6}
+                />
+                <div>
+                  <div className={`text-sm font-semibold ${usbPrinterLabel ? 'text-emerald-900' : 'text-slate-900'}`}>
+                    {usbPrinterLabel ? 'USB Printer Ready' : 'Printer Connect'}
+                  </div>
+                  <div className={`text-[11px] truncate ${usbPrinterLabel ? 'text-emerald-700' : 'text-slate-500'}`}>
+                    {usbStatusHint || usbPrinterLabel || 'Tap to pair USB printer'}
+                  </div>
+                </div>
+              </button>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <Layers className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Keypad</div>
+                  <div className="text-[11px] text-slate-400">Quick number pad</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <RotateCcw className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Refunds</div>
+                  <div className="text-[11px] text-slate-400">Return &amp; credit</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <DollarSign className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Discounts</div>
+                  <div className="text-[11px] text-slate-400">Promo &amp; markdowns</div>
+                </div>
+              </div>
+            </div>
 
           </div>
 

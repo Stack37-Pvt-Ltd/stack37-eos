@@ -238,6 +238,29 @@ export function WorkspaceShellClient({
         </div>
 
         <div className="pt-3 border-t border-sky-100 space-y-2">
+          <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : 'justify-between px-1'}`}>
+            <button
+              type="button"
+              data-fs-toggle="true"
+              onClick={() => void toggleFullscreen()}
+              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" strokeWidth={1.5} /> : <Maximize2 className="w-4 h-4" strokeWidth={1.5} />}
+            </button>
+            <a
+              href="mailto:support@stack37.com"
+              title="Help"
+              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
+            >
+              <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+            </a>
+            {!collapsed && (
+              <div onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}>
+                {accountActions}
+              </div>
+            )}
+          </div>
 
           <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
             <span className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-xs font-semibold text-white shrink-0">
@@ -286,7 +309,7 @@ export function WorkspaceShellClient({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col print:block">
-        <header className="mx-3 mt-3 rounded-2xl bg-white border border-sky-100 shadow-2xs px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 print:hidden">
+        <header className="md:hidden mx-3 mt-3 rounded-2xl bg-white border border-sky-100 shadow-2xs px-4 py-2.5 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
