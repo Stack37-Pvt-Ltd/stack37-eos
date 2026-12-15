@@ -19,6 +19,7 @@ import {
   formatInvoiceNumber,
   renderCode128Svg,
 } from '../../lib/hardware/escpos-bridge';
+import { BillPreviewModal } from '../shared/bill-preview-modal';
 
 type CustomerSession = {
   id: string;
@@ -527,300 +528,190 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
           </div>
         </div>
 
-        {selectedBill && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-            onClick={() => setSelectedBill(null)}
-          >
-            <div
-              className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-3"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase text-sky-600">{selectedBill.vendorName}</p>
-                  <h3 className="text-base font-bold text-slate-900">{selectedBill.receiptNumber}</h3>
-                  <p className="text-[11px] text-slate-500">
-                    {selectedBill.date} · {selectedBill.paymentMethod.toUpperCase()}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedBill(null)}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Close
-                </button>
-              </div>
+        <BillPreviewModal
+          bill={selectedBill}
+          onClose={() => setSelectedBill(null)}
+          actionSlot={
+            selectedBill ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const { jsPDF } = await import('jspdf');
+                  const inv = formatInvoiceNumber(selectedBill.receiptNumber);
+                  const isBella = selectedBill.vendorName.toLowerCase().includes('bella');
+                  const isUk = selectedBill.vendorName.toLowerCase().includes('uk');
+                  const addr = isBella
+                    ? 'No 47 Pagoda Road, Nugegoda'
+                    : isUk
+                    ? '272 Kotte Rd, Nugegoda'
+                    : '';
+                  const phones = isBella
+                    ? ['074 255 1725']
+                    : isUk
+                    ? ['078 381 7872', '077 166 6661']
+                    : [];
+                  const estHeight = Math.max(185, 145 + selectedBill.items.length * 10);
+                  const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
+                  let y = 8;
 
-              <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
-                {selectedBill.items.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between py-2">
-                    <div>
-                      <p className="font-semibold text-slate-800">{item.name}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {item.quantity} × {item.unitPrice.toFixed(2)}
-                      </p>
-                    </div>
-                    <p className="font-semibold text-slate-900">{item.lineTotal.toFixed(2)}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal</span>
-                  <span>
-                    {selectedBill.currency} {selectedBill.subtotal.toFixed(2)}
-                  </span>
-                </div>
-                {selectedBill.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount</span>
-                    <span>
-                      -{selectedBill.currency} {selectedBill.discountAmount.toFixed(2)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-100">
-                  <span>Total</span>
-                  <span>
-                    {selectedBill.currency} {selectedBill.total.toFixed(2)}
-                  </span>
-                </div>
-
-                {/* Split / Payment Breakdown */}
-                <div className="pt-1.5 border-t border-dashed border-slate-200 space-y-1">
-                  {selectedBill.tenders && selectedBill.tenders.length > 0 ? (
-                    selectedBill.tenders.map((t, i) => (
-                      <div key={i} className="flex justify-between text-slate-600">
-                        <span className="capitalize">
-                          Paid by {t.method === 'bank_transfer' ? 'Transfer' : t.method.replace('_', ' ')}
-                        </span>
-                        <span className="font-medium text-slate-800">
-                          {selectedBill.currency} {t.amount.toFixed(2)}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex justify-between text-slate-600">
-                      <span className="capitalize">Paid by {selectedBill.paymentMethod.replace('_', ' ')}</span>
-                      <span className="font-medium text-slate-800">
-                        {selectedBill.currency} {selectedBill.total.toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                  {selectedBill.cashTendered != null && selectedBill.cashTendered > 0 && (
-                    <div className="flex justify-between text-slate-600">
-                      <span>Cash Given</span>
-                      <span>
-                        {selectedBill.currency} {selectedBill.cashTendered.toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                  {selectedBill.changeDue != null && selectedBill.changeDue > 0 && (
-                    <div className="flex justify-between text-slate-700 font-semibold">
-                      <span>Cash Balance</span>
-                      <span>
-                        {selectedBill.currency} {selectedBill.changeDue.toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Real Scannable Code128 Barcode */}
-                <div className="pt-3 text-center">
-                  <div
-                    className="mx-auto flex justify-center overflow-hidden"
-                    dangerouslySetInnerHTML={{
-                      __html: renderCode128Svg(formatInvoiceNumber(selectedBill.receiptNumber)),
-                    }}
-                  />
-                  <p className="mt-1 font-mono text-[10px] tracking-widest text-slate-600">
-                    {formatInvoiceNumber(selectedBill.receiptNumber)}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const { jsPDF } = await import('jspdf');
-                    const inv = formatInvoiceNumber(selectedBill.receiptNumber);
-                    const isBella = selectedBill.vendorName.toLowerCase().includes('bella');
-                    const isUk = selectedBill.vendorName.toLowerCase().includes('uk');
-                    const addr = isBella
-                      ? 'No 47 Pagoda Road, Nugegoda'
-                      : isUk
-                      ? '272 Kotte Rd, Nugegoda'
-                      : '';
-                    const phones = isBella
-                      ? ['074 255 1725']
-                      : isUk
-                      ? ['078 381 7872', '077 166 6661']
-                      : [];
-                    const estHeight = Math.max(185, 145 + selectedBill.items.length * 10);
-                    const doc = new jsPDF({ unit: 'mm', format: [80, estHeight] });
-                    let y = 8;
-
-                    // Load & draw store logo centered on 80mm receipt
-                    const logoPath = isBella
-                      ? '/bella-italia-bw.png'
-                      : isUk
-                      ? '/logos/uk-super-receipt.png'
-                      : '';
-                    if (logoPath) {
-                      try {
-                        const imgRes = await fetch(logoPath);
-                        const blob = await imgRes.blob();
-                        const dataUrl = await new Promise<string>((resolve) => {
-                          const reader = new FileReader();
-                          reader.onloadend = () => resolve(String(reader.result || ''));
-                          reader.readAsDataURL(blob);
+                  // Load & draw store logo centered on 80mm receipt
+                  const logoPath = isBella
+                    ? '/bella-italia-bw.png'
+                    : isUk
+                    ? '/logos/uk-super-receipt.png'
+                    : '';
+                  if (logoPath) {
+                    try {
+                      const imgRes = await fetch(logoPath);
+                      const blob = await imgRes.blob();
+                      const dataUrl = await new Promise<string>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(String(reader.result || ''));
+                        reader.readAsDataURL(blob);
+                      });
+                      if (dataUrl) {
+                        const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+                          const img = new Image();
+                          img.onload = () => resolve({ w: img.naturalWidth || 40, h: img.naturalHeight || 16 });
+                          img.onerror = () => resolve({ w: 40, h: 16 });
+                          img.src = dataUrl;
                         });
-                        if (dataUrl) {
-                          const dims = await new Promise<{ w: number; h: number }>((resolve) => {
-                            const img = new Image();
-                            img.onload = () => resolve({ w: img.naturalWidth || 40, h: img.naturalHeight || 16 });
-                            img.onerror = () => resolve({ w: 40, h: 16 });
-                            img.src = dataUrl;
-                          });
-                          const maxW = 42;
-                          const maxH = 22;
-                          const ratio = Math.min(maxW / dims.w, maxH / dims.h);
-                          const drawW = dims.w * ratio;
-                          const drawH = dims.h * ratio;
-                          doc.addImage(dataUrl, 'PNG', (80 - drawW) / 2, y, drawW, drawH);
-                          y += drawH + 3;
-                        }
-                      } catch {}
-                    }
-
-                    doc.setFont('helvetica', 'bold');
-                    if (!logoPath || !isUk) {
-                      doc.setFontSize(14);
-                      doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
-                      y += 5;
-                    }
-                    doc.setFontSize(8.5);
-                    if (addr) {
-                      doc.text(addr, 40, y, { align: 'center' });
-                      y += 4;
-                    }
-                    for (const p of phones) {
-                      doc.text(p, 40, y, { align: 'center' });
-                      y += 4;
-                    }
-                    if (isUk) {
-                      doc.text('Open: 10 AM - 11 PM', 40, y, { align: 'center' });
-                      y += 4;
-                    }
-
-                    y += 4;
-                    doc.setFontSize(10);
-                    doc.text(inv, 6, y);
-                    y += 4.5;
-                    doc.setFontSize(8.5);
-                    doc.text(selectedBill.date, 6, y);
-                    y += 4.5;
-                    if (session) {
-                      doc.text(`Customer: ${session.firstName} ${session.lastName}`, 6, y);
-                      y += 4.5;
-                    }
-                    doc.setLineDashPattern([1, 1], 0);
-                    doc.line(6, y, 74, y);
-                    y += 4.5;
-
-                    doc.setFont('helvetica', 'normal');
-                    for (const it of selectedBill.items) {
-                      doc.setFontSize(9);
-                      doc.text(it.name.slice(0, 26), 6, y);
-                      doc.text(it.lineTotal.toFixed(2), 74, y, { align: 'right' });
-                      y += 4;
-                      doc.setFontSize(8);
-                      doc.text(`${it.quantity} x ${it.unitPrice.toFixed(2)}`, 6, y);
-                      y += 4.5;
-                    }
-
-                    doc.line(6, y, 74, y);
-                    y += 4.5;
-
-                    doc.text('Subtotal', 6, y);
-                    doc.text(`${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 4.5;
-
-                    if (selectedBill.discountAmount > 0) {
-                      doc.text('Discount', 6, y);
-                      doc.text(`-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}`, 74, y, { align: 'right' });
-                      y += 4.5;
-                    }
-
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(11);
-                    doc.text('TOTAL', 6, y);
-                    doc.text(`${selectedBill.currency} ${selectedBill.total.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 5.5;
-
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(8.5);
-                    const tenders =
-                      selectedBill.tenders && selectedBill.tenders.length > 0
-                        ? selectedBill.tenders
-                        : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }];
-                    for (const t of tenders) {
-                      const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.replace('_', ' ').toUpperCase();
-                      doc.text(`Paid by ${label}`, 6, y);
-                      doc.text(`(${selectedBill.currency} ${t.amount.toFixed(2)})`, 74, y, { align: 'right' });
-                      y += 4.5;
-                    }
-
-                    const given =
-                      selectedBill.cashTendered != null && selectedBill.cashTendered > 0
-                        ? selectedBill.cashTendered
-                        : selectedBill.total;
-                    const balance =
-                      selectedBill.changeDue != null && selectedBill.changeDue >= 0
-                        ? selectedBill.changeDue
-                        : Math.max(0, given - selectedBill.total);
-                    doc.text('Balance', 6, y);
-                    doc.text(`${selectedBill.currency} ${balance.toFixed(2)}`, 74, y, { align: 'right' });
-                    y += 4;
-                    doc.line(6, y, 74, y);
-                    y += 4;
-
-                    const svgHtml = renderCode128Svg(inv);
-                    const rectMatches = [...svgHtml.matchAll(/x="([\d.]+)"[^>]*width="([\d.]+)"/g)];
-                    if (rectMatches.length > 0) {
-                      const scale = 0.24;
-                      const startX = 16;
-                      doc.setFillColor(0, 0, 0);
-                      for (const m of rectMatches) {
-                        const rx = startX + Number(m[1]) * scale;
-                        const rw = Math.max(0.2, Number(m[2]) * scale);
-                        doc.rect(rx, y, rw, 10, 'F');
+                        const maxW = 42;
+                        const maxH = 22;
+                        const ratio = Math.min(maxW / dims.w, maxH / dims.h);
+                        const drawW = dims.w * ratio;
+                        const drawH = dims.h * ratio;
+                        doc.addImage(dataUrl, 'PNG', (80 - drawW) / 2, y, drawW, drawH);
+                        y += drawH + 3;
                       }
-                      y += 13;
-                    }
+                    } catch {}
+                  }
 
-                    doc.setFontSize(8);
-                    doc.text(inv, 40, y, { align: 'center' });
+                  doc.setFont('helvetica', 'bold');
+                  if (!logoPath || !isUk) {
+                    doc.setFontSize(14);
+                    doc.text(selectedBill.vendorName, 40, y, { align: 'center' });
                     y += 5;
+                  }
+                  doc.setFontSize(8.5);
+                  if (addr) {
+                    doc.text(addr, 40, y, { align: 'center' });
+                    y += 4;
+                  }
+                  for (const p of phones) {
+                    doc.text(p, 40, y, { align: 'center' });
+                    y += 4;
+                  }
+                  if (isUk) {
+                    doc.text('Open: 10 AM - 11 PM', 40, y, { align: 'center' });
+                    y += 4;
+                  }
+
+                  y += 4;
+                  doc.setFontSize(10);
+                  doc.text(inv, 6, y);
+                  y += 4.5;
+                  doc.setFontSize(8.5);
+                  doc.text(selectedBill.date, 6, y);
+                  y += 4.5;
+                  if (session) {
+                    doc.text(`Customer: ${session.firstName} ${session.lastName}`, 6, y);
+                    y += 4.5;
+                  }
+                  doc.setLineDashPattern([1, 1], 0);
+                  doc.line(6, y, 74, y);
+                  y += 4.5;
+
+                  doc.setFont('helvetica', 'normal');
+                  for (const it of selectedBill.items) {
                     doc.setFontSize(9);
-                    doc.text('Thank you for shopping with us!', 40, y, { align: 'center' });
+                    doc.text(it.name.slice(0, 26), 6, y);
+                    doc.text(it.lineTotal.toFixed(2), 74, y, { align: 'right' });
                     y += 4;
                     doc.setFontSize(8);
-                    doc.text('Billed with Stackies', 40, y, { align: 'center' });
+                    doc.text(`${it.quantity} x ${it.unitPrice.toFixed(2)}`, 6, y);
+                    y += 4.5;
+                  }
 
-                    doc.save(`${inv}.pdf`);
-                  }}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download Bill (PDF)
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+                  doc.line(6, y, 74, y);
+                  y += 4.5;
+
+                  doc.text('Subtotal', 6, y);
+                  doc.text(`${selectedBill.currency} ${selectedBill.subtotal.toFixed(2)}`, 74, y, { align: 'right' });
+                  y += 4.5;
+
+                  if (selectedBill.discountAmount > 0) {
+                    doc.text('Discount', 6, y);
+                    doc.text(`-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 4.5;
+                  }
+
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(11);
+                  doc.text('TOTAL', 6, y);
+                  doc.text(`${selectedBill.currency} ${selectedBill.total.toFixed(2)}`, 74, y, { align: 'right' });
+                  y += 5.5;
+
+                  doc.setFont('helvetica', 'normal');
+                  doc.setFontSize(8.5);
+                  const tenders =
+                    selectedBill.tenders && selectedBill.tenders.length > 0
+                      ? selectedBill.tenders
+                      : [{ method: selectedBill.paymentMethod, amount: selectedBill.total }];
+                  for (const t of tenders) {
+                    const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.replace('_', ' ').toUpperCase();
+                    doc.text(`Paid by ${label}`, 6, y);
+                    doc.text(`(${selectedBill.currency} ${t.amount.toFixed(2)})`, 74, y, { align: 'right' });
+                    y += 4.5;
+                  }
+
+                  const given =
+                    selectedBill.cashTendered != null && selectedBill.cashTendered > 0
+                      ? selectedBill.cashTendered
+                      : selectedBill.total;
+                  const balance =
+                    selectedBill.changeDue != null && selectedBill.changeDue >= 0
+                      ? selectedBill.changeDue
+                      : Math.max(0, given - selectedBill.total);
+                  doc.text('Balance', 6, y);
+                  doc.text(`${selectedBill.currency} ${balance.toFixed(2)}`, 74, y, { align: 'right' });
+                  y += 4;
+                  doc.line(6, y, 74, y);
+                  y += 4;
+
+                  const svgHtml = renderCode128Svg(inv);
+                  const rectMatches = [...svgHtml.matchAll(/x="([\d.]+)"[^>]*width="([\d.]+)"/g)];
+                  if (rectMatches.length > 0) {
+                    const scale = 0.24;
+                    const startX = 16;
+                    doc.setFillColor(0, 0, 0);
+                    for (const m of rectMatches) {
+                      const rx = startX + Number(m[1]) * scale;
+                      const rw = Math.max(0.2, Number(m[2]) * scale);
+                      doc.rect(rx, y, rw, 10, 'F');
+                    }
+                    y += 13;
+                  }
+
+                  doc.setFontSize(8);
+                  doc.text(inv, 40, y, { align: 'center' });
+                  y += 5;
+                  doc.setFontSize(9);
+                  doc.text('Thank you for shopping with us!', 40, y, { align: 'center' });
+                  y += 4;
+                  doc.setFontSize(8);
+                  doc.text('Billed with Stackies', 40, y, { align: 'center' });
+
+                  doc.save(`${inv}.pdf`);
+                }}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Bill (PDF)
+              </button>
+            ) : null
+          }
+        />
       </div>
     );
   }

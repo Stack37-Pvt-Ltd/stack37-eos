@@ -11,6 +11,7 @@ import {
   voidSaleWithManagerPinAction,
 } from '../../lib/actions/sales-manager';
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
+import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
@@ -226,38 +227,41 @@ export function DailySalesLog({
           : undefined
         : undefined);
     try {
-      await printThermalReceiptIframe({
-        storeName,
-        branchName: sale.branch_name || storeName,
-        storeAddress: resolvedAddress,
-        storePhone: resolvedPhone,
-        logoUrl: resolvedLogo,
-        bottomMarginMm: custom.bottomMarginMm,
-        receiptNumber: sale.receipt_number,
-        createdAt: sale.created_at,
-        currency,
-        lines: sale.items.map((item) => ({
-          name: item.name,
-          quantity: item.qty,
-          unitPrice: item.unitPrice,
-          lineTotal: item.lineTotal,
-        })),
-        subtotal: Number(sale.subtotal || 0),
-        discountAmount: Number(sale.discount_total || 0),
-        total: Number(sale.total || 0),
-        customerName: sale.customer_label,
-        customerPhone: sale.customer_phone || undefined,
-        tenders: sale.tenders.map((t) => ({
-          method: t.tender_type,
-          amount: t.amount,
-        })),
-        cashTendered: sale.cash_tendered ?? undefined,
-        changeDue: sale.change_due ?? undefined,
-        providerInvoiceNumber: sale.provider_invoice_number || undefined,
-        chequeNumber: sale.cheque_number || undefined,
-        chequeBank: sale.cheque_bank || undefined,
-        chequeDate: sale.cheque_date || undefined,
-      });
+      await printThermalReceiptIframe(
+        buildSaleReceiptPayload({
+          organizationId,
+          storeName,
+          branchName: sale.branch_name || storeName,
+          currency,
+          receiptNumber: sale.receipt_number,
+          createdAt: sale.created_at,
+          lines: sale.items.map((item) => ({
+            name: item.name,
+            quantity: item.qty,
+            unitPrice: item.unitPrice,
+            lineTotal: item.lineTotal,
+          })),
+          subtotal: Number(sale.subtotal || 0),
+          discountAmount: Number(sale.discount_total || 0),
+          total: Number(sale.total || 0),
+          customerName: sale.customer_label,
+          customerPhone: sale.customer_phone || undefined,
+          paymentMethod: sale.payment_method,
+          tenders: sale.tenders.map((t) => ({
+            method: t.tender_type,
+            amount: t.amount,
+          })),
+          cashTendered: sale.cash_tendered ?? undefined,
+          changeDue: sale.change_due ?? undefined,
+          providerInvoiceNumber: sale.provider_invoice_number || undefined,
+          chequeNumber: sale.cheque_number || undefined,
+          chequeBank: sale.cheque_bank || undefined,
+          chequeDate: sale.cheque_date || undefined,
+          fallbackAddress: storeAddress,
+          fallbackPhone: storePhone,
+          fallbackLogoUrl: logoUrl,
+        })
+      );
     } finally {
       setPrintingId(null);
     }

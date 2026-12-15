@@ -47,6 +47,8 @@ import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
 import { buildEscPosBytes, connectWebUsbPrinter, getConnectedUsbPrinterLabel, hasCachedSilentPrinter, kickCashDrawerViaSerial, preloadReceiptLogo, printThermalReceiptIframe, sendBytesViaWebSerial } from '../../lib/hardware/escpos-bridge';
+import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
+import { BillPreviewModal } from '../shared/bill-preview-modal';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
@@ -176,7 +178,11 @@ export function RetailPointOfSale({
     cash_tendered: number;
     change_due: number;
     customer_name: string | null;
+    customer_phone?: string | null;
     provider_invoice_number?: string | null;
+    cheque_number?: string | null;
+    cheque_bank?: string | null;
+    cheque_date?: string | null;
     tenders?: Array<{ payment_method: string; amount: number }>;
     items: Array<{ product_name: string; quantity: number; unit_price: number; line_total: number }>;
   } | null>(null);
@@ -189,12 +195,29 @@ export function RetailPointOfSale({
       const { data } = await supabase
         .from('retail_sales')
         .select(
-          'id, receipt_number, created_at, payment_method, provider_invoice_number, subtotal, discount_amount, total, cash_tendered, change_due, customers(name), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
         )
         .eq('id', saleId)
         .single();
       if (data) {
         const row = data as any;
+        const customerObj = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+        let resolvedCustomerName: string | null = customerObj?.name || null;
+        if (!resolvedCustomerName && !row.customer_id) {
+          // Compute exact Walk-in-XXX index for that Colombo local day to match Sales Log & POS Checkout
+          const saleDate = new Date(row.created_at);
+          const colomboDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(saleDate);
+          const dayStartIso = new Date(`${colomboDateStr}T00:00:00+05:30`).toISOString();
+          const { count } = await supabase
+            .from('retail_sales')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', organizationId)
+            .is('customer_id', null)
+            .gte('created_at', dayStartIso)
+            .lte('created_at', row.created_at);
+          const walkinNum = Math.max(1, count || 1);
+          resolvedCustomerName = `Walk-in-${String(walkinNum).padStart(3, '0')}`;
+        }
         setPreviewBill({
           id: row.id,
           receipt_number: row.receipt_number,
@@ -205,8 +228,12 @@ export function RetailPointOfSale({
           total: Number(row.total || 0),
           cash_tendered: Number(row.cash_tendered ?? row.total ?? 0),
           change_due: Number(row.change_due || 0),
-          customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+          customer_name: resolvedCustomerName,
+          customer_phone: customerObj?.phone || null,
           provider_invoice_number: row.provider_invoice_number || null,
+          cheque_number: row.cheque_number || null,
+          cheque_bank: row.cheque_bank || null,
+          cheque_date: row.cheque_date || null,
           tenders: Array.isArray(row.retail_sale_tenders) ? row.retail_sale_tenders : [],
           items: Array.isArray(row.retail_sale_items) ? row.retail_sale_items : [],
         });
@@ -902,28 +929,30 @@ export function RetailPointOfSale({
       givenVal: number | null,
       balanceVal: number | null
     ) => {
-      return printThermalReceiptIframe({
-        storeName: organizationName,
-        branchName,
-        ...receiptBranding,
-        receiptNumber: targetReceipt.receiptNumber,
-        createdAt: targetReceipt.createdAt,
-        currency,
-        lines: targetReceipt.lines,
-        subtotal: targetReceipt.subtotal,
-        discountAmount: targetReceipt.discountAmount,
-        total: targetReceipt.total,
-        customerName: targetReceipt.customer?.name || null,
-        customerPhone: targetReceipt.customer?.phone || null,
-        tenders: targetReceipt.tenders,
-        cashTendered: givenVal,
-        changeDue: balanceVal,
-        providerInvoiceNumber: targetReceipt.providerInvoiceNumber || null,
-        chequeNumber: targetReceipt.chequeNumber || null,
-        chequeBank: targetReceipt.chequeBank || null,
-        chequeDate: targetReceipt.chequeDate || null,
-        paperWidth: 80,
-      });
+      return printThermalReceiptIframe(
+        buildSaleReceiptPayload({
+          organizationId,
+          storeName: organizationName,
+          branchName,
+          currency,
+          receiptNumber: targetReceipt.receiptNumber,
+          createdAt: targetReceipt.createdAt,
+          lines: targetReceipt.lines,
+          subtotal: targetReceipt.subtotal,
+          discountAmount: targetReceipt.discountAmount,
+          total: targetReceipt.total,
+          customerName: targetReceipt.customer?.name || null,
+          customerPhone: targetReceipt.customer?.phone || null,
+          tenders: targetReceipt.tenders,
+          cashTendered: givenVal,
+          changeDue: balanceVal,
+          providerInvoiceNumber: targetReceipt.providerInvoiceNumber || null,
+          chequeNumber: targetReceipt.chequeNumber || null,
+          chequeBank: targetReceipt.chequeBank || null,
+          chequeDate: targetReceipt.chequeDate || null,
+          paperWidth: 80,
+        })
+      );
     },
     [organizationName, branchName, currency, receiptBranding]
   );
@@ -2852,139 +2881,88 @@ export function RetailPointOfSale({
         </div>
       </section>
 
-      {(previewBill || previewLoading) && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          onClick={() => setPreviewBill(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {previewLoading || !previewBill ? (
-              <div className="py-10 text-center text-sm text-slate-500">Loading bill...</div>
-            ) : (
-              <>
-                <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-sky-600">
-                      {previewBill.customer_name || organizationName}
-                    </div>
-                    <div className="text-lg font-bold text-slate-900">{previewBill.receipt_number}</div>
-                    <div className="text-xs text-slate-500">
-                      {new Date(previewBill.created_at).toLocaleString([], {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}{' '}
-                      &middot; {previewBill.payment_method.toUpperCase()}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewBill(null)}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {previewBill.items.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between py-2 text-sm">
-                      <div className="min-w-0 pr-3">
-                        <div className="font-semibold text-slate-900 truncate">{item.product_name}</div>
-                        <div className="text-xs text-slate-500">
-                          {item.quantity} &times; {Number(item.unit_price || 0).toFixed(2)}
-                        </div>
-                      </div>
-                      <div className="font-semibold text-slate-900 shrink-0">
-                        {Number(item.line_total || 0).toFixed(2)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Subtotal</span>
-                    <span>LKR {previewBill.subtotal.toFixed(2)}</span>
-                  </div>
-                  {previewBill.discount_amount > 0 && (
-                    <div className="flex justify-between text-rose-600">
-                      <span>Discount</span>
-                      <span>-LKR {previewBill.discount_amount.toFixed(2)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-base font-bold text-slate-900">
-                    <span>Total</span>
-                    <span>LKR {previewBill.total.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Paid By {previewBill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</span>
-                    <span>LKR {previewBill.total.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Cash Given</span>
-                    <span>LKR {previewBill.cash_tendered.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                <div className="pt-2 text-center space-y-1">
-                  <img
-                    src={`https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(previewBill.receipt_number)}&scale=2&height=10`}
-                    alt={previewBill.receipt_number}
-                    className="mx-auto h-12 object-contain"
-                  />
-                  <div className="font-mono text-xs tracking-[0.25em] text-slate-700">
-                    {previewBill.receipt_number}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const bs = typeof window !== 'undefined' ? getBillSettings(organizationId) : undefined;
-                    void printThermalReceiptIframe({
-                      storeName: organizationName,
-                      ...receiptBranding,
-                      createdAt: previewBill.created_at,
-                      currency,
-                      receiptNumber: previewBill.receipt_number,
-                      branchName,
-                      customerName: previewBill.customer_name || undefined,
-                      subtotal: previewBill.subtotal,
-                      discountAmount: previewBill.discount_amount,
-                      total: previewBill.total,
-                      cashTendered: previewBill.cash_tendered,
-                      changeDue: previewBill.change_due,
-                      logoUrl: bs?.logoDataUrl || undefined,
-                      providerInvoiceNumber: previewBill.provider_invoice_number || undefined,
-                      tenders:
-                        previewBill.tenders && previewBill.tenders.length > 0
-                          ? previewBill.tenders.map((t) => ({ method: t.payment_method, amount: Number(t.amount || 0) }))
-                          : [{ method: previewBill.payment_method, amount: previewBill.total }],
-                      bottomMarginMm: bs?.bottomMarginMm,
-                      lines: previewBill.items.map((it) => ({
-                        name: it.product_name,
-                        quantity: it.quantity,
-                        unitPrice: it.unit_price,
-                        lineTotal: it.line_total,
-                      })),
-                    });
-                  }}
-                  className="w-full rounded-xl bg-sky-600 py-3 text-sm font-semibold text-white hover:bg-sky-700 transition cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Reprint Bill</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <BillPreviewModal
+        loading={previewLoading}
+        bill={
+          previewBill
+            ? {
+                vendorName: previewBill.customer_name || organizationName,
+                receiptNumber: previewBill.receipt_number,
+                date: new Date(previewBill.created_at).toLocaleString([], {
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+                paymentMethod: previewBill.payment_method,
+                currency,
+                subtotal: previewBill.subtotal,
+                discountAmount: previewBill.discount_amount,
+                total: previewBill.total,
+                cashTendered: previewBill.cash_tendered,
+                changeDue: previewBill.change_due,
+                tenders:
+                  previewBill.tenders && previewBill.tenders.length > 0
+                    ? previewBill.tenders.map((t) => ({ method: t.payment_method, amount: Number(t.amount || 0) }))
+                    : [{ method: previewBill.payment_method, amount: previewBill.total }],
+                items: previewBill.items.map((it) => ({
+                  name: it.product_name,
+                  quantity: it.quantity,
+                  unitPrice: Number(it.unit_price || 0),
+                  lineTotal: Number(it.line_total || 0),
+                })),
+              }
+            : null
+        }
+        onClose={() => setPreviewBill(null)}
+        actionSlot={
+          previewBill ? (
+            <button
+              type="button"
+              onClick={() => {
+                void printThermalReceiptIframe(
+                  buildSaleReceiptPayload({
+                    organizationId,
+                    storeName: organizationName,
+                    branchName,
+                    currency,
+                    receiptNumber: previewBill.receipt_number,
+                    createdAt: previewBill.created_at,
+                    lines: previewBill.items.map((it) => ({
+                      name: it.product_name,
+                      quantity: it.quantity,
+                      unitPrice: Number(it.unit_price || 0),
+                      lineTotal: Number(it.line_total || 0),
+                    })),
+                    subtotal: previewBill.subtotal,
+                    discountAmount: previewBill.discount_amount,
+                    total: previewBill.total,
+                    customerName: previewBill.customer_name,
+                    customerPhone: previewBill.customer_phone || null,
+                    paymentMethod: previewBill.payment_method,
+                    tenders:
+                      previewBill.tenders && previewBill.tenders.length > 0
+                        ? previewBill.tenders.map((t) => ({ method: t.payment_method, amount: Number(t.amount || 0) }))
+                        : [{ method: previewBill.payment_method, amount: previewBill.total }],
+                    cashTendered: previewBill.cash_tendered,
+                    changeDue: previewBill.change_due,
+                    providerInvoiceNumber: previewBill.provider_invoice_number || null,
+                    chequeNumber: previewBill.cheque_number || null,
+                    chequeBank: previewBill.cheque_bank || null,
+                    chequeDate: previewBill.cheque_date || null,
+                    paperWidth: 80,
+                  })
+                );
+              }}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-semibold text-white hover:bg-sky-700 transition cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Reprint Bill
+            </button>
+          ) : null
+        }
+      />
 
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
