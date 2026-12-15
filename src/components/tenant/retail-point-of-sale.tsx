@@ -159,39 +159,41 @@ export function RetailPointOfSale({
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
-  const [showRecentBills, setShowRecentBills] = React.useState(false);
   const [recentBills, setRecentBills] = React.useState<
     Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>
   >([]);
-  const [recentBillsLoading, setRecentBillsLoading] = React.useState(false);
+  const [recentBillsLoading, setRecentBillsLoading] = React.useState(true);
 
-  async function toggleRecentBills() {
-    const next = !showRecentBills;
-    setShowRecentBills(next);
-    if (!next) return;
-    setRecentBillsLoading(true);
-    try {
-      const supabase = createClient();
-      const { data } = await supabase
-        .from('retail_sales')
-        .select('id, receipt_number, created_at, total, customers(name)')
-        .eq('organization_id', organizationId)
-        .order('created_at', { ascending: false })
-        .limit(5);
-      const mapped = (data || []).map((row: any) => ({
-        id: row.id,
-        receipt_number: row.receipt_number,
-        created_at: row.created_at,
-        total: Number(row.total || 0),
-        customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
-      }));
-      setRecentBills(mapped);
-    } catch {
-      setRecentBills([]);
-    } finally {
-      setRecentBillsLoading(false);
-    }
-  }
+  React.useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('retail_sales')
+          .select('id, receipt_number, created_at, total, customers(name)')
+          .eq('organization_id', organizationId)
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (!active) return;
+        const mapped = (data || []).map((row: any) => ({
+          id: row.id,
+          receipt_number: row.receipt_number,
+          created_at: row.created_at,
+          total: Number(row.total || 0),
+          customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+        }));
+        setRecentBills(mapped);
+      } catch {
+        if (active) setRecentBills([]);
+      } finally {
+        if (active) setRecentBillsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [organizationId]);
 
   function handleMetroKeyPress(key: string) {
     const activeEl = document.activeElement;
@@ -1729,24 +1731,6 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => void toggleRecentBills()}
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
-                  showRecentBills
-                    ? 'border-sky-400 bg-sky-50/90'
-                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
-                }`}
-              >
-                <Clock className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-900">Recent Bills</div>
-                  <div className="text-[10px] text-slate-500">
-                    {showRecentBills ? 'Tap to hide' : 'Last 5 bills & quick view'}
-                  </div>
-                </div>
-              </button>
-
               {/* Row 2: Cart & Customer Actions */}
               <div
                 aria-disabled="true"
@@ -1850,8 +1834,7 @@ export function RetailPointOfSale({
               </div>
             </div>
 
-            {/* Recent Bills (Last 5) */}
-            {showRecentBills && (
+              {/* Recent Bills (Always Visible by Default) */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -1916,7 +1899,6 @@ export function RetailPointOfSale({
                   </div>
                 )}
               </div>
-            )}
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
