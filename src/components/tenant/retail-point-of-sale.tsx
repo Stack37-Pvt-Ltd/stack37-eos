@@ -1686,6 +1686,50 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-500">Hover for hotkeys</div>
                 </div>
               </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <CreditCard className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Change Payment</div>
+                  <div className="text-[11px] text-slate-400">Cash, Card &amp; QR</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <ShoppingBag className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Hold Bill</div>
+                  <div className="text-[11px] text-slate-400">Pause current cart</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <FileText className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">View Hold Bills</div>
+                  <div className="text-[11px] text-slate-400">Resume paused carts</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-4 min-h-[110px] select-none cursor-default"
+              >
+                <UserCheck className="w-6 h-6 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Add Customers</div>
+                  <div className="text-[11px] text-slate-400">Attach to bill</div>
+                </div>
+              </div>
             </div>
 
           </div>
