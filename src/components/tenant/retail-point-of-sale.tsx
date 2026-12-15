@@ -1851,7 +1851,7 @@ export function RetailPointOfSale({
             </div>
 
               {/* Recent Bills (Always Visible by Default) */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
+              <div className="max-w-lg rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                     <Clock className="w-4 h-4 text-sky-600" />
