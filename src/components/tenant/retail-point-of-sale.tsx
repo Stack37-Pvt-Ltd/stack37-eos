@@ -157,6 +157,51 @@ export function RetailPointOfSale({
   const router = useRouter();
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
+  const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
+  const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
+
+  function handleMetroKeyPress(key: string) {
+    const activeEl = document.activeElement;
+    const target =
+      activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement
+        ? activeEl
+        : scanInput.current;
+    if (!target) return;
+
+    const start = target.selectionStart ?? target.value.length;
+    const end = target.selectionEnd ?? target.value.length;
+
+    let nextVal = target.value;
+    let nextPos = start;
+
+    if (key === 'BACKSPACE') {
+      if (start !== end) {
+        nextVal = target.value.slice(0, start) + target.value.slice(end);
+        nextPos = start;
+      } else if (start > 0) {
+        nextVal = target.value.slice(0, start - 1) + target.value.slice(end);
+        nextPos = start - 1;
+      }
+    } else if (key === 'CLEAR') {
+      nextVal = '';
+      nextPos = 0;
+    } else if (key === 'ENTER') {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+      return;
+    } else {
+      nextVal = target.value.slice(0, start) + key + target.value.slice(end);
+      nextPos = start + key.length;
+    }
+
+    const proto = target instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    setter?.call(target, nextVal);
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    target.focus();
+    try {
+      target.setSelectionRange(nextPos, nextPos);
+    } catch {}
+  }
 
   React.useEffect(() => {
     let active = true;
@@ -1587,16 +1632,21 @@ export function RetailPointOfSale({
             {/* Metro Action Tiles (Windows Phone Mixed-Size Layout) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2.5 pt-1">
               {/* Row 1: Utilities & Recent Bills */}
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={() => setShowMetroKeyboard((v) => !v)}
+                className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
+                  showMetroKeyboard
+                    ? 'border-sky-400 bg-sky-50/90'
+                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                }`}
               >
-                <Keyboard className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">Keyboard</div>
-                  <div className="text-[10px] text-slate-400">On-screen</div>
+                  <div className="text-xs font-semibold text-slate-900">Keyboard</div>
+                  <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Tap to hide' : 'Tap to open'}</div>
                 </div>
-              </div>
+              </button>
 
               <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[96px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
                 <div className="hidden group-hover:block absolute top-full left-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
@@ -1714,17 +1764,6 @@ export function RetailPointOfSale({
               {/* Row 3: Checkout Zone (Closest to Current Bill) */}
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
-              >
-                <Layers className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Keypad</div>
-                  <div className="text-[11px] text-slate-400">Quick number &amp; quantity pad</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
                 className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
                 <CreditCard className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
@@ -1768,6 +1807,123 @@ export function RetailPointOfSale({
                 </div>
               </div>
             </div>
+
+            {/* Embedded Medium 3-Mode On-Screen Keyboard */}
+            {showMetroKeyboard && (
+              <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {([
+                      { id: 'abc', label: 'A-Z' },
+                      { id: '123', label: '1-0' },
+                      { id: 'sym', label: '#+=' },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setKeyboardTab(tab.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                          keyboardTab === tab.id
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleMetroKeyPress('CLEAR')}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleMetroKeyPress('BACKSPACE')}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 cursor-pointer"
+                    >
+                      ⌫
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleMetroKeyPress('ENTER')}
+                      className="px-3 py-1 rounded-lg bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 cursor-pointer"
+                    >
+                      Enter
+                    </button>
+                  </div>
+                </div>
+
+                {keyboardTab === 'abc' && (
+                  <div className="space-y-1.5">
+                    {[
+                      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+                      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+                      ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ' '],
+                    ].map((row, idx) => (
+                      <div key={idx} className="flex flex-wrap gap-1.5">
+                        {row.map((k) => (
+                          <button
+                            key={k === ' ' ? 'SPACE' : k}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => handleMetroKeyPress(k)}
+                            className={`h-9 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
+                              k === ' ' ? 'flex-1 min-w-[90px]' : 'flex-1 min-w-[30px]'
+                            }`}
+                          >
+                            {k === ' ' ? 'Space' : k}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {keyboardTab === '123' && (
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '-'].map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleMetroKeyPress(k)}
+                        className="h-10 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {keyboardTab === 'sym' && (
+                  <div className="grid grid-cols-9 sm:grid-cols-11 gap-1.5">
+                    {[
+                      '~', '`', '!', '@', '#', '$', '%', '^', '&', '*', '(',
+                      ')', '_', '+', '-', '=', '{', '}', '|', '[', ']', '\\',
+                      ':', '"', '<', '>', '?', '/', '.', ',', "'", ';',
+                    ].map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleMetroKeyPress(k)}
+                        className="h-9 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
           </div>
 
