@@ -1256,7 +1256,7 @@ export function RetailPointOfSale({
             </Alert>
           </div>
         )}
-        <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_520px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
+        <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_460px] xl:grid-cols-[1fr_360px_520px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
             {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product) */}
@@ -1850,72 +1850,6 @@ export function RetailPointOfSale({
               </div>
             </div>
 
-              {/* Recent Bills (Always Visible by Default) */}
-              <div className="max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <Clock className="w-4 h-4 text-sky-600" />
-                    <span>Recent Bills</span>
-                  </div>
-                  <Link
-                    href={
-                      typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
-                        ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
-                        : '../sales'
-                    }
-                    className="text-xs font-medium text-sky-600 hover:underline"
-                  >
-                    Full View
-                  </Link>
-                </div>
-
-                {recentBillsLoading ? (
-                  <div className="py-4 text-center text-xs text-slate-500">Loading recent bills...</div>
-                ) : recentBills.length === 0 ? (
-                  <div className="py-4 text-center text-xs text-slate-500">No recent bills found.</div>
-                ) : (
-                  <div className="space-y-2">
-                    {recentBills.map((bill) => (
-                      <div
-                        key={bill.id}
-                        className="flex items-center justify-between rounded-xl border border-slate-200/80 px-3.5 py-2.5 hover:bg-slate-50/70 transition"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold text-slate-900 truncate">
-                            {bill.receipt_number}
-                          </div>
-                          <div className="text-xs text-slate-500 truncate">
-                            {bill.customer_name || 'Walk-in'} &middot;{' '}
-                            {new Date(bill.created_at).toLocaleString([], {
-                              year: 'numeric',
-                              month: '2-digit',
-                              day: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0 ml-3">
-                          <div className="text-sm font-bold text-slate-900">
-                            LKR {Number(bill.total || 0).toFixed(2)}
-                          </div>
-                          <Link
-                            href={
-                              typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
-                                ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
-                                : '../sales'
-                            }
-                            className="text-xs font-medium text-sky-600 hover:underline"
-                          >
-                            View bill &rarr;
-                          </Link>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
@@ -2033,6 +1967,72 @@ export function RetailPointOfSale({
               </div>
             )}
 
+          </div>
+
+          {/* Middle Column: Recent Bills (Next to Current Bill) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5 h-fit">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Clock className="w-4 h-4 text-sky-600" />
+                <span>Recent Bills</span>
+              </div>
+              <Link
+                href={
+                  typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
+                    ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
+                    : '../sales'
+                }
+                className="text-xs font-medium text-sky-600 hover:underline"
+              >
+                Full View
+              </Link>
+            </div>
+
+            {recentBillsLoading ? (
+              <div className="py-4 text-center text-xs text-slate-500">Loading recent bills...</div>
+            ) : recentBills.length === 0 ? (
+              <div className="py-4 text-center text-xs text-slate-500">No recent bills found.</div>
+            ) : (
+              <div className="space-y-2">
+                {recentBills.map((bill) => (
+                  <div
+                    key={bill.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-200/80 px-3.5 py-2.5 hover:bg-slate-50/70 transition"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 truncate">
+                        {bill.receipt_number}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate">
+                        {bill.customer_name || 'Walk-in'} &middot;{' '}
+                        {new Date(bill.created_at).toLocaleString([], {
+                          year: 'numeric',
+                          month: '2-digit',
+                          day: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 ml-3">
+                      <div className="text-sm font-bold text-slate-900">
+                        LKR {Number(bill.total || 0).toFixed(2)}
+                      </div>
+                      <Link
+                        href={
+                          typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
+                            ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
+                            : '../sales'
+                        }
+                        className="text-xs font-medium text-sky-600 hover:underline"
+                      >
+                        View bill &rarr;
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Bill & Checkout Form */}
