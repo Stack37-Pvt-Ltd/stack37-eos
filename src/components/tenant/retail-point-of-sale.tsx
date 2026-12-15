@@ -165,6 +165,53 @@ export function RetailPointOfSale({
     Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>
   >(initialRecentBills);
   const [recentBillsLoading, setRecentBillsLoading] = React.useState(initialRecentBills.length === 0);
+  const [previewBill, setPreviewBill] = React.useState<{
+    id: string;
+    receipt_number: string;
+    created_at: string;
+    payment_method: string;
+    subtotal: number;
+    discount_amount: number;
+    total: number;
+    cash_tendered: number;
+    change_due: number;
+    customer_name: string | null;
+    items: Array<{ product_name: string; quantity: number; unit_price: number; line_total: number }>;
+  } | null>(null);
+  const [previewLoading, setPreviewLoading] = React.useState(false);
+
+  async function openRecentBillPreview(saleId: string) {
+    setPreviewLoading(true);
+    try {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('retail_sales')
+        .select(
+          'id, receipt_number, created_at, payment_method, subtotal, discount_amount, total, cash_tendered, change_due, customers(name), retail_sale_items(product_name, quantity, unit_price, line_total)'
+        )
+        .eq('id', saleId)
+        .single();
+      if (data) {
+        const row = data as any;
+        setPreviewBill({
+          id: row.id,
+          receipt_number: row.receipt_number,
+          created_at: row.created_at,
+          payment_method: row.payment_method || 'cash',
+          subtotal: Number(row.subtotal || 0),
+          discount_amount: Number(row.discount_amount || 0),
+          total: Number(row.total || 0),
+          cash_tendered: Number(row.cash_tendered ?? row.total ?? 0),
+          change_due: Number(row.change_due || 0),
+          customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+          items: Array.isArray(row.retail_sale_items) ? row.retail_sale_items : [],
+        });
+      }
+    } catch {
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
 
   React.useEffect(() => {
     let active = true;
@@ -2032,16 +2079,13 @@ export function RetailPointOfSale({
                       <div className="text-sm font-bold text-slate-900">
                         LKR {Number(bill.total || 0).toFixed(2)}
                       </div>
-                      <Link
-                        href={
-                          typeof window !== 'undefined' && window.location.pathname.match(/^\/w\/([^/]+)/)?.[1]
-                            ? `/w/${window.location.pathname.match(/^\/w\/([^/]+)/)![1]}/sales`
-                            : '../sales'
-                        }
-                        className="text-xs font-medium text-sky-600 hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => void openRecentBillPreview(bill.id)}
+                        className="text-xs font-medium text-sky-600 hover:underline cursor-pointer"
                       >
                         View bill &rarr;
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -2813,6 +2857,126 @@ export function RetailPointOfSale({
           </form>
         </div>
       </section>
+
+      {(previewBill || previewLoading) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setPreviewBill(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {previewLoading || !previewBill ? (
+              <div className="py-10 text-center text-sm text-slate-500">Loading bill...</div>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-sky-600">
+                      {previewBill.customer_name || organizationName}
+                    </div>
+                    <div className="text-lg font-bold text-slate-900">{previewBill.receipt_number}</div>
+                    <div className="text-xs text-slate-500">
+                      {new Date(previewBill.created_at).toLocaleString([], {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}{' '}
+                      &middot; {previewBill.payment_method.toUpperCase()}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewBill(null)}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {previewBill.items.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between py-2 text-sm">
+                      <div className="min-w-0 pr-3">
+                        <div className="font-semibold text-slate-900 truncate">{item.product_name}</div>
+                        <div className="text-xs text-slate-500">
+                          {item.quantity} &times; {Number(item.unit_price || 0).toFixed(2)}
+                        </div>
+                      </div>
+                      <div className="font-semibold text-slate-900 shrink-0">
+                        {Number(item.line_total || 0).toFixed(2)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal</span>
+                    <span>LKR {previewBill.subtotal.toFixed(2)}</span>
+                  </div>
+                  {previewBill.discount_amount > 0 && (
+                    <div className="flex justify-between text-rose-600">
+                      <span>Discount</span>
+                      <span>-LKR {previewBill.discount_amount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-base font-bold text-slate-900">
+                    <span>Total</span>
+                    <span>LKR {previewBill.total.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Paid By {previewBill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</span>
+                    <span>LKR {previewBill.total.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Cash Given</span>
+                    <span>LKR {previewBill.cash_tendered.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2 text-center">
+                  <div className="font-mono text-xs tracking-[0.25em] text-slate-700">
+                    {previewBill.receipt_number}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void printThermalReceiptIframe({
+                      storeName: organizationName,
+                      createdAt: previewBill.created_at,
+                      currency,
+                      receiptNumber: previewBill.receipt_number,
+                      branchName,
+                      customerName: previewBill.customer_name || undefined,
+                      subtotal: previewBill.subtotal,
+                      discountAmount: previewBill.discount_amount,
+                      total: previewBill.total,
+                      cashTendered: previewBill.cash_tendered,
+                      changeDue: previewBill.change_due,
+                      lines: previewBill.items.map((it) => ({
+                        name: it.product_name,
+                        quantity: it.quantity,
+                        unitPrice: it.unit_price,
+                        lineTotal: it.line_total,
+                      })),
+                    });
+                  }}
+                  className="w-full rounded-xl bg-sky-600 py-3 text-sm font-semibold text-white hover:bg-sky-700 transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Reprint Bill</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
