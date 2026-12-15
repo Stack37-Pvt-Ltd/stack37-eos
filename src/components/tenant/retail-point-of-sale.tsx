@@ -2928,7 +2928,20 @@ export function RetailPointOfSale({
                   </div>
                 </div>
 
-                <div className="pt-2 text-center">
+                <div className="pt-2 text-center space-y-1">
+                  <div className="mx-auto flex h-12 w-56 items-stretch justify-center gap-[1.5px] overflow-hidden">
+                    {Array.from(previewBill.receipt_number).map((ch, i) => {
+                      const code = ch.charCodeAt(0);
+                      return (
+                        <React.Fragment key={i}>
+                          <span className="bg-slate-900" style={{ width: `${(code % 3) + 1}px` }} />
+                          <span className="bg-white" style={{ width: `${((code >> 2) % 2) + 1}px` }} />
+                          <span className="bg-slate-900" style={{ width: `${((code >> 4) % 3) + 1}px` }} />
+                          <span className="bg-white" style={{ width: '1px' }} />
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                   <div className="font-mono text-xs tracking-[0.25em] text-slate-700">
                     {previewBill.receipt_number}
                   </div>
