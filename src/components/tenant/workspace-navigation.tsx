@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Briefcase, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, UserCheck, Users } from 'lucide-react';
+import { BarChart3, BookOpen, Briefcase, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, UserCheck, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
 export function WorkspaceNavigation({
@@ -28,12 +28,14 @@ export function WorkspaceNavigation({
   const salesHref = `${basePath}/sales`;
   const customersHref = `${basePath}/customers`;
   const inventoryHref = `${basePath}/inventory`;
+  const reportsHref = `${basePath}/reports`;
   const enginesHref = `${basePath}/engines`;
   const financeHref = `${basePath}/finance`;
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
   const inSales = pathname.endsWith('/sales') || pathname.includes('/sales/');
   const inCustomers = pathname.endsWith('/customers') || pathname.includes('/customers/');
   const inInventory = pathname.endsWith('/inventory') || pathname.includes('/inventory/');
+  const inReports = pathname.endsWith('/reports') || pathname.includes('/reports/');
   const inEngines = pathname.endsWith('/engines') || pathname.includes('/engines/');
   const inFinance = pathname.endsWith('/finance') || pathname.includes('/finance/');
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
@@ -45,7 +47,10 @@ export function WorkspaceNavigation({
     { key: 'sales', href: salesHref, label: 'Sales', icon: Receipt, active: inSales },
     { key: 'customers', href: customersHref, label: 'Customers', icon: UserCheck, active: inCustomers },
     ...(supportsRetailOperations(categoryName)
-      ? [{ key: 'inventory', href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory }]
+      ? [
+          { key: 'inventory', href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
+          { key: 'reports', href: reportsHref, label: 'Reports', icon: BarChart3, active: inReports },
+        ]
       : []),
     { key: 'team', href: teamHref, label: 'Team', icon: Users, active: inTeam },
     { key: 'settings', href: settingsHref, label: 'Settings', icon: Settings, active: inSettings },

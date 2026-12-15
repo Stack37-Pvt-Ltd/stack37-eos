@@ -1,0 +1,271 @@
+'use client';
+
+import * as React from 'react';
+import { BarChart3, CreditCard, DollarSign, Package, TrendingUp, Users } from 'lucide-react';
+import { getRetailReportAction, type RetailReportData } from '../../lib/actions/reports';
+
+type PresetKey =
+  | '15m'
+  | '1h'
+  | 'today'
+  | '7d'
+  | 'this_week'
+  | '30d'
+  | 'this_month'
+  | 'last_month'
+  | '3m'
+  | 'this_year'
+  | 'prev_year'
+  | 'all'
+  | 'custom';
+
+const PRESETS: Array<{ key: PresetKey; label: string }> = [
+  { key: '15m', label: 'Last 15m' },
+  { key: '1h', label: '1 Hour' },
+  { key: 'today', label: 'Today' },
+  { key: '7d', label: 'Last 7d' },
+  { key: 'this_week', label: 'This Week' },
+  { key: '30d', label: 'Last 30d' },
+  { key: 'this_month', label: 'This Month' },
+  { key: 'last_month', label: 'Last Month' },
+  { key: '3m', label: 'Last 3m' },
+  { key: 'this_year', label: 'This Year' },
+  { key: 'prev_year', label: 'Previous Year' },
+  { key: 'all', label: 'All Time' },
+  { key: 'custom', label: 'Custom' },
+];
+
+function computeRange(preset: PresetKey, customFrom: string, customTo: string): { startIso: string | null; endIso: string | null } {
+  const now = new Date();
+  const endIso = now.toISOString();
+
+  if (preset === '15m') return { startIso: new Date(now.getTime() - 15 * 60 * 1000).toISOString(), endIso };
+  if (preset === '1h') return { startIso: new Date(now.getTime() - 60 * 60 * 1000).toISOString(), endIso };
+  if (preset === 'today') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    return { startIso: start.toISOString(), endIso };
+  }
+  if (preset === '7d') return { startIso: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(), endIso };
+  if (preset === 'this_week') {
+    const day = now.getDay();
+    const diff = day === 0 ? 6 : day - 1;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff, 0, 0, 0, 0);
+    return { startIso: start.toISOString(), endIso };
+  }
+  if (preset === '30d') return { startIso: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString(), endIso };
+  if (preset === 'this_month') {
+    return { startIso: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString(), endIso };
+  }
+  if (preset === 'last_month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    return { startIso: start.toISOString(), endIso: end.toISOString() };
+  }
+  if (preset === '3m') {
+    return { startIso: new Date(now.getFullYear(), now.getMonth() - 3, now.getDate(), 0, 0, 0, 0).toISOString(), endIso };
+  }
+  if (preset === 'this_year') {
+    return { startIso: new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0).toISOString(), endIso };
+  }
+  if (preset === 'prev_year') {
+    const start = new Date(now.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+    return { startIso: start.toISOString(), endIso: end.toISOString() };
+  }
+  if (preset === 'custom') {
+    return {
+      startIso: customFrom ? new Date(`${customFrom}T00:00:00`).toISOString() : null,
+      endIso: customTo ? new Date(`${customTo}T23:59:59.999`).toISOString() : null,
+    };
+  }
+  return { startIso: null, endIso: null };
+}
+
+export function RetailReportsView({
+  organizationId,
+  currency,
+  initialReport,
+}: {
+  organizationId: string;
+  currency: string;
+  initialReport: RetailReportData;
+}) {
+  const [preset, setPreset] = React.useState<PresetKey>('today');
+  const [customFrom, setCustomFrom] = React.useState('');
+  const [customTo, setCustomTo] = React.useState('');
+  const [report, setReport] = React.useState<RetailReportData>(initialReport);
+  const [loading, setLoading] = React.useState(false);
+
+  async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
+    setPreset(nextPreset);
+    if (nextPreset === 'custom' && !fromVal && !toVal) return;
+    setLoading(true);
+    try {
+      const { startIso, endIso } = computeRange(nextPreset, fromVal, toVal);
+      const res = await getRetailReportAction(organizationId, startIso, endIso);
+      if (res.data) setReport(res.data);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-sky-600" />
+          <h1 className="text-lg font-bold text-slate-900">Reports</h1>
+        </div>
+        {loading && <span className="text-xs text-slate-500">Updating...</span>}
+      </div>
+
+      {/* Minimal Time Filter Bar */}
+      <div className="rounded-2xl border border-sky-100 bg-white p-3 shadow-2xs space-y-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => void loadPreset(p.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                preset === p.key
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {preset === 'custom' && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800"
+            />
+            <span className="text-xs text-slate-400">to</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800"
+            />
+            <button
+              type="button"
+              onClick={() => void loadPreset('custom', customFrom, customTo)}
+              className="rounded-lg bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 cursor-pointer"
+            >
+              Apply
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* KPI Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span>TOTAL SALES</span>
+            <DollarSign className="w-4 h-4 text-sky-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            {currency} {report.totalSales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">{report.orderCount} orders</div>
+        </div>
+
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span>TOTAL NET PROFIT</span>
+            <TrendingUp className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-emerald-700">
+            {currency} {report.totalNetProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">Sales minus product cost</div>
+        </div>
+      </div>
+
+      {/* Top Lists */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        {/* Top Customers */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Users className="w-4 h-4 text-sky-600" />
+            <span>Top Customers</span>
+          </div>
+          {report.topCustomers.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No customer sales in this period.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {report.topCustomers.map((c, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold text-slate-800 truncate">{c.name}</div>
+                    <div className="text-[11px] text-slate-400">{c.orders} orders</div>
+                  </div>
+                  <div className="font-bold text-slate-900 shrink-0">
+                    {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Top Selling Products */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Package className="w-4 h-4 text-sky-600" />
+            <span>Top Selling Products</span>
+          </div>
+          {report.topProducts.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No products sold in this period.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {report.topProducts.map((p, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold text-slate-800 truncate">{p.name}</div>
+                    <div className="text-[11px] text-slate-400">{p.quantity} sold</div>
+                  </div>
+                  <div className="font-bold text-slate-900 shrink-0">
+                    {currency} {p.revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Top Payment Methods */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <CreditCard className="w-4 h-4 text-sky-600" />
+            <span>Top Payment Methods</span>
+          </div>
+          {report.topPaymentMethods.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No payments in this period.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {report.topPaymentMethods.map((m, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-slate-800 capitalize">{m.method.replace('_', ' ')}</div>
+                    <div className="text-[11px] text-slate-400">{m.count} transactions</div>
+                  </div>
+                  <div className="font-bold text-slate-900 shrink-0">
+                    {currency} {m.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
