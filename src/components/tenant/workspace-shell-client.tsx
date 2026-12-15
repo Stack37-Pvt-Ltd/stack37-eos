@@ -213,8 +213,7 @@ export function WorkspaceShellClient({
 
         <div className="pt-3 border-t border-sky-100 space-y-2">
           {!collapsed && (
-            <div className="px-2 py-1.5 flex items-center justify-between">
-              <span className="text-[11px] font-medium text-slate-500">Appearance</span>
+            <div className="px-2 py-1.5 flex items-center">
               <button
                 type="button"
                 onClick={() => {
@@ -240,7 +239,9 @@ export function WorkspaceShellClient({
             </span>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium text-slate-900">{email}</div>
+                <div className="truncate text-xs font-semibold text-slate-900">
+                  Hi {(email || 'User').split('@')[0].replace(/[0-9]+$/, '').replace(/^[a-z]/, (c) => c.toUpperCase())}
+                </div>
                 <div className="text-[11px] text-slate-500">{isOwner ? 'Primary Owner' : 'Team member'}</div>
               </div>
             )}
