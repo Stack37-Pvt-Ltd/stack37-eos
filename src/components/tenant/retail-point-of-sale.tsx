@@ -176,6 +176,8 @@ export function RetailPointOfSale({
     cash_tendered: number;
     change_due: number;
     customer_name: string | null;
+    provider_invoice_number?: string | null;
+    tenders?: Array<{ payment_method: string; amount: number }>;
     items: Array<{ product_name: string; quantity: number; unit_price: number; line_total: number }>;
   } | null>(null);
   const [previewLoading, setPreviewLoading] = React.useState(false);
@@ -187,7 +189,7 @@ export function RetailPointOfSale({
       const { data } = await supabase
         .from('retail_sales')
         .select(
-          'id, receipt_number, created_at, payment_method, subtotal, discount_amount, total, cash_tendered, change_due, customers(name), retail_sale_items(product_name, quantity, unit_price, line_total)'
+          'id, receipt_number, created_at, payment_method, provider_invoice_number, subtotal, discount_amount, total, cash_tendered, change_due, customers(name), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
         )
         .eq('id', saleId)
         .single();
@@ -204,6 +206,8 @@ export function RetailPointOfSale({
           cash_tendered: Number(row.cash_tendered ?? row.total ?? 0),
           change_due: Number(row.change_due || 0),
           customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+          provider_invoice_number: row.provider_invoice_number || null,
+          tenders: Array.isArray(row.retail_sale_tenders) ? row.retail_sale_tenders : [],
           items: Array.isArray(row.retail_sale_items) ? row.retail_sale_items : [],
         });
       }
@@ -2956,6 +2960,11 @@ export function RetailPointOfSale({
                       cashTendered: previewBill.cash_tendered,
                       changeDue: previewBill.change_due,
                       logoUrl: bs?.logoDataUrl || undefined,
+                      providerInvoiceNumber: previewBill.provider_invoice_number || undefined,
+                      tenders:
+                        previewBill.tenders && previewBill.tenders.length > 0
+                          ? previewBill.tenders.map((t) => ({ method: t.payment_method, amount: Number(t.amount || 0) }))
+                          : [{ method: previewBill.payment_method, amount: previewBill.total }],
                       bottomMarginMm: bs?.bottomMarginMm,
                       lines: previewBill.items.map((it) => ({
                         name: it.product_name,
