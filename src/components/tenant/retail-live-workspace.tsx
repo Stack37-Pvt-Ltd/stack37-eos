@@ -376,117 +376,129 @@ export function RetailLiveWorkspace({
       {activeTab === 'inventory' && (
         <section className="space-y-4">
           {/* Inventory Actions Bar */}
-          <div className="flex flex-col gap-3 rounded-xl border border-brand-line bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-brand-navy">Inventory Management</h2>
-              <p className="text-xs text-slate-500">
-                Track and update on-hand quantities for {activeBranchName}.
-              </p>
+          <div className="flex flex-col gap-3 rounded-2xl border border-sky-100 bg-white px-5 py-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-slate-900">Inventory Management</h2>
+                  <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-600">
+                    {products.length}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Track and update on-hand quantities for {activeBranchName}.
+                </p>
+              </div>
             </div>
 
             {/* Quick Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
-              <Button
+              <button
                 type="button"
                 onClick={() => {
                   setAddStockTarget(null);
                   setAddStockOpen(true);
                 }}
-                className="bg-emerald-600 text-white hover:bg-emerald-700 font-semibold"
-                size="sm"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
               >
-                <ArrowUpRight className="h-3.5 w-3.5 mr-1" /> Add Stock
-              </Button>
+                <ArrowUpRight className="h-3.5 w-3.5" /> Add Stock
+              </button>
 
-              <Button
+              <button
                 type="button"
                 onClick={() => {
                   setStockRemovalTarget(null);
                   setStockRemovalOpen(true);
                 }}
-                variant="outline"
-                size="sm"
-                className="border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold"
+                className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
               >
-                <ArrowDownRight className="h-3.5 w-3.5 mr-1" /> Stock Removal
-              </Button>
+                <ArrowDownRight className="h-3.5 w-3.5" /> Stock Removal
+              </button>
 
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => setPriceHistoryOpen(true)}
-                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
               >
                 Price History
-              </Button>
+              </button>
 
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => setAddProductOpen(true)}
-                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold"
+                className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-600 transition cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5 mr-1" /> New Product
-              </Button>
-
+                <Plus className="h-3.5 w-3.5" /> New Product
+              </button>
             </div>
           </div>
 
           {/* Quick Search & Category Filter */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
-              value={stockFilter}
-              onChange={(e) => setStockFilter(e.target.value as any)}
-              aria-label="Filter by stock status"
-              className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-brand-blue"
-            >
-              <option value="all">All Stock</option>
-              <option value="low">Low Stock (1–5)</option>
-              <option value="out">Out of Stock (≤ 0)</option>
-              <option value="negative">Negative Stock (&lt; 0)</option>
-              <option value="errors">Has Errors (!)</option>
-              <option value="expiring">Expiring Soon (≤ 30d)</option>
-            </select>
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <input
-                type="search"
-                placeholder="Search inventory by product name, SKU, barcode, or category..."
-                value={inventorySearch}
-                onChange={(e) => setInventorySearch(e.target.value)}
-                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20"
-              />
+          <div className="rounded-2xl border border-sky-100 bg-white p-3.5 shadow-2xs space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="search"
+                  placeholder="Search inventory by product name, SKU, barcode, or category..."
+                  value={inventorySearch}
+                  onChange={(e) => setInventorySearch(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:bg-white"
+                />
+              </div>
+
+              {categories.length > 2 && (
+                <select
+                  aria-label="Filter category"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-52 focus:border-sky-400 focus:bg-white focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All Categories' : cat}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                aria-label="Sort inventory"
+                value={inventorySort}
+                onChange={(e) => setInventorySort(e.target.value as 'name' | 'newest')}
+                className="h-10 rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-700 sm:w-44 focus:border-sky-400 focus:bg-white focus:outline-none"
+              >
+                <option value="name">Sort: Name (A–Z)</option>
+                <option value="newest">Sort: Newly Added</option>
+              </select>
             </div>
 
-            {categories.length > 2 && (
-              <select
-                aria-label="Filter category"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:w-52"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All Categories' : cat}
-                  </option>
-                ))}
-              </select>
-            )}
-            <select
-              aria-label="Sort inventory"
-              value={inventorySort}
-              onChange={(e) => setInventorySort(e.target.value as 'name' | 'newest')}
-              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:w-44"
-            >
-              <option value="name">Sort: Name (A–Z)</option>
-              <option value="newest">Sort: Newly Added</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                ['all', 'All Stock'],
+                ['low', 'Low Stock (1–5)'],
+                ['out', 'Out of Stock'],
+                ['negative', 'Negative'],
+                ['errors', 'Has Errors (!)'],
+                ['expiring', 'Expiring Soon'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setStockFilter(key)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                    stockFilter === key
+                      ? 'bg-sky-500 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Inventory Table */}
-          <div className="overflow-x-auto rounded-xl border border-brand-line bg-white shadow-2xs">
+          <div className="overflow-x-auto rounded-2xl border border-sky-100 bg-white shadow-2xs">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
                 <tr>
