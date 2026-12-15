@@ -611,7 +611,7 @@ export function DailySalesLog({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="rounded-2xl border border-sky-100 bg-white p-2 shadow-2xs">
         {sales.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
             <Receipt className="h-8 w-8 text-slate-400" strokeWidth={1.5} />
@@ -623,7 +623,7 @@ export function DailySalesLog({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <thead className="sr-only">
                 <tr>
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Receipt #</th>
