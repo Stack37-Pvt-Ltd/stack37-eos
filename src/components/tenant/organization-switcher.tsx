@@ -62,9 +62,17 @@ export function OrganizationSwitcher({
         aria-controls={panelId}
       >
         <span className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white font-bold text-[10px]">
-            {currentOrgName.slice(0, 2).toUpperCase()}
-          </span>
+          {currentSlug === 'uk-super' ? (
+            <img
+              src="/logos/uk-super-display.png"
+              alt={currentOrgName}
+              className="h-6 w-6 shrink-0 rounded-lg object-contain bg-white"
+            />
+          ) : (
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white font-bold text-[10px]">
+              {currentOrgName.slice(0, 2).toUpperCase()}
+            </span>
+          )}
           <span className="truncate max-w-[160px] font-semibold">{currentOrgName}</span>
         </span>
         <ChevronsUpDown className="h-3.5 w-3.5 text-sky-600 shrink-0" />
