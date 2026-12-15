@@ -36,7 +36,7 @@ export function getBillSettings(organizationId: string): BillSettings {
       logoDataUrl: typeof parsed.logoDataUrl === 'string' ? parsed.logoDataUrl : '',
       storeAddress: typeof parsed.storeAddress === 'string' ? parsed.storeAddress : '',
       storePhone: typeof parsed.storePhone === 'string' ? parsed.storePhone : '',
-      bottomMarginMm: Number.isFinite(margin) && margin >= 0 && margin <= 60 ? margin : DEFAULT_BOTTOM_MARGIN_MM,
+      bottomMarginMm: Number.isFinite(margin) && margin >= -60 && margin <= 100 ? margin : DEFAULT_BOTTOM_MARGIN_MM,
     };
   } catch {
     return {
@@ -55,7 +55,7 @@ export function saveBillSettings(organizationId: string, settings: BillSettings)
     logoDataUrl: settings.logoDataUrl || '',
     storeAddress: (settings.storeAddress || '').trim(),
     storePhone: (settings.storePhone || '').trim(),
-    bottomMarginMm: Number.isFinite(margin) && margin >= 0 && margin <= 60 ? margin : DEFAULT_BOTTOM_MARGIN_MM,
+    bottomMarginMm: Number.isFinite(margin) && margin >= -60 && margin <= 100 ? margin : DEFAULT_BOTTOM_MARGIN_MM,
   };
   window.localStorage.setItem(storageKey(organizationId), JSON.stringify(normalized));
 }
