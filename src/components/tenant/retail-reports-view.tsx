@@ -8,6 +8,7 @@ type PresetKey =
   | '15m'
   | '1h'
   | 'today'
+  | 'yesterday'
   | '7d'
   | 'this_week'
   | '30d'
@@ -21,6 +22,7 @@ type PresetKey =
 
 const PRIMARY_PRESETS: Array<{ key: PresetKey; label: string }> = [
   { key: 'today', label: 'Today' },
+  { key: 'yesterday', label: 'Yesterday' },
   { key: '7d', label: 'Last 7d' },
   { key: 'this_month', label: 'This Month' },
   { key: 'last_month', label: 'Previous Month' },
@@ -47,6 +49,11 @@ function computeRange(preset: PresetKey, customFrom: string, customTo: string): 
   if (preset === 'today') {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
     return { startIso: start.toISOString(), endIso };
+  }
+  if (preset === 'yesterday') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
+    return { startIso: start.toISOString(), endIso: end.toISOString() };
   }
   if (preset === '7d') return { startIso: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(), endIso };
   if (preset === 'this_week') {
