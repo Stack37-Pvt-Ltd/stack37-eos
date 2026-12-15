@@ -253,7 +253,7 @@ export function RetailLiveWorkspace({
   return (
     <div className="min-w-0 space-y-5">
       {/* Workstation Header (hidden on POS for zero-scroll viewport fit) */}
-      {activeTab !== 'pos' && (
+      {activeTab !== 'pos' && activeTab !== 'inventory' && (
       <header className="print:hidden flex flex-col gap-4 border-b border-brand-line pb-4 sm:flex-row sm:items-center sm:justify-between">
         {activeTab !== 'inventory' && (
         <div>
