@@ -83,7 +83,7 @@ export function RetailLiveWorkspace({
   branches: Branch[];
   products: Product[];
   dashboard: Dashboard | null;
-  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>;
+  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>;
   isOwner?: boolean;
   inventoryPermission?: boolean;
   salesPermission?: boolean;

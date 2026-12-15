@@ -154,7 +154,7 @@ export function RetailPointOfSale({
   pickmeCommissionRate: number | null;
   showStockBalances?: boolean;
   initialMetrics?: SalesMetrics;
-  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>;
+  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>;
 }) {
   const router = useRouter();
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
@@ -162,7 +162,7 @@ export function RetailPointOfSale({
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
   const [recentBills, setRecentBills] = React.useState<
-    Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }>
+    Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>
   >(initialRecentBills);
   const [recentBillsLoading, setRecentBillsLoading] = React.useState(initialRecentBills.length === 0);
 
@@ -184,7 +184,7 @@ export function RetailPointOfSale({
         const supabase = createClient();
         const { data } = await supabase
           .from('retail_sales')
-          .select('id, receipt_number, created_at, total, customers(name)')
+          .select('id, receipt_number, created_at, total, payment_method, customers(name)')
           .eq('organization_id', organizationId)
           .order('created_at', { ascending: false })
           .limit(5);
@@ -195,6 +195,7 @@ export function RetailPointOfSale({
           created_at: row.created_at,
           total: Number(row.total || 0),
           customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+          payment_method: row.payment_method || null,
         }));
         setRecentBills(mapped);
         try {
@@ -2020,13 +2021,11 @@ export function RetailPointOfSale({
                       </div>
                       <div className="text-xs text-slate-500 truncate">
                         {bill.customer_name || 'Walk-in'} &middot;{' '}
-                        {new Date(bill.created_at).toLocaleString([], {
-                          year: 'numeric',
-                          month: '2-digit',
-                          day: '2-digit',
+                        {new Date(bill.created_at).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
+                        {bill.payment_method ? ` · ${bill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : ''}
                       </div>
                     </div>
                     <div className="text-right shrink-0 ml-3">

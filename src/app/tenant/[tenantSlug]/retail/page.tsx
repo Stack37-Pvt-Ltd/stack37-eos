@@ -23,7 +23,7 @@ export default async function RetailOperationsPage(props: {
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const categoryName = configuration?.organization.categoryName;
 
-  let recentBills: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null }> = [];
+  let recentBills: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }> = [];
   if (!supportsRetailOperations(categoryName)) {
     return (
       <section className="max-w-2xl space-y-4">
@@ -73,7 +73,7 @@ export default async function RetailOperationsPage(props: {
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase
           .from('retail_sales')
-          .select('id, receipt_number, created_at, total, customers(name)')
+          .select('id, receipt_number, created_at, total, payment_method, customers(name)')
           .eq('organization_id', organization.id)
           .order('created_at', { ascending: false })
           .limit(5),
@@ -84,6 +84,7 @@ export default async function RetailOperationsPage(props: {
         created_at: row.created_at,
         total: Number(row.total || 0),
         customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+        payment_method: row.payment_method || null,
       }));
       if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
