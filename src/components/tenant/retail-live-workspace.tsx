@@ -255,6 +255,7 @@ export function RetailLiveWorkspace({
       {/* Workstation Header (hidden on POS for zero-scroll viewport fit) */}
       {activeTab !== 'pos' && (
       <header className="print:hidden flex flex-col gap-4 border-b border-brand-line pb-4 sm:flex-row sm:items-center sm:justify-between">
+        {activeTab !== 'inventory' && (
         <div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-brand-blue">
@@ -272,6 +273,7 @@ export function RetailLiveWorkspace({
             Operating Branch: <strong className="text-slate-700">{activeBranchName}</strong>
           </p>
         </div>
+        )}
 
         {/* Tab Switcher & Branch Selector */}
         <div className="flex flex-wrap items-center gap-3">
@@ -440,7 +442,7 @@ export function RetailLiveWorkspace({
                 <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
                   type="search"
-                  placeholder="Search inventory by product name, SKU, barcode, or category..."
+                  placeholder="Search product, SKU, or barcode..."
                   value={inventorySearch}
                   onChange={(e) => setInventorySearch(e.target.value)}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:bg-white"
@@ -474,12 +476,12 @@ export function RetailLiveWorkspace({
 
             <div className="flex flex-wrap items-center gap-1.5">
               {([
-                ['all', 'All Stock'],
-                ['low', 'Low Stock (1–5)'],
-                ['out', 'Out of Stock'],
+                ['all', 'All'],
+                ['low', 'Low'],
+                ['out', 'Out'],
                 ['negative', 'Negative'],
-                ['errors', 'Has Errors (!)'],
-                ['expiring', 'Expiring Soon'],
+                ['errors', 'Errors'],
+                ['expiring', 'Expiring'],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
