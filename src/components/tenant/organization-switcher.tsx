@@ -57,19 +57,21 @@ export function OrganizationSwitcher({
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-h-11 max-w-full items-center gap-2.5 border border-brand-line bg-white px-3 text-sm text-brand-navy hover:bg-slate-50"
+        className="flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl border border-sky-100 bg-sky-50/70 px-3 text-sm text-brand-navy hover:bg-sky-50 transition cursor-pointer"
         aria-expanded={isOpen}
         aria-controls={panelId}
       >
-        <span className="flex h-5 w-5 items-center justify-center rounded-none bg-blue-50 text-blue-700 border border-blue-200/60 font-bold text-[10px]">
-          {currentOrgName.slice(0, 2).toUpperCase()}
+        <span className="flex items-center gap-2.5 min-w-0">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white font-bold text-[10px]">
+            {currentOrgName.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="truncate max-w-[160px] font-semibold">{currentOrgName}</span>
         </span>
-        <span className="truncate max-w-[220px] font-medium">{currentOrgName}</span>
-        <ChevronsUpDown className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+        <ChevronsUpDown className="h-3.5 w-3.5 text-sky-600 shrink-0" />
       </button>
 
       {isOpen && (
-        <div id={panelId} className="absolute left-0 z-50 mt-1 w-72 max-w-[calc(100vw-40px)] border border-brand-line bg-white py-2 shadow-lg" aria-label="Workspaces">
+        <div id={panelId} className="absolute left-0 z-50 mt-1.5 w-72 max-w-[calc(100vw-40px)] rounded-2xl border border-sky-100 bg-white py-2 shadow-lg" aria-label="Workspaces">
           <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
             Workspaces ({organizations.length})
           </div>
