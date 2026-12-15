@@ -61,7 +61,7 @@ export function RetailLiveWorkspace({
   organizationName,
   branchId,
   branches,
-  products,
+  products: initialProducts,
   dashboard,
   isOwner = false,
   inventoryPermission = true,
@@ -95,6 +95,10 @@ export function RetailLiveWorkspace({
   hideTabSwitcher?: boolean;
 }) {
   const router = useRouter();
+  const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  React.useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
   const [activeTab, setActiveTab] = React.useState<WorkstationTab>(initialTab);
   const [notice, setNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(
     null
@@ -629,13 +633,18 @@ export function RetailLiveWorkspace({
             setAddStockTarget(null);
           }}
           onSuccess={({ productName, newQty }) => {
+            const targetId = addStockTarget?.id;
+            if (targetId) {
+              setProducts((prev) =>
+                prev.map((p) => (p.id === targetId ? { ...p, quantity: newQty } : p))
+              );
+            }
             setAddStockOpen(false);
             setAddStockTarget(null);
             setNotice({
               kind: 'success',
               message: `Stock added to “${productName}”. New balance: ${newQty} units.`,
             });
-            router.refresh();
           }}
         />
       )}
@@ -659,13 +668,18 @@ export function RetailLiveWorkspace({
             setStockRemovalTarget(null);
           }}
           onSuccess={({ productName, newQty }) => {
+            const targetId = stockRemovalTarget?.id;
+            if (targetId) {
+              setProducts((prev) =>
+                prev.map((p) => (p.id === targetId ? { ...p, quantity: newQty } : p))
+              );
+            }
             setStockRemovalOpen(false);
             setStockRemovalTarget(null);
             setNotice({
               kind: 'success',
               message: `Stock removed from “${productName}”. New balance: ${newQty} units.`,
             });
-            router.refresh();
           }}
         />
       )}
@@ -689,13 +703,13 @@ export function RetailLiveWorkspace({
             setPrefillBarcode('');
           }}
           onSuccess={(newProduct) => {
+            setProducts((prev) => [newProduct, ...prev]);
             setAddProductOpen(false);
             setPrefillBarcode('');
             setNotice({
               kind: 'success',
               message: `Product “${newProduct.name}” created successfully.`,
             });
-            router.refresh();
           }}
         />
       )}
@@ -716,12 +730,14 @@ export function RetailLiveWorkspace({
           categories={categories.filter((c) => c !== 'All')}
           onClose={() => setEditProductTarget(null)}
           onSuccess={(updatedProduct) => {
+            setProducts((prev) =>
+              prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
+            );
             setEditProductTarget(null);
             setNotice({
               kind: 'success',
               message: `Product “${updatedProduct.name}” updated successfully.`,
             });
-            router.refresh();
           }}
         />
       )}
@@ -740,12 +756,14 @@ export function RetailLiveWorkspace({
           product={deactivateTarget}
           onClose={() => setDeactivateTarget(null)}
           onSuccess={() => {
+            const removedId = deactivateTarget.id;
+            const removedName = deactivateTarget.name;
+            setProducts((prev) => prev.filter((p) => p.id !== removedId));
             setDeactivateTarget(null);
             setNotice({
               kind: 'success',
-              message: `Product “${deactivateTarget.name}” removed from active catalog.`,
+              message: `Product “${removedName}” removed from active catalog.`,
             });
-            router.refresh();
           }}
         />
       )}
