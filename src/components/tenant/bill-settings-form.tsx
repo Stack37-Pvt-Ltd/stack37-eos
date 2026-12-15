@@ -209,23 +209,23 @@ export function BillSettingsForm({
         {/* Bottom Margin */}
         <div className="space-y-1.5">
           <label htmlFor="bill-bottom-margin" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-            Bottom Feed Margin (mm)
+            Bottom Feed Margin (cm)
           </label>
           <input
             id="bill-bottom-margin"
             type="number"
-            min={0}
-            max={60}
-            step={1}
-            value={bottomMarginMm}
+            min={-6}
+            max={10}
+            step={0.1}
+            value={Number((bottomMarginMm / 10).toFixed(1))}
             onChange={(e) => {
-              setBottomMarginMm(Number(e.target.value));
+              setBottomMarginMm(Math.round(Number(e.target.value) * 10));
               setSaved(false);
             }}
             className="w-32 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
           />
           <p className="text-[11px] text-slate-500">
-            Extra paper feed below the barcode so the printer&apos;s tear bar never cuts through it (default: 24 mm).
+            Extra paper feed below the barcode so the printer&apos;s tear bar never cuts through it (default: 2.4 cm; supports negative values).
           </p>
         </div>
 
