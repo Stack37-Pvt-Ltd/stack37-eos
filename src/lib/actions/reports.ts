@@ -18,19 +18,27 @@ export async function getRetailReportAction(
 ): Promise<{ data?: RetailReportData; error?: string }> {
   try {
     const supabase = await createClient();
-    let query = supabase
-      .from('retail_sales')
-      .select(
-        'id, total, discount_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
-      )
-      .eq('organization_id', organizationId)
-      .neq('status', 'voided');
+    const rows: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      let query = supabase
+        .from('retail_sales')
+        .select(
+          'id, total, discount_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
+        )
+        .eq('organization_id', organizationId)
+        .neq('status', 'voided')
+        .order('created_at', { ascending: false })
+        .range(from, from + 999);
 
-    if (startIso) query = query.gte('created_at', startIso);
-    if (endIso) query = query.lte('created_at', endIso);
+      if (startIso) query = query.gte('created_at', startIso);
+      if (endIso) query = query.lte('created_at', endIso);
 
-    const { data: rows, error } = await query;
-    if (error) return { error: error.message };
+      const { data: batch, error } = await query;
+      if (error) return { error: error.message };
+      if (!batch || batch.length === 0) break;
+      rows.push(...batch);
+      if (batch.length < 1000) break;
+    }
 
     let totalSales = 0;
     let totalCost = 0;
