@@ -74,9 +74,15 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
 
   const loadCreditSummary = React.useCallback(async () => {
     if (!canRead) return;
+    const creditCacheKey = `customers_credit:${organizationId}`;
+    const cached = await idbGet<CreditSummary>(creditCacheKey);
+    if (cached) {
+      setCreditSummary(cached);
+    }
     const res = await getCreditSummaryAction(organizationId);
     if (res.success && res.data) {
       setCreditSummary(res.data);
+      await idbSet(creditCacheKey, res.data);
     }
   }, [canRead, organizationId]);
 
