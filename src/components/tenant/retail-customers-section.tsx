@@ -73,6 +73,25 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [isHydrated, setIsHydrated] = React.useState(initialCustomers.length > 0);
   const searchSequence = React.useRef(0);
 
+  React.useLayoutEffect(() => {
+    try {
+      const rawCust = window.localStorage.getItem(`customers_sync:${organizationId}`);
+      if (rawCust) {
+        const parsed = JSON.parse(rawCust) as RetailCustomer[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCustomers(parsed);
+          setIsHydrated(true);
+        }
+      }
+      const rawCredit = window.localStorage.getItem(`customers_credit_sync:${organizationId}`);
+      if (rawCredit) {
+        setCreditSummary(JSON.parse(rawCredit) as CreditSummary);
+      }
+    } catch {
+      // Ignore storage/parse errors
+    }
+  }, [organizationId]);
+
   const loadCreditSummary = React.useCallback(async () => {
     if (!canRead) return;
     const creditCacheKey = `customers_credit:${organizationId}`;
@@ -84,6 +103,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
     if (res.success && res.data) {
       setCreditSummary(res.data);
       await idbSet(creditCacheKey, res.data);
+      try { window.localStorage.setItem(`customers_credit_sync:${organizationId}`, JSON.stringify(res.data)); } catch {}
     }
   }, [canRead, organizationId]);
 
@@ -125,6 +145,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
       setCustomers(result.data);
       setIsHydrated(true);
       await idbSet(cacheKey, { fingerprint: remoteFingerprint, customers: result.data });
+      try { window.localStorage.setItem(`customers_sync:${organizationId}`, JSON.stringify(result.data)); } catch {}
     } catch {
       if (sequence === searchSequence.current) {
         setError('Customer records could not be loaded. Refresh and try again.');
