@@ -36,9 +36,20 @@ export default async function ReportsPage(props: {
           totalSales: 0,
           totalNetProfit: 0,
           orderCount: 0,
+          aov: 0,
+          totalDiscounts: 0,
+          voidedCount: 0,
+          voidedAmount: 0,
+          refundedAmount: 0,
           topCustomers: [],
           topProducts: [],
           topPaymentMethods: [],
+          dailyPayments: [],
+          salesByCashier: [],
+          stockValueCost: 0,
+          stockValueRetail: 0,
+          lowStockItems: [],
+          expiringBatches: [],
         }
       }
     />

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BarChart3, CreditCard, DollarSign, Package, TrendingUp, Users } from 'lucide-react';
+import { AlertTriangle, BarChart3, Clock, CreditCard, DollarSign, Download, Package, TrendingUp, Users } from 'lucide-react';
 import { getRetailReportAction, type RetailReportData } from '../../lib/actions/reports';
 
 type PresetKey =
@@ -120,14 +120,58 @@ export function RetailReportsView({
     }
   }
 
+  function downloadCsv() {
+    const lines: string[] = [
+      'Section,Label,Count/Qty,Amount',
+      `Summary,Total Sales,${report.orderCount},${report.totalSales.toFixed(2)}`,
+      `Summary,Total Sales Profit,${report.orderCount},${report.totalNetProfit.toFixed(2)}`,
+      `Summary,Average Order Value (AOV),1,${report.aov.toFixed(2)}`,
+      `Summary,Total Discounts Given,,${report.totalDiscounts.toFixed(2)}`,
+      `Summary,Voided Bills,${report.voidedCount},${report.voidedAmount.toFixed(2)}`,
+      `Summary,Refunded Amount,,${report.refundedAmount.toFixed(2)}`,
+      `Inventory,Stock Value (Cost),,"${report.stockValueCost.toFixed(2)}"`,
+      `Inventory,Stock Value (Retail),,"${report.stockValueRetail.toFixed(2)}"`,
+      ...report.topPaymentMethods.map((m) => `Payment Method,${m.method},${m.count},${m.total.toFixed(2)}`),
+      ...report.dailyPayments.map((d) => `Daily Sales,${d.date},,${d.total.toFixed(2)}`),
+      ...report.salesByCashier.map((c) => `Cashier,"${c.cashier.replace(/"/g, '""')}",${c.orders},${c.total.toFixed(2)}`),
+      ...report.topCustomers.map((c) => `Top Customer,"${c.name.replace(/"/g, '""')}",${c.orders},${c.total.toFixed(2)}`),
+      ...report.topProducts.map((p) => `Top Product,"${p.name.replace(/"/g, '""')}",${p.quantity},${p.revenue.toFixed(2)}`),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stackies-report-${preset}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const allDailyMethods = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const d of report.dailyPayments) {
+      for (const k of Object.keys(d.methods)) set.add(k);
+    }
+    return Array.from(set);
+  }, [report.dailyPayments]);
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-sky-600" />
           <h1 className="text-lg font-bold text-slate-900">Reports</h1>
         </div>
-        {loading && <span className="text-xs text-slate-500">Updating...</span>}
+        <div className="flex items-center gap-2">
+          {loading && <span className="text-xs text-slate-500">Updating...</span>}
+          <button
+            type="button"
+            onClick={downloadCsv}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50 cursor-pointer transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Download CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Minimal Time Filter Bar */}
@@ -212,13 +256,13 @@ export function RetailReportsView({
       </div>
 
       {/* KPI Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>TOTAL SALES</span>
             <DollarSign className="w-4 h-4 text-sky-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">
+          <div className="mt-2 text-xl font-bold text-slate-900">
             {currency} {report.totalSales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-xs text-slate-500">{report.orderCount} orders</div>
@@ -229,10 +273,34 @@ export function RetailReportsView({
             <span>TOTAL SALES PROFIT</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-700">
+          <div className="mt-2 text-xl font-bold text-emerald-700">
             {currency} {report.totalNetProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-xs text-slate-500">Sales minus product cost</div>
+        </div>
+
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">AVG ORDER VALUE</div>
+          <div className="mt-2 text-xl font-bold text-slate-900">
+            {currency} {report.aov.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">Per order average</div>
+        </div>
+
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">DISCOUNTS GIVEN</div>
+          <div className="mt-2 text-xl font-bold text-amber-700">
+            {currency} {report.totalDiscounts.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">Total markdowns</div>
+        </div>
+
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">VOIDED / REFUNDED</div>
+          <div className="mt-2 text-xl font-bold text-rose-700">
+            {currency} {(report.voidedAmount + report.refundedAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="mt-1 text-xs text-slate-500">{report.voidedCount} voided bills</div>
         </div>
       </div>
 
@@ -307,6 +375,129 @@ export function RetailReportsView({
                   <div className="font-bold text-slate-900 shrink-0">
                     {currency} {m.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Daily Payment Methods Breakdown */}
+      <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <CreditCard className="w-4 h-4 text-sky-600" />
+          <span>Daily Payment Methods Breakdown</span>
+        </div>
+        {report.dailyPayments.length === 0 ? (
+          <p className="text-xs text-slate-400 py-4 text-center">No daily sales in this period.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                  <th className="py-2 pr-3">Date</th>
+                  {allDailyMethods.map((m) => (
+                    <th key={m} className="py-2 px-2 capitalize">{m.replace('_', ' ')}</th>
+                  ))}
+                  <th className="py-2 pl-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {report.dailyPayments.map((d) => (
+                  <tr key={d.date}>
+                    <td className="py-2 pr-3 font-semibold text-slate-800">{d.date}</td>
+                    {allDailyMethods.map((m) => (
+                      <td key={m} className="py-2 px-2 text-slate-600">
+                        {(d.methods[m] || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                    ))}
+                    <td className="py-2 pl-2 text-right font-bold text-slate-900">
+                      {currency} {d.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Cashier Sales + Stock Value & Health */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        {/* Sales by Cashier */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Users className="w-4 h-4 text-sky-600" />
+            <span>Sales by Cashier</span>
+          </div>
+          {report.salesByCashier.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No cashier sales in this period.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {report.salesByCashier.map((c, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-slate-800">{c.cashier}</div>
+                    <div className="text-[11px] text-slate-400">{c.orders} orders</div>
+                  </div>
+                  <div className="font-bold text-slate-900">
+                    {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Low Stock / Out of Stock */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <span>Low / Out of Stock</span>
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Stock: {currency} {report.stockValueCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} cost / {report.stockValueRetail.toLocaleString(undefined, { maximumFractionDigits: 0 })} retail
+            </span>
+          </div>
+          {report.lowStockItems.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">All products are well stocked.</p>
+          ) : (
+            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+              {report.lowStockItems.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold text-slate-800 truncate">{item.name}</div>
+                    <div className="text-[11px] text-slate-400">{item.sku}</div>
+                  </div>
+                  <span className={`font-bold shrink-0 ${item.quantity <= 0 ? 'text-rose-600' : 'text-amber-600'}`}>
+                    {item.quantity} left
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Expiring Soon Batches */}
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Clock className="w-4 h-4 text-rose-600" />
+            <span>Expiring Soon (30d)</span>
+          </div>
+          {report.expiringBatches.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No batches expiring within 30 days.</p>
+          ) : (
+            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+              {report.expiringBatches.map((b, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold text-slate-800 truncate">{b.name}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {b.batchCode ? `${b.batchCode} · ` : ''}Exp: {b.expiryDate}
+                    </div>
+                  </div>
+                  <span className="font-bold text-rose-600 shrink-0">{b.quantity} qty</span>
                 </div>
               ))}
             </div>
