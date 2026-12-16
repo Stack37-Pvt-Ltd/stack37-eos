@@ -106,6 +106,7 @@ export function RetailReportsView({
   const [customTo, setCustomTo] = React.useState('');
   const [report, setReport] = React.useState<RetailReportData>(initialReport);
   const [loading, setLoading] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'daily' | 'inventory' | 'cashiers'>('overview');
   const [invTab, setInvTab] = React.useState<'low' | 'out' | 'negative' | 'errors' | 'expiring'>('low');
 
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
@@ -305,159 +306,157 @@ export function RetailReportsView({
         </div>
       </div>
 
-      {/* Top Lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* Top Customers */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Users className="w-4 h-4 text-sky-600" />
-            <span>Top Customers</span>
-          </div>
-          {report.topCustomers.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">No customer sales in this period.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {report.topCustomers.map((c, idx) => (
-                <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">{c.name}</div>
-                    <div className="text-[11px] text-slate-400">{c.orders} orders</div>
-                  </div>
-                  <div className="font-bold text-slate-900 shrink-0">
-                    {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      {/* Segmented Section Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-sky-100 bg-white p-1.5 shadow-2xs w-fit">
+        {([
+          { id: 'overview', label: 'Overview' },
+          { id: 'daily', label: 'Daily Breakdown' },
+          { id: 'inventory', label: 'Inventory Health' },
+          { id: 'cashiers', label: 'Cashiers' },
+        ] as const).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+              activeTab === t.id
+                ? 'bg-sky-600 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-        {/* Top Selling Products */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Package className="w-4 h-4 text-sky-600" />
-            <span>Top Selling Products</span>
-          </div>
-          {report.topProducts.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">No products sold in this period.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {report.topProducts.map((p, idx) => (
-                <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">{p.name}</div>
-                    <div className="text-[11px] text-slate-400">{p.quantity} sold</div>
-                  </div>
-                  <div className="font-bold text-slate-900 shrink-0">
-                    {currency} {p.revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-              ))}
+      {/* Tab 1: Overview (Top 5) */}
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Users className="w-4 h-4 text-sky-600" />
+              <span>Top Customers</span>
             </div>
-          )}
-        </div>
+            {report.topCustomers.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">No customer sales in this period.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {report.topCustomers.slice(0, 5).map((c, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                    <div className="min-w-0 pr-2">
+                      <div className="font-semibold text-slate-800 truncate">{c.name}</div>
+                      <div className="text-[11px] text-slate-400">{c.orders} orders</div>
+                    </div>
+                    <div className="font-bold text-slate-900 tabular-nums shrink-0">
+                      {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        {/* Top Payment Methods */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Package className="w-4 h-4 text-sky-600" />
+              <span>Top Selling Products</span>
+            </div>
+            {report.topProducts.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">No products sold in this period.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {report.topProducts.slice(0, 5).map((p, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                    <div className="min-w-0 pr-2">
+                      <div className="font-semibold text-slate-800 truncate">{p.name}</div>
+                      <div className="text-[11px] text-slate-400">{p.quantity} sold</div>
+                    </div>
+                    <div className="font-bold text-slate-900 tabular-nums shrink-0">
+                      {currency} {p.revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <CreditCard className="w-4 h-4 text-sky-600" />
+              <span>Top Payment Methods</span>
+            </div>
+            {report.topPaymentMethods.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">No payments in this period.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {report.topPaymentMethods.map((m, idx) => (
+                  <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                    <div>
+                      <div className="font-semibold text-slate-800 capitalize">{m.method.replace('_', ' ')}</div>
+                      <div className="text-[11px] text-slate-400">{m.count} transactions</div>
+                    </div>
+                    <div className="font-bold text-slate-900 tabular-nums shrink-0">
+                      {currency} {m.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Daily Payment Methods Breakdown */}
+      {activeTab === 'daily' && (
         <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
             <CreditCard className="w-4 h-4 text-sky-600" />
-            <span>Top Payment Methods</span>
+            <span>Daily Payment Methods Breakdown</span>
           </div>
-          {report.topPaymentMethods.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">No payments in this period.</p>
+          {report.dailyPayments.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No daily sales in this period.</p>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {report.topPaymentMethods.map((m, idx) => (
-                <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                  <div>
-                    <div className="font-semibold text-slate-800 capitalize">{m.method.replace('_', ' ')}</div>
-                    <div className="text-[11px] text-slate-400">{m.count} transactions</div>
-                  </div>
-                  <div className="font-bold text-slate-900 shrink-0">
-                    {currency} {m.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Daily Payment Methods Breakdown */}
-      <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <CreditCard className="w-4 h-4 text-sky-600" />
-          <span>Daily Payment Methods Breakdown</span>
-        </div>
-        {report.dailyPayments.length === 0 ? (
-          <p className="text-xs text-slate-400 py-4 text-center">No daily sales in this period.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                  <th className="py-2 pr-3">Date</th>
-                  {allDailyMethods.map((m) => (
-                    <th key={m} className="py-2 px-2 capitalize">{m.replace('_', ' ')}</th>
-                  ))}
-                  <th className="py-2 pl-2 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {report.dailyPayments.map((d) => (
-                  <tr key={d.date}>
-                    <td className="py-2 pr-3 font-semibold text-slate-800">{d.date}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                    <th className="py-2 pr-3">Date</th>
                     {allDailyMethods.map((m) => (
-                      <td key={m} className="py-2 px-2 text-slate-600">
-                        {(d.methods[m] || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </td>
+                      <th key={m} className="py-2 px-2 capitalize">{m.replace('_', ' ')}</th>
                     ))}
-                    <td className="py-2 pl-2 text-right font-bold text-slate-900">
-                      {currency} {d.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
+                    <th className="py-2 pl-2 text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Cashier Sales + Stock Value & Health */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* Sales by Cashier */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Users className="w-4 h-4 text-sky-600" />
-            <span>Sales by Cashier</span>
-          </div>
-          {report.salesByCashier.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">No cashier sales in this period.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {report.salesByCashier.map((c, idx) => (
-                <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                  <div>
-                    <div className="font-semibold text-slate-800">{c.cashier}</div>
-                    <div className="text-[11px] text-slate-400">{c.orders} orders</div>
-                  </div>
-                  <div className="font-bold text-slate-900">
-                    {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </div>
-                </div>
-              ))}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {report.dailyPayments.map((d) => (
+                    <tr key={d.date}>
+                      <td className="py-2 pr-3 font-semibold text-slate-800">{d.date}</td>
+                      {allDailyMethods.map((m) => (
+                        <td key={m} className="py-2 px-2 text-slate-600 tabular-nums">
+                          {(d.methods[m] || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                      ))}
+                      <td className="py-2 pl-2 text-right font-bold text-slate-900 tabular-nums">
+                        {currency} {d.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
+      )}
 
-        {/* Inventory Health (5 Exact Inventory Filter Pills) */}
-        <div className="lg:col-span-2 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
+      {/* Tab 3: Inventory Health */}
+      {activeTab === 'inventory' && (
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
               <span>Inventory Health</span>
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-slate-500 tabular-nums">
               Stock: {currency} {report.stockValueCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} cost / {report.stockValueRetail.toLocaleString(undefined, { maximumFractionDigits: 0 })} retail
             </span>
           </div>
@@ -490,20 +489,47 @@ export function RetailReportsView({
           {report.inventoryHealth[invTab].length === 0 ? (
             <p className="text-xs text-slate-400 py-6 text-center">No items in this category.</p>
           ) : (
-            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
               {report.inventoryHealth[invTab].map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between py-2 text-xs">
                   <div className="min-w-0 pr-2">
                     <div className="font-semibold text-slate-800 truncate">{item.name}</div>
                     <div className="text-[11px] text-slate-400">{item.sku}</div>
                   </div>
-                  <span className="font-bold text-slate-700 shrink-0">{item.detail}</span>
+                  <span className="font-bold text-slate-700 tabular-nums shrink-0">{item.detail}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
-      </div>
+      )}
+
+      {/* Tab 4: Sales by Cashier */}
+      {activeTab === 'cashiers' && (
+        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5 max-w-lg">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Users className="w-4 h-4 text-sky-600" />
+            <span>Sales by Cashier</span>
+          </div>
+          {report.salesByCashier.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No cashier sales in this period.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {report.salesByCashier.map((c, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-slate-800">{c.cashier}</div>
+                    <div className="text-[11px] text-slate-400">{c.orders} orders</div>
+                  </div>
+                  <div className="font-bold text-slate-900 tabular-nums">
+                    {currency} {c.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
