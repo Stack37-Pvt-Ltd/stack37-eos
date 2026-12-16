@@ -12,7 +12,7 @@ import {
 } from '../../lib/actions/sales-manager';
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
-import { idbSet } from '../../lib/cache/idb-cache';
+import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
@@ -114,9 +114,19 @@ export function DailySalesLog({
   todayRefundsTotal?: number;
   todayCashRefundsTotal?: number;
 }) {
+  const [activeSales, setActiveSales] = React.useState<DailySaleEntry[]>(sales);
+  const [activeDate, setActiveDate] = React.useState(selectedDate);
+  const [activeBranch, setActiveBranch] = React.useState(selectedBranchId);
+
   React.useEffect(() => {
-    void idbSet(`sales:${organizationId}:${selectedBranchId}:${selectedDate}`, sales);
-  }, [sales, organizationId, selectedBranchId, selectedDate]);
+    setActiveSales(sales);
+    setActiveDate(selectedDate);
+    setActiveBranch(selectedBranchId);
+  }, [sales, selectedDate, selectedBranchId]);
+
+  React.useEffect(() => {
+    void idbSet(`sales:${organizationId}:${activeBranch}:${activeDate}`, activeSales);
+  }, [activeSales, organizationId, activeBranch, activeDate]);
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
@@ -294,7 +304,15 @@ export function DailySalesLog({
     return qs ? `${pathname}?${qs}` : pathname;
   }
 
-  function updateFilters(nextDate: string, nextBranch: string) {
+  async function updateFilters(nextDate: string, nextBranch: string) {
+    const cached = await idbGet<DailySaleEntry[]>(`sales:${organizationId}:${nextBranch}:${nextDate}`);
+    if (cached) {
+      setActiveSales(cached);
+      setActiveDate(nextDate);
+      setActiveBranch(nextBranch);
+      window.history.replaceState(null, '', buildUrl(nextDate, nextBranch));
+      return;
+    }
     startTransition(() => {
       router.push(buildUrl(nextDate, nextBranch));
     });
