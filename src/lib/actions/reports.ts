@@ -286,12 +286,8 @@ export async function getRetailReportAction(
         voidedCount,
         voidedAmount,
         refundedAmount,
-        topCustomers: Array.from(customerMap.values())
-          .sort((a, b) => b.total - a.total)
-          .slice(0, 10),
-        topProducts: Array.from(productMap.values())
-          .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
-          .slice(0, 10),
+        topCustomers: Array.from(customerMap.values()).sort((a, b) => b.total - a.total),
+        topProducts: Array.from(productMap.values()).sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue),
         topPaymentMethods: Array.from(paymentMap.values()).sort((a, b) => b.total - a.total),
         dailyPayments: Array.from(dailyMap.values()).sort((a, b) => b.date.localeCompare(a.date)),
         salesByCashier,
