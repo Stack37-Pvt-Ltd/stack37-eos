@@ -111,6 +111,7 @@ export function RetailReportsView({
   const [invTab, setInvTab] = React.useState<'low' | 'out' | 'negative' | 'errors' | 'expiring'>('low');
   const [showAllCustomers, setShowAllCustomers] = React.useState(false);
   const [showAllProducts, setShowAllProducts] = React.useState(false);
+  const [showAllInv, setShowAllInv] = React.useState(false);
 
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
     setPreset(nextPreset);
@@ -504,9 +505,20 @@ export function RetailReportsView({
               <AlertTriangle className="w-4 h-4 text-amber-600" />
               <span>Inventory Health</span>
             </div>
-            <span className="text-[11px] text-slate-500 tabular-nums">
-              Stock: {currency} {report.stockValueCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} cost / {report.stockValueRetail.toLocaleString(undefined, { maximumFractionDigits: 0 })} retail
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-slate-500 tabular-nums">
+                Stock: {currency} {report.stockValueCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} cost / {report.stockValueRetail.toLocaleString(undefined, { maximumFractionDigits: 0 })} retail
+              </span>
+              {report.inventoryHealth[invTab].length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllInv((v) => !v)}
+                  className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+                >
+                  {showAllInv ? 'Show top 5' : `Show all (${report.inventoryHealth[invTab].length})`}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -537,8 +549,8 @@ export function RetailReportsView({
           {report.inventoryHealth[invTab].length === 0 ? (
             <p className="text-xs text-slate-400 py-6 text-center">No items in this category.</p>
           ) : (
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-              {report.inventoryHealth[invTab].map((item, idx) => (
+            <div className={`divide-y divide-slate-100 ${showAllInv ? 'max-h-80 overflow-y-auto pr-1' : ''}`}>
+              {(showAllInv ? report.inventoryHealth[invTab] : report.inventoryHealth[invTab].slice(0, 5)).map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between py-2 text-xs">
                   <div className="min-w-0 pr-2">
                     <div className="font-semibold text-slate-800 truncate">{item.name}</div>
