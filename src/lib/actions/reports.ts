@@ -151,14 +151,14 @@ export async function getRetailReportAction(
 
     const { data: invRows } = await supabase
       .from('branch_inventory')
-      .select('quantity, products(name, sku, cost_price, selling_price)')
+      .select('quantity, products(name, sku, cost_price, selling_price, is_active)')
       .eq('organization_id', organizationId)
-      .limit(2000);
+      .limit(5000);
 
     for (const r of (invRows || []) as any[]) {
       const qty = Number(r.quantity || 0);
       const prod = Array.isArray(r.products) ? r.products[0] : r.products;
-      if (!prod) continue;
+      if (!prod || prod.is_active === false) continue;
       if (qty > 0) {
         stockValueCost += qty * Number(prod.cost_price || 0);
         stockValueRetail += qty * Number(prod.selling_price || 0);
@@ -169,28 +169,31 @@ export async function getRetailReportAction(
     }
     lowStockItems.sort((a, b) => a.quantity - b.quantity);
 
-    // Expiring soon batches (next 30 days)
-    const todayStr = dateFmt.format(new Date());
+    // Expiring soon & expired batches (up to next 30 days)
     const in30DaysStr = dateFmt.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
     const { data: batchRows } = await supabase
       .from('inventory_batches')
-      .select('expiry_date, quantity, products(name)')
+      .select('expiry_date, quantity, products(name, is_active)')
       .eq('organization_id', organizationId)
       .gt('quantity', 0)
-      .gte('expiry_date', todayStr)
       .lte('expiry_date', in30DaysStr)
       .order('expiry_date', { ascending: true })
       .limit(25);
 
-    const expiringBatches = ((batchRows || []) as any[]).map((b) => {
-      const prod = Array.isArray(b.products) ? b.products[0] : b.products;
-      return {
-        name: prod?.name || 'Unknown',
-        batchCode: null,
-        expiryDate: b.expiry_date,
-        quantity: Number(b.quantity || 0),
-      };
-    });
+    const expiringBatches = ((batchRows || []) as any[])
+      .filter((b) => {
+        const prod = Array.isArray(b.products) ? b.products[0] : b.products;
+        return prod && prod.is_active !== false;
+      })
+      .map((b) => {
+        const prod = Array.isArray(b.products) ? b.products[0] : b.products;
+        return {
+          name: prod?.name || 'Unknown',
+          batchCode: null,
+          expiryDate: b.expiry_date,
+          quantity: Number(b.quantity || 0),
+        };
+      });
 
     const totalNetProfit = totalSales - totalCost;
     const aov = orderCount > 0 ? totalSales / orderCount : 0;
