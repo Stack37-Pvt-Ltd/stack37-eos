@@ -388,15 +388,22 @@ function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: Tea
 
   return <Modal title="Invite employee" onClose={onClose}><p className="mb-5 text-sm text-slate-600">Choose a role, branch, and feature permissions for their access.</p><form className="space-y-4" onSubmit={async (event) => { event.preventDefault(); if (busy) return; setError(''); if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter a valid work email.'); return; } if (!roleId || !branchId) { setError('Choose an available role and branch.'); return; } const result = await onSubmit({ email: email.trim().toLowerCase(), roleId, branchId, features: selectedFeatures }); if (!result.success) setError(result.error || 'The invitation could not be sent.'); }}>
     <Input label="Work email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" />
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => handleRoleChange(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+    <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Role<select value={roleId} onChange={(event) => handleRoleChange(event.target.value)} required className="min-h-11 w-full rounded-xl border border-sky-100 bg-sky-50/30 px-3.5 text-sm font-normal text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+    <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full rounded-xl border border-sky-100 bg-sky-50/30 px-3.5 text-sm font-normal text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-slate-700">Feature Access (Tick On / Off)</span>
-      <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Feature Access (Tick On / Off)</span>
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-sky-100 bg-sky-50/20 p-3">
         {FEATURE_TOGGLES.map((f) => {
           const checked = selectedFeatures.includes(f.id);
           return (
-            <label key={f.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <label
+              key={f.id}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer transition ${
+                checked
+                  ? 'border-sky-300 bg-sky-50/80 text-sky-900'
+                  : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={checked}
@@ -405,7 +412,7 @@ function InviteDialog({ roles, branches, busy, onClose, onSubmit }: { roles: Tea
                     e.target.checked ? [...prev, f.id] : prev.filter((x) => x !== f.id)
                   )
                 }
-                className="h-4 w-4 accent-brand-blue"
+                className="h-4 w-4 rounded accent-sky-600"
               />
               <span>{f.label}</span>
             </label>
@@ -440,20 +447,27 @@ function AssignmentDialog({ member, roles, branches, busy, onClose, onSave }: {
       const result = await onSave({ roleId, branchId, features: selectedFeatures });
       if (!result.success) setError(result.error || 'The assignment could not be saved.');
     }}>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Role<select value={roleId} onChange={(event) => {
+      <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Role<select value={roleId} onChange={(event) => {
         const nextRoleId = event.target.value;
         setRoleId(nextRoleId);
         const rName = (roles.find((r) => r.id === nextRoleId)?.name || '').toLowerCase();
         if (ROLE_DEFAULT_FEATURES[rName]) setSelectedFeatures(ROLE_DEFAULT_FEATURES[rName]);
-      }} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-blue">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+      }} required className="min-h-11 w-full rounded-xl border border-sky-100 bg-sky-50/30 px-3.5 text-sm font-normal text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+      <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Operating branch<select value={branchId} onChange={(event) => setBranchId(event.target.value)} required className="min-h-11 w-full rounded-xl border border-sky-100 bg-sky-50/30 px-3.5 text-sm font-normal text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
       <div className="space-y-2">
-        <span className="block text-sm font-medium text-slate-700">Feature Access (Tick On / Off)</span>
-        <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Feature Access (Tick On / Off)</span>
+        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-sky-100 bg-sky-50/20 p-3">
           {FEATURE_TOGGLES.map((f) => {
             const checked = selectedFeatures.includes(f.id);
             return (
-              <label key={f.id} className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+              <label
+                key={f.id}
+                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer select-none transition ${
+                  checked
+                    ? 'border-sky-300 bg-sky-50/80 text-sky-900'
+                    : 'border-slate-200/80 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
                 <input
                   type="checkbox"
                   checked={checked}
@@ -462,7 +476,7 @@ function AssignmentDialog({ member, roles, branches, busy, onClose, onSave }: {
                       prev.includes(f.id) ? prev.filter((x) => x !== f.id) : [...prev, f.id]
                     )
                   }
-                  className="h-4 w-4 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                  className="h-4 w-4 rounded accent-sky-600"
                 />
                 <span>{f.label}</span>
               </label>
