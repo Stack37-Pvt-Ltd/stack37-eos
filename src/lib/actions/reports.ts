@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '../supabase/server';
+import { getStackiesAdminClient } from '../stackies/auth';
 
 export type InventoryHealthItem = {
   name: string;
@@ -45,7 +46,7 @@ export async function getRetailReportAction(
       let query = supabase
         .from('retail_sales')
         .select(
-          'id, created_at, total, discount_amount, refunded_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
+          'id, created_at, cashier_user_id, total, discount_amount, refunded_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
         )
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
@@ -94,7 +95,7 @@ export async function getRetailReportAction(
       const dayEntry = dailyMap.get(dayKey) || { date: dayKey, methods: {}, total: 0 };
       dayEntry.total += saleTotal;
 
-      const cashierId = 'POS';
+      const cashierId = row.cashier_user_id || 'unknown';
       const cPrev = cashierMap.get(cashierId) || { orders: 0, total: 0 };
       cPrev.orders += 1;
       cPrev.total += saleTotal;
@@ -147,9 +148,20 @@ export async function getRetailReportAction(
       dailyMap.set(dayKey, dayEntry);
     }
 
+    const cashierNameById = new Map<string, string>();
+    try {
+      const admin = getStackiesAdminClient();
+      const { data: usersData } = await admin.auth.admin.listUsers({ perPage: 200 });
+      for (const u of usersData?.users || []) {
+        const metaName = (u.user_metadata?.full_name || u.user_metadata?.name || '').trim();
+        const label = metaName || (u.email ? u.email.split('@')[0] : u.id.slice(0, 8));
+        cashierNameById.set(u.id, label);
+      }
+    } catch {}
+
     const salesByCashier = Array.from(cashierMap.entries())
-      .map(([, stats]) => ({
-        cashier: 'POS Counter',
+      .map(([id, stats]) => ({
+        cashier: cashierNameById.get(id) || (id === 'unknown' ? 'POS Counter' : id.slice(0, 8)),
         orders: stats.orders,
         total: stats.total,
       }))
