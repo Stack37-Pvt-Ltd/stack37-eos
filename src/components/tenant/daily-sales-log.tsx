@@ -12,6 +12,7 @@ import {
 } from '../../lib/actions/sales-manager';
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
+import { idbSet } from '../../lib/cache/idb-cache';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
@@ -113,6 +114,9 @@ export function DailySalesLog({
   todayRefundsTotal?: number;
   todayCashRefundsTotal?: number;
 }) {
+  React.useEffect(() => {
+    void idbSet(`sales:${organizationId}:${selectedBranchId}:${selectedDate}`, sales);
+  }, [sales, organizationId, selectedBranchId, selectedDate]);
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
