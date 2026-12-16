@@ -34,7 +34,7 @@ export async function getRetailReportAction(
       let query = supabase
         .from('retail_sales')
         .select(
-          'id, created_at, created_by, total, discount_amount, refunded_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
+          'id, created_at, total, discount_amount, refunded_amount, payment_method, status, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, line_total, products(cost_price)), retail_sale_tenders(payment_method, amount)'
         )
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
@@ -83,7 +83,7 @@ export async function getRetailReportAction(
       const dayEntry = dailyMap.get(dayKey) || { date: dayKey, methods: {}, total: 0 };
       dayEntry.total += saleTotal;
 
-      const cashierId = row.created_by || 'unknown';
+      const cashierId = 'POS';
       const cPrev = cashierMap.get(cashierId) || { orders: 0, total: 0 };
       cPrev.orders += 1;
       cPrev.total += saleTotal;
@@ -136,21 +136,9 @@ export async function getRetailReportAction(
       dailyMap.set(dayKey, dayEntry);
     }
 
-    // Resolve cashier names
-    const cashierNameById = new Map<string, string>();
-    const { data: members } = await supabase
-      .from('organization_members')
-      .select('user_id, email')
-      .eq('organization_id', organizationId);
-    for (const m of (members || []) as any[]) {
-      if (m.user_id && m.email) {
-        cashierNameById.set(m.user_id, String(m.email).split('@')[0]);
-      }
-    }
-
     const salesByCashier = Array.from(cashierMap.entries())
-      .map(([id, stats]) => ({
-        cashier: cashierNameById.get(id) || (id === 'unknown' ? 'System' : id.slice(0, 8)),
+      .map(([, stats]) => ({
+        cashier: 'POS Counter',
         orders: stats.orders,
         total: stats.total,
       }))
@@ -186,7 +174,7 @@ export async function getRetailReportAction(
     const in30DaysStr = dateFmt.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
     const { data: batchRows } = await supabase
       .from('inventory_batches')
-      .select('batch_code, expiry_date, quantity, products(name)')
+      .select('expiry_date, quantity, products(name)')
       .eq('organization_id', organizationId)
       .gt('quantity', 0)
       .gte('expiry_date', todayStr)
@@ -198,7 +186,7 @@ export async function getRetailReportAction(
       const prod = Array.isArray(b.products) ? b.products[0] : b.products;
       return {
         name: prod?.name || 'Unknown',
-        batchCode: b.batch_code || null,
+        batchCode: null,
         expiryDate: b.expiry_date,
         quantity: Number(b.quantity || 0),
       };
