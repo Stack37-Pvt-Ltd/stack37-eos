@@ -87,9 +87,9 @@ function formatPaymentMethod(method: string) {
 
 export function DailySalesLog({
   organizationId,
-  sales,
-  selectedDate,
-  selectedBranchId,
+  sales: initialSales,
+  selectedDate: initialDate,
+  selectedBranchId: initialBranchId,
   branches,
   currency,
   timeZone = 'Asia/Colombo',
@@ -114,19 +114,19 @@ export function DailySalesLog({
   todayRefundsTotal?: number;
   todayCashRefundsTotal?: number;
 }) {
-  const [activeSales, setActiveSales] = React.useState<DailySaleEntry[]>(sales);
-  const [activeDate, setActiveDate] = React.useState(selectedDate);
-  const [activeBranch, setActiveBranch] = React.useState(selectedBranchId);
+  const [sales, setSales] = React.useState<DailySaleEntry[]>(initialSales);
+  const [selectedDate, setSelectedDate] = React.useState(initialDate);
+  const [selectedBranchId, setSelectedBranchId] = React.useState(initialBranchId);
 
   React.useEffect(() => {
-    setActiveSales(sales);
-    setActiveDate(selectedDate);
-    setActiveBranch(selectedBranchId);
-  }, [sales, selectedDate, selectedBranchId]);
+    setSales(initialSales);
+    setSelectedDate(initialDate);
+    setSelectedBranchId(initialBranchId);
+  }, [initialSales, initialDate, initialBranchId]);
 
   React.useEffect(() => {
-    void idbSet(`sales:${organizationId}:${activeBranch}:${activeDate}`, activeSales);
-  }, [activeSales, organizationId, activeBranch, activeDate]);
+    void idbSet(`sales:${organizationId}:${selectedBranchId}:${selectedDate}`, sales);
+  }, [sales, organizationId, selectedBranchId, selectedDate]);
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
@@ -307,9 +307,9 @@ export function DailySalesLog({
   async function updateFilters(nextDate: string, nextBranch: string) {
     const cached = await idbGet<DailySaleEntry[]>(`sales:${organizationId}:${nextBranch}:${nextDate}`);
     if (cached) {
-      setActiveSales(cached);
-      setActiveDate(nextDate);
-      setActiveBranch(nextBranch);
+      setSales(cached);
+      setSelectedDate(nextDate);
+      setSelectedBranchId(nextBranch);
       window.history.replaceState(null, '', buildUrl(nextDate, nextBranch));
       return;
     }
