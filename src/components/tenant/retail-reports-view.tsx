@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { AlertTriangle, BarChart3, Clock, CreditCard, DollarSign, Download, Package, TrendingUp, Users } from 'lucide-react';
-import { getRetailReportAction, type RetailReportData } from '../../lib/actions/reports';
+import { getReportsFingerprintAction, getRetailReportAction, type RetailReportData } from '../../lib/actions/reports';
+import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 
 type PresetKey =
   | '15m'
@@ -112,11 +113,34 @@ export function RetailReportsView({
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
     setPreset(nextPreset);
     if (nextPreset === 'custom' && !fromVal && !toVal) return;
+
+    const cacheKey = `report:${organizationId}:${nextPreset}:${fromVal}:${toVal}`;
+    const fpKey = `report_fp:${organizationId}`;
+
+    // 1. Instant render from IndexedDB if cached
+    const cached = await idbGet<{ fp: string; data: RetailReportData }>(cacheKey);
+    if (cached?.data) {
+      setReport(cached.data);
+      const liveFp = await getReportsFingerprintAction(organizationId);
+      const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
+      if (liveFp.count >= 0 && cached.fp === fpStr) {
+        return; // Zero egress: nothing changed on server
+      }
+    }
+
     setLoading(true);
     try {
       const { startIso, endIso } = computeRange(nextPreset, fromVal, toVal);
-      const res = await getRetailReportAction(organizationId, startIso, endIso);
-      if (res.data) setReport(res.data);
+      const [res, liveFp] = await Promise.all([
+        getRetailReportAction(organizationId, startIso, endIso),
+        getReportsFingerprintAction(organizationId),
+      ]);
+      if (res.data) {
+        setReport(res.data);
+        const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
+        await idbSet(cacheKey, { fp: fpStr, data: res.data });
+        await idbSet(fpKey, fpStr);
+      }
     } finally {
       setLoading(false);
     }
