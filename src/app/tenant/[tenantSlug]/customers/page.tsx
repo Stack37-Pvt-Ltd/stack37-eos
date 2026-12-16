@@ -1,6 +1,6 @@
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { createClient } from '../../../../lib/supabase/server';
-import { searchRetailCustomersAction } from '../../../../lib/actions/retail';
+import { searchRetailCustomersAction, getCreditSummaryAction } from '../../../../lib/actions/retail';
 import { RetailCustomersSection } from '../../../../components/tenant/retail-customers-section';
 
 export const dynamic = 'force-dynamic';
@@ -54,7 +54,7 @@ export default async function CustomersPage(props: {
     }
   }
 
-  const [initialCustomers, totalCount] = customerReadPermission
+  const [initialCustomers, totalCount, initialCreditSummary] = customerReadPermission
     ? await Promise.all([
         searchRetailCustomersAction(organization.id).then((r) => r.data || []),
         supabase
@@ -62,8 +62,9 @@ export default async function CustomersPage(props: {
           .select('id', { count: 'exact', head: true })
           .eq('organization_id', organization.id)
           .then((r) => r.count ?? undefined),
+        getCreditSummaryAction(organization.id).then((r) => (r.success ? r.data ?? null : null)),
       ])
-    : [[], undefined];
+    : [[], undefined, null];
 
   return (
     <div className="space-y-6">
@@ -74,6 +75,7 @@ export default async function CustomersPage(props: {
         writesEnabled={true}
         initialCustomers={initialCustomers as any}
         totalCount={totalCount}
+        initialCreditSummary={initialCreditSummary}
       />
     </div>
   );

@@ -23,13 +23,14 @@ function purchaseDate(value: string | null) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(value));
 }
 
-export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled, initialCustomers = [], totalCount }: {
+export function RetailCustomersSection({ organizationId, canRead, canManage, writesEnabled, initialCustomers = [], totalCount, initialCreditSummary = null }: {
   organizationId: string;
   canRead: boolean;
   canManage: boolean;
   writesEnabled: boolean;
   initialCustomers?: RetailCustomer[];
   totalCount?: number;
+  initialCreditSummary?: CreditSummary | null;
 }) {
   const [customers, setCustomers] = React.useState<RetailCustomer[]>(initialCustomers);
   const [query, setQuery] = React.useState('');
@@ -39,7 +40,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
-  const [creditSummary, setCreditSummary] = React.useState<CreditSummary | null>(null);
+  const [creditSummary, setCreditSummary] = React.useState<CreditSummary | null>(initialCreditSummary);
   const [payBill, setPayBill] = React.useState<CreditBillEntry | null>(null);
   const [payAmount, setPayAmount] = React.useState('');
   const [payMethod, setPayMethod] = React.useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
