@@ -144,30 +144,35 @@ export async function getRetailReportAction(
       }))
       .sort((a, b) => b.total - a.total);
 
-    // Live inventory value & low stock
+    // Live inventory value & low stock via get_branch_pos_catalog
     let stockValueCost = 0;
     let stockValueRetail = 0;
     const lowStockItems: Array<{ name: string; sku: string; quantity: number }> = [];
 
-    const { data: invRows } = await supabase
-      .from('branch_inventory')
-      .select('quantity, products(name, sku, cost_price, selling_price, is_active)')
+    const { data: branchRows } = await supabase
+      .from('branches')
+      .select('id')
       .eq('organization_id', organizationId)
-      .limit(5000);
+      .limit(1);
+    const firstBranchId = (branchRows as Array<{ id: string }> | null)?.[0]?.id || null;
 
-    for (const r of (invRows || []) as any[]) {
-      const qty = Number(r.quantity || 0);
-      const prod = Array.isArray(r.products) ? r.products[0] : r.products;
-      if (!prod || prod.is_active === false) continue;
-      if (qty > 0) {
-        stockValueCost += qty * Number(prod.cost_price || 0);
-        stockValueRetail += qty * Number(prod.selling_price || 0);
+    if (firstBranchId) {
+      const { data: catalogData } = await supabase.rpc('get_branch_pos_catalog', {
+        p_organization_id: organizationId,
+        p_branch_id: firstBranchId,
+      });
+      for (const prod of (Array.isArray(catalogData) ? catalogData : []) as any[]) {
+        const qty = Number(prod.quantity || 0);
+        if (qty > 0) {
+          stockValueCost += qty * Number(prod.cost_price || 0);
+          stockValueRetail += qty * Number(prod.selling_price || 0);
+        }
+        if (qty <= 5) {
+          lowStockItems.push({ name: prod.name || 'Unknown', sku: prod.sku || '-', quantity: qty });
+        }
       }
-      if (qty <= 5) {
-        lowStockItems.push({ name: prod.name || 'Unknown', sku: prod.sku || '-', quantity: qty });
-      }
+      lowStockItems.sort((a, b) => a.quantity - b.quantity);
     }
-    lowStockItems.sort((a, b) => a.quantity - b.quantity);
 
     // Expiring soon & expired batches (up to next 30 days)
     const in30DaysStr = dateFmt.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
