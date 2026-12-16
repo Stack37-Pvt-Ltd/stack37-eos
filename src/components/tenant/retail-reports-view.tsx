@@ -365,13 +365,13 @@ export function RetailReportsView({
                 <Users className="w-4 h-4 text-sky-600" />
                 <span>Top Customers</span>
               </div>
-              {report.topCustomers.length > 5 && (
+              {report.topCustomers.length > 9 && (
                 <button
                   type="button"
                   onClick={() => setShowAllCustomers((v) => !v)}
                   className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                 >
-                  {showAllCustomers ? 'Show top 5' : `Show all (${report.topCustomers.length})`}
+                  {showAllCustomers ? 'Show top 9' : `Show all (${report.topCustomers.length})`}
                 </button>
               )}
             </div>
@@ -379,7 +379,7 @@ export function RetailReportsView({
               <p className="text-xs text-slate-400 py-4 text-center">No customer sales in this period.</p>
             ) : (
               <div className={`divide-y divide-slate-100 ${showAllCustomers ? 'max-h-80 overflow-y-auto pr-1' : ''}`}>
-                {(showAllCustomers ? report.topCustomers : report.topCustomers.slice(0, 5)).map((c, idx) => (
+                {(showAllCustomers ? report.topCustomers : report.topCustomers.slice(0, 9)).map((c, idx) => (
                   <div key={idx} className="flex items-center justify-between py-2 text-xs">
                     <div className="min-w-0 pr-2">
                       <div className="font-semibold text-slate-800 truncate">{c.name}</div>
@@ -400,13 +400,13 @@ export function RetailReportsView({
                 <Package className="w-4 h-4 text-sky-600" />
                 <span>Top Selling Products</span>
               </div>
-              {report.topProducts.length > 5 && (
+              {report.topProducts.length > 9 && (
                 <button
                   type="button"
                   onClick={() => setShowAllProducts((v) => !v)}
                   className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                 >
-                  {showAllProducts ? 'Show top 5' : `Show all (${report.topProducts.length})`}
+                  {showAllProducts ? 'Show top 9' : `Show all (${report.topProducts.length})`}
                 </button>
               )}
             </div>
@@ -414,7 +414,7 @@ export function RetailReportsView({
               <p className="text-xs text-slate-400 py-4 text-center">No products sold in this period.</p>
             ) : (
               <div className={`divide-y divide-slate-100 ${showAllProducts ? 'max-h-80 overflow-y-auto pr-1' : ''}`}>
-                {(showAllProducts ? report.topProducts : report.topProducts.slice(0, 5)).map((p, idx) => (
+                {(showAllProducts ? report.topProducts : report.topProducts.slice(0, 9)).map((p, idx) => (
                   <div key={idx} className="flex items-center justify-between py-2 text-xs">
                     <div className="min-w-0 pr-2">
                       <div className="font-semibold text-slate-800 truncate">{p.name}</div>
