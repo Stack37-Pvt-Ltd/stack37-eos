@@ -112,21 +112,29 @@ export function RetailReportsView({
   const [showAllCustomers, setShowAllCustomers] = React.useState(false);
   const [showAllProducts, setShowAllProducts] = React.useState(false);
   const [showAllInv, setShowAllInv] = React.useState(false);
+  const fetchSeqRef = React.useRef(0);
 
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
+    const seq = ++fetchSeqRef.current;
     setPreset(nextPreset);
-    if (nextPreset === 'custom' && !fromVal && !toVal) return;
+    if (nextPreset === 'custom' && !fromVal && !toVal) {
+      setLoading(false);
+      return;
+    }
 
     const cacheKey = `report:${organizationId}:${nextPreset}:${fromVal}:${toVal}`;
     const fpKey = `report_fp:${organizationId}`;
 
     // 1. Instant render from IndexedDB if cached
     const cached = await idbGet<{ fp: string; data: RetailReportData }>(cacheKey);
+    if (seq !== fetchSeqRef.current) return;
     if (cached?.data) {
       setReport(cached.data);
       const liveFp = await getReportsFingerprintAction(organizationId);
+      if (seq !== fetchSeqRef.current) return;
       const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
       if (liveFp.count >= 0 && cached.fp === fpStr) {
+        setLoading(false);
         return; // Zero egress: nothing changed on server
       }
     }
@@ -139,13 +147,17 @@ export function RetailReportsView({
         getReportsFingerprintAction(organizationId),
       ]);
       if (res.data) {
-        setReport(res.data);
+        if (seq === fetchSeqRef.current) {
+          setReport(res.data);
+        }
         const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
         await idbSet(cacheKey, { fp: fpStr, data: res.data });
         await idbSet(fpKey, fpStr);
       }
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   }
 
