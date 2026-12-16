@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AlertTriangle, ArrowRight, CalendarClock, Package, Receipt, ShoppingCart, TrendingUp } from 'lucide-react';
 import { getBusinessConfiguration } from '../../../lib/auth/business-config';
+import { resolveDefaultTenantRoute } from '../../../lib/auth/feature-access';
 import { requireTenantAccess } from '../../../lib/auth/tenant-guard';
 import { getLocalDayBounds, getLocalTodayDateString, resolveBusinessTimezone } from '../../../lib/localization/timezone';
 import { createClient } from '../../../lib/supabase/server';
@@ -29,7 +30,7 @@ export default async function TenantOverviewPage(props: {
     membership.is_owner || (Array.isArray(featureAccess) && featureAccess.includes('overview'));
 
   if (!canViewOverview) {
-    redirect(`/w/${encodeURIComponent(tenantSlug)}/retail`);
+    redirect(resolveDefaultTenantRoute(tenantSlug, featureAccess, membership.is_owner));
   }
 
   const config = await getBusinessConfiguration(organization.id, membership.id);

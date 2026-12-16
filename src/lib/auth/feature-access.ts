@@ -2,6 +2,35 @@ import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 
 export type SidebarFeatureKey = 'pos' | 'sales' | 'customers' | 'inventory' | 'reports' | 'team';
 
+export const FEATURE_ROUTE_ORDER: ReadonlyArray<{ key: string; path: string }> = [
+  { key: 'overview', path: '' },
+  { key: 'pos', path: '/retail' },
+  { key: 'sales', path: '/sales' },
+  { key: 'inventory', path: '/inventory' },
+  { key: 'customers', path: '/customers' },
+  { key: 'reports', path: '/reports' },
+  { key: 'finance', path: '/finance' },
+  { key: 'team', path: '/settings/team' },
+  { key: 'settings', path: '/settings' },
+];
+
+export function resolveDefaultTenantRoute(
+  tenantSlug: string,
+  featureAccess: string[] | null | undefined,
+  isOwner: boolean
+): string {
+  const base = `/w/${encodeURIComponent(tenantSlug)}`;
+  if (isOwner) return base;
+  const allowed = Array.isArray(featureAccess) ? featureAccess : ['pos'];
+  for (const item of FEATURE_ROUTE_ORDER) {
+    if (allowed.includes(item.key)) {
+      return `${base}${item.path}`;
+    }
+  }
+  const firstCustom = allowed.find(Boolean);
+  return firstCustom ? `${base}/${encodeURIComponent(firstCustom)}` : `${base}/retail`;
+}
+
 export async function getMemberFeatureAccess(
   organizationId: string,
   membershipId: string,
