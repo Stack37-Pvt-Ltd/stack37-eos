@@ -59,7 +59,7 @@ export type RecordRetailSaleInput = CompleteRetailCheckoutInput;
 export const SearchRetailCustomersSchema = z.object({
   organizationId: z.string().uuid(),
   query: z.string().trim().max(160).optional().default(''),
-  limit: z.number().int().min(1).max(100).optional().default(100),
+  limit: z.number().int().min(1).max(1000).optional().default(1000),
 });
 export type SearchRetailCustomersInput = z.infer<typeof SearchRetailCustomersSchema>;
 
