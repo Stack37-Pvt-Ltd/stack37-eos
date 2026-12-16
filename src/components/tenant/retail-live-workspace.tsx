@@ -18,6 +18,7 @@ import {
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
+import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 import { writeCatalogCache } from '../../lib/retail-catalog-cache';
 import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import {
@@ -98,6 +99,16 @@ export function RetailLiveWorkspace({
 }) {
   const router = useRouter();
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  React.useEffect(() => {
+    const key = `catalog:${organizationId}:${branchId || 'default'}`;
+    if (products.length > 0) {
+      void idbSet(key, products);
+    } else {
+      void idbGet<Product[]>(key).then((cached) => {
+        if (cached && cached.length > 0) setProducts(cached);
+      });
+    }
+  }, [products, organizationId, branchId]);
   React.useEffect(() => {
     setProducts(initialProducts);
   }, [initialProducts]);
