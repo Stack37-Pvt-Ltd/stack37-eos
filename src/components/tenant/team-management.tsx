@@ -515,7 +515,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [onClose]);
-  return <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="team-dialog-heading" className="my-auto w-full max-w-lg border border-slate-300 bg-white p-5 shadow-xl sm:p-7"><div className="mb-3 flex items-start justify-between gap-4"><h2 id="team-dialog-heading" className="text-xl font-semibold tracking-tight text-brand-navy">{title}</h2><Button variant="ghost" size="sm" aria-label="Close dialog" onClick={onClose}>×</Button></div>{children}</section></div>;
+  return <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="team-dialog-heading" className="my-auto w-full max-w-lg rounded-2xl border border-sky-100 bg-white p-5 shadow-2xl sm:p-7"><div className="mb-3 flex items-start justify-between gap-4"><h2 id="team-dialog-heading" className="text-xl font-bold tracking-tight text-slate-900">{title}</h2><Button variant="ghost" size="sm" aria-label="Close dialog" onClick={onClose}>×</Button></div>{children}</section></div>;
 }
 
 export type InvitationView =
