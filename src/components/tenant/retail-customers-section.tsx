@@ -3,6 +3,7 @@
 import * as React from 'react';
 import {
   searchRetailCustomersAction,
+  getCustomersFingerprintAction,
   upsertRetailCustomerAction,
   getCreditSummaryAction,
   recordCreditPaymentAction,
@@ -13,6 +14,7 @@ import {
   type CreditPaymentEntry,
   type CustomerBillEntry,
 } from '../../lib/actions/retail';
+import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 
@@ -67,6 +69,7 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
       active = false;
     };
   }, [organizationId, selectedCustomer]);
+  const [isHydrated, setIsHydrated] = React.useState(initialCustomers.length > 0);
   const searchSequence = React.useRef(0);
 
   const loadCreditSummary = React.useCallback(async () => {
@@ -81,32 +84,51 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
     void loadCreditSummary();
   }, [loadCreditSummary]);
 
-  const loadCustomers = React.useCallback(async (search: string) => {
+  const loadCustomers = React.useCallback(async (forceRefresh = false) => {
     if (!canRead) return;
     const sequence = ++searchSequence.current;
+    const cacheKey = `customers:${organizationId}`;
     try {
-      const result = await searchRetailCustomersAction({ organizationId, query: search, limit: 100 });
+      const cached = await idbGet<{ fingerprint: string; customers: RetailCustomer[] }>(cacheKey);
+      if (sequence !== searchSequence.current) return;
+      if (cached?.customers?.length) {
+        setCustomers(cached.customers);
+        setIsHydrated(true);
+      }
+
+      const fpRes = await getCustomersFingerprintAction(organizationId);
+      if (sequence !== searchSequence.current) return;
+      const remoteFingerprint = fpRes.success && fpRes.data ? fpRes.data : '';
+
+      if (!forceRefresh && cached && remoteFingerprint && cached.fingerprint === remoteFingerprint) {
+        setIsHydrated(true);
+        return;
+      }
+
+      const result = await searchRetailCustomersAction({ organizationId, query: '', limit: 1000 });
       if (sequence !== searchSequence.current) return;
       if (!result.success || !result.data) {
-        setError(result.error || 'Customer records could not be loaded.');
+        if (!cached?.customers?.length) {
+          setError(result.error || 'Customer records could not be loaded.');
+        }
+        setIsHydrated(true);
         return;
       }
       setError(null);
       setCustomers(result.data);
+      setIsHydrated(true);
+      await idbSet(cacheKey, { fingerprint: remoteFingerprint, customers: result.data });
     } catch {
-      if (sequence === searchSequence.current) setError('Customer records could not be loaded. Refresh and try again.');
+      if (sequence === searchSequence.current) {
+        setError('Customer records could not be loaded. Refresh and try again.');
+        setIsHydrated(true);
+      }
     }
   }, [canRead, organizationId]);
 
-  const didSkipInitialLoad = React.useRef(false);
   React.useEffect(() => {
-    if (!didSkipInitialLoad.current && query === '' && initialCustomers.length > 0) {
-      didSkipInitialLoad.current = true;
-      return;
-    }
-    const timer = window.setTimeout(() => { void loadCustomers(query); }, 200);
-    return () => window.clearTimeout(timer);
-  }, [loadCustomers, query, initialCustomers.length]);
+    void loadCustomers(false);
+  }, [loadCustomers]);
 
 function normalizeCustomerName(raw: string): string {
   return raw
@@ -151,7 +173,7 @@ function validateCustomerName(raw: string): string | null {
       setPhone('');
       setEditingCustomer(null);
       setNotice(editingCustomer ? 'Customer updated.' : 'Customer added.');
-      await loadCustomers(query);
+      await loadCustomers(true);
     } catch {
       setError('The customer could not be saved. Refresh and try again.');
     } finally {
@@ -251,6 +273,10 @@ function validateCustomerName(raw: string): string | null {
       <div className="divide-y divide-slate-100">
         {customers
           .filter((c) => {
+            const q = query.trim().toLowerCase();
+            if (q && !c.name.toLowerCase().includes(q) && !(c.phone || '').toLowerCase().includes(q)) {
+              return false;
+            }
             const pts = Number((c.phone && creditSummary?.loyaltyPointsByPhone?.[c.phone]) ?? 0);
             const custBills = (creditSummary?.openBills || []).filter((b) => b.customer_id === c.id);
             if (listFilter === 'credit' || listFilter === 'top_credit') return custBills.length > 0;
@@ -341,7 +367,11 @@ function validateCustomerName(raw: string): string | null {
               </div>
             );
           })}
-        {!customers.length && (
+        {isHydrated && !customers.filter((c) => {
+          const q = query.trim().toLowerCase();
+          if (!q) return true;
+          return c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q);
+        }).length && (
           <p className="py-10 text-center text-sm text-slate-500">
             {error ? 'Customer records could not be loaded.' : query ? 'No customers match your search.' : 'No customers have been added yet.'}
           </p>

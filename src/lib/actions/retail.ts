@@ -212,6 +212,22 @@ export async function searchRetailCustomersAction(rawInput: unknown): Promise<Re
   return { success: true, data: customers };
 }
 
+export async function getCustomersFingerprintAction(organizationId: string): Promise<RetailActionResult<string>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const [{ count }, { data: latestCustomer }, { data: latestSale }] = await Promise.all([
+    supabase.from('customers').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
+    supabase.from('customers').select('updated_at').eq('organization_id', organizationId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('retail_sales').select('created_at').eq('organization_id', organizationId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+
+  return {
+    success: true,
+    data: `${count ?? 0}:${latestCustomer?.updated_at ?? ''}:${latestSale?.created_at ?? ''}`,
+  };
+}
+
 export async function upsertRetailCustomerAction(rawInput: unknown): Promise<RetailActionResult<RetailCustomer>> {
   const previewBlock = previewMutationBlocked('customer');
   if (previewBlock) return { success: false, error: previewBlock.error };
