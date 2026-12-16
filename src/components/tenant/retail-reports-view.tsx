@@ -106,6 +106,7 @@ export function RetailReportsView({
   const [customTo, setCustomTo] = React.useState('');
   const [report, setReport] = React.useState<RetailReportData>(initialReport);
   const [loading, setLoading] = React.useState(false);
+  const [invTab, setInvTab] = React.useState<'low' | 'out' | 'negative' | 'errors' | 'expiring'>('low');
 
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
     setPreset(nextPreset);
@@ -449,55 +450,54 @@ export function RetailReportsView({
           )}
         </div>
 
-        {/* Low Stock / Out of Stock */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between">
+        {/* Inventory Health (5 Exact Inventory Filter Pills) */}
+        <div className="lg:col-span-2 rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>Low / Out of Stock</span>
+              <span>Inventory Health</span>
             </div>
             <span className="text-[11px] text-slate-500">
               Stock: {currency} {report.stockValueCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} cost / {report.stockValueRetail.toLocaleString(undefined, { maximumFractionDigits: 0 })} retail
             </span>
           </div>
-          {report.lowStockItems.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">All products are well stocked.</p>
+
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { key: 'low', label: 'Low', activeClass: 'bg-amber-500 text-white' },
+              { key: 'out', label: 'Out', activeClass: 'bg-slate-800 text-white' },
+              { key: 'negative', label: 'Negative', activeClass: 'bg-rose-600 text-white' },
+              { key: 'errors', label: 'Errors', activeClass: 'bg-orange-600 text-white' },
+              { key: 'expiring', label: 'Expiring', activeClass: 'bg-sky-600 text-white' },
+            ] as const).map((tab) => {
+              const count = report.inventoryHealth[tab.key].length;
+              const active = invTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setInvTab(tab.key)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition ${
+                    active ? tab.activeClass : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {report.inventoryHealth[invTab].length === 0 ? (
+            <p className="text-xs text-slate-400 py-6 text-center">No items in this category.</p>
           ) : (
             <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
-              {report.lowStockItems.map((item, idx) => (
+              {report.inventoryHealth[invTab].map((item, idx) => (
                 <div key={idx} className="flex items-center justify-between py-2 text-xs">
                   <div className="min-w-0 pr-2">
                     <div className="font-semibold text-slate-800 truncate">{item.name}</div>
                     <div className="text-[11px] text-slate-400">{item.sku}</div>
                   </div>
-                  <span className={`font-bold shrink-0 ${item.quantity <= 0 ? 'text-rose-600' : 'text-amber-600'}`}>
-                    {item.quantity} left
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Expiring Soon Batches */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-2xs space-y-2.5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Clock className="w-4 h-4 text-rose-600" />
-            <span>Expiring Soon (30d)</span>
-          </div>
-          {report.expiringBatches.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 text-center">No batches expiring within 30 days.</p>
-          ) : (
-            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
-              {report.expiringBatches.map((b, idx) => (
-                <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">{b.name}</div>
-                    <div className="text-[11px] text-slate-400">
-                      {b.batchCode ? `${b.batchCode} · ` : ''}Exp: {b.expiryDate}
-                    </div>
-                  </div>
-                  <span className="font-bold text-rose-600 shrink-0">{b.quantity} qty</span>
+                  <span className="font-bold text-slate-700 shrink-0">{item.detail}</span>
                 </div>
               ))}
             </div>

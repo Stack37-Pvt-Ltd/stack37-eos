@@ -2,6 +2,12 @@
 
 import { createClient } from '../supabase/server';
 
+export type InventoryHealthItem = {
+  name: string;
+  sku: string;
+  detail: string;
+};
+
 export type RetailReportData = {
   totalSales: number;
   totalNetProfit: number;
@@ -18,8 +24,13 @@ export type RetailReportData = {
   salesByCashier: Array<{ cashier: string; orders: number; total: number }>;
   stockValueCost: number;
   stockValueRetail: number;
-  lowStockItems: Array<{ name: string; sku: string; quantity: number }>;
-  expiringBatches: Array<{ name: string; batchCode: string | null; expiryDate: string; quantity: number }>;
+  inventoryHealth: {
+    low: InventoryHealthItem[];
+    out: InventoryHealthItem[];
+    negative: InventoryHealthItem[];
+    errors: InventoryHealthItem[];
+    expiring: InventoryHealthItem[];
+  };
 };
 
 export async function getRetailReportAction(
@@ -144,10 +155,16 @@ export async function getRetailReportAction(
       }))
       .sort((a, b) => b.total - a.total);
 
-    // Live inventory value & low stock via get_branch_pos_catalog
+    // Live inventory value & 5 Inventory Health buckets via get_branch_pos_catalog
     let stockValueCost = 0;
     let stockValueRetail = 0;
-    const lowStockItems: Array<{ name: string; sku: string; quantity: number }> = [];
+    const inventoryHealth: RetailReportData['inventoryHealth'] = {
+      low: [],
+      out: [],
+      negative: [],
+      errors: [],
+      expiring: [],
+    };
 
     const { data: branchRows } = await supabase
       .from('branches')
@@ -163,42 +180,55 @@ export async function getRetailReportAction(
       });
       for (const prod of (Array.isArray(catalogData) ? catalogData : []) as any[]) {
         const qty = Number(prod.quantity || 0);
+        const name = prod.name || 'Unknown';
+        const sku = prod.sku || '-';
+        const sellingPrice = Number(prod.selling_price || 0);
+        const costPrice = prod.cost_price != null ? Number(prod.cost_price) : null;
+
         if (qty > 0) {
-          stockValueCost += qty * Number(prod.cost_price || 0);
-          stockValueRetail += qty * Number(prod.selling_price || 0);
+          stockValueCost += qty * (costPrice ?? 0);
+          stockValueRetail += qty * sellingPrice;
         }
-        if (qty <= 5) {
-          lowStockItems.push({ name: prod.name || 'Unknown', sku: prod.sku || '-', quantity: qty });
+
+        if (qty < 0) {
+          inventoryHealth.negative.push({ name, sku, detail: `${qty} qty` });
+        } else if (qty === 0) {
+          inventoryHealth.out.push({ name, sku, detail: '0 left' });
+        } else if (qty <= 5) {
+          inventoryHealth.low.push({ name, sku, detail: `${qty} left` });
+        }
+
+        if (!prod.sku || sellingPrice <= 0 || costPrice == null || costPrice < 0) {
+          inventoryHealth.errors.push({
+            name,
+            sku,
+            detail: sellingPrice <= 0 ? 'Missing price' : 'Missing cost',
+          });
         }
       }
-      lowStockItems.sort((a, b) => a.quantity - b.quantity);
+      inventoryHealth.low.sort((a, b) => parseInt(a.detail, 10) - parseInt(b.detail, 10));
     }
 
     // Expiring soon & expired batches (up to next 30 days)
     const in30DaysStr = dateFmt.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
     const { data: batchRows } = await supabase
       .from('inventory_batches')
-      .select('expiry_date, quantity, products(name, is_active)')
+      .select('expiry_date, quantity, products(name, sku, is_active)')
       .eq('organization_id', organizationId)
       .gt('quantity', 0)
       .lte('expiry_date', in30DaysStr)
       .order('expiry_date', { ascending: true })
-      .limit(25);
+      .limit(50);
 
-    const expiringBatches = ((batchRows || []) as any[])
-      .filter((b) => {
-        const prod = Array.isArray(b.products) ? b.products[0] : b.products;
-        return prod && prod.is_active !== false;
-      })
-      .map((b) => {
-        const prod = Array.isArray(b.products) ? b.products[0] : b.products;
-        return {
-          name: prod?.name || 'Unknown',
-          batchCode: null,
-          expiryDate: b.expiry_date,
-          quantity: Number(b.quantity || 0),
-        };
+    for (const b of (batchRows || []) as any[]) {
+      const prod = Array.isArray(b.products) ? b.products[0] : b.products;
+      if (!prod || prod.is_active === false) continue;
+      inventoryHealth.expiring.push({
+        name: prod.name || 'Unknown',
+        sku: prod.sku || '-',
+        detail: `Exp: ${b.expiry_date} (${Number(b.quantity || 0)} qty)`,
       });
+    }
 
     const totalNetProfit = totalSales - totalCost;
     const aov = orderCount > 0 ? totalSales / orderCount : 0;
@@ -224,8 +254,7 @@ export async function getRetailReportAction(
         salesByCashier,
         stockValueCost,
         stockValueRetail,
-        lowStockItems: lowStockItems.slice(0, 20),
-        expiringBatches,
+        inventoryHealth,
       },
     };
   } catch (err: any) {

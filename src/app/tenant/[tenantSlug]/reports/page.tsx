@@ -48,8 +48,13 @@ export default async function ReportsPage(props: {
           salesByCashier: [],
           stockValueCost: 0,
           stockValueRetail: 0,
-          lowStockItems: [],
-          expiringBatches: [],
+          inventoryHealth: {
+            low: [],
+            out: [],
+            negative: [],
+            errors: [],
+            expiring: [],
+          },
         }
       }
     />
