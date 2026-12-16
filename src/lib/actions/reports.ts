@@ -72,7 +72,10 @@ export async function getRetailReportAction(
 
     const customerMap = new Map<string, { name: string; phone: string | null; total: number; orders: number }>();
     const productMap = new Map<string, { name: string; quantity: number; revenue: number }>();
-    const paymentMap = new Map<string, { method: string; total: number; count: number }>();
+    const paymentMap = new Map<string, { method: string; total: number; count: number }>([
+      ['cheque', { method: 'cheque', total: 0, count: 0 }],
+      ['loyalty_points', { method: 'loyalty_points', total: 0, count: 0 }],
+    ]);
     const dailyMap = new Map<string, { date: string; methods: Record<string, number>; total: number }>();
     const cashierMap = new Map<string, { orders: number; total: number }>();
 
