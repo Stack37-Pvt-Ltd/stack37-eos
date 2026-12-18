@@ -1972,7 +1972,7 @@ export function RetailPointOfSale({
                 <Coffee className="w-5 h-5 text-amber-600" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Staff Expense</div>
-                  <div className="text-[11px] text-slate-400">Tea break &amp; internal use</div>
+                  <div className="text-[11px] text-slate-400">Tea break &amp; staff items</div>
                 </div>
               </button>
 
@@ -3428,7 +3428,7 @@ export function RetailPointOfSale({
               <div className="flex items-center gap-2">
                 <Coffee className="h-5 w-5 text-amber-600" />
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Record Staff / Internal Expense</h3>
+                  <h3 className="text-base font-bold text-slate-900">Record Staff Expense</h3>
                   <p className="text-xs text-slate-500">Deducts stock at cost price without inflating sales.</p>
                 </div>
               </div>
@@ -3453,34 +3453,17 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                  Category
-                </label>
-                <select
-                  value={staffExpenseCategory}
-                  onChange={(e) => setStaffExpenseCategory(e.target.value as any)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="staff_tea_meals">Staff Tea / Meals</option>
-                  <option value="store_supplies">Store Supplies</option>
-                  <option value="owner_use">Owner Use</option>
-                  <option value="damaged_writeoff">Damaged / Expired</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                  Staff Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={staffExpenseStaffName}
-                  onChange={(e) => setStaffExpenseStaffName(e.target.value)}
-                  placeholder="e.g. Tea break / Kasun"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                Staff Name (Optional)
+              </label>
+              <input
+                type="text"
+                value={staffExpenseStaffName}
+                onChange={(e) => setStaffExpenseStaffName(e.target.value)}
+                placeholder="e.g. Kasun"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
+              />
             </div>
 
             <div className="relative">
@@ -3653,7 +3636,7 @@ export function RetailPointOfSale({
                       const res = await recordInternalExpenseAction({
                         organizationId,
                         branchId,
-                        category: staffExpenseCategory,
+                        category: 'staff_expense',
                         staffName: staffExpenseStaffName,
                         note: staffExpenseNote,
                         items: staffExpenseItems.map((i) => ({
