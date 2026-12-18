@@ -68,6 +68,99 @@ export async function getRetailReportAction(
 ): Promise<{ data?: RetailReportData; error?: string }> {
   try {
     const supabase = await createClient();
+    const { data: rpcSummary, error: rpcError } = await supabase.rpc('get_retail_report_summary', {
+      p_organization_id: organizationId,
+      p_start_iso: startIso,
+      p_end_iso: endIso,
+    });
+
+    if (!rpcError && rpcSummary) {
+      const s = rpcSummary as any;
+      const cashierIds = (s.salesByCashier || [])
+        .map((c: any) => c.cashier)
+        .filter((id: string) => id && id !== 'POS Counter' && id.length === 36);
+      const cashierNameMap = new Map<string, string>();
+      if (cashierIds.length > 0) {
+        try {
+          const admin = getStackiesAdminClient();
+          const { data: usersData } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+          for (const u of usersData?.users || []) {
+            if (cashierIds.includes(u.id)) {
+              const name = (u.user_metadata?.full_name as string) || (u.user_metadata?.name as string) || u.email || 'POS Counter';
+              cashierNameMap.set(u.id, name);
+            }
+          }
+        } catch {}
+      }
+
+      const { data: invProducts } = await supabase
+        .from('products')
+        .select('name, sku, cost_price, selling_price, expiry_date, inventory_balances(quantity_on_hand)')
+        .eq('organization_id', organizationId)
+        .eq('is_active', true)
+        .limit(5000);
+
+      let stockValueCost = 0;
+      let stockValueRetail = 0;
+      const low: InventoryHealthItem[] = [];
+      const out: InventoryHealthItem[] = [];
+      const negative: InventoryHealthItem[] = [];
+      const errors: InventoryHealthItem[] = [];
+      const expiring: InventoryHealthItem[] = [];
+      const now = Date.now();
+      const in30Days = now + 30 * 86400000;
+
+      for (const p of invProducts || []) {
+        const bal = Array.isArray((p as any).inventory_balances)
+          ? (p as any).inventory_balances[0]?.quantity_on_hand ?? 0
+          : (p as any).inventory_balances?.quantity_on_hand ?? 0;
+        const qty = Number(bal || 0);
+        const cost = Number((p as any).cost_price || 0);
+        const sell = Number((p as any).selling_price || 0);
+        if (qty > 0) {
+          stockValueCost += qty * cost;
+          stockValueRetail += qty * sell;
+        }
+        if (qty < 0) negative.push({ name: p.name, sku: p.sku, detail: `${qty} qty` });
+        else if (qty === 0) out.push({ name: p.name, sku: p.sku, detail: '0 qty' });
+        else if (qty <= 5) low.push({ name: p.name, sku: p.sku, detail: `${qty} left` });
+        if (sell <= 0 || (cost > 0 && sell < cost)) {
+          errors.push({ name: p.name, sku: p.sku, detail: sell <= 0 ? 'Missing price' : 'Price < cost' });
+        }
+        if (p.expiry_date) {
+          const expMs = Date.parse(p.expiry_date);
+          if (!Number.isNaN(expMs) && expMs <= in30Days) {
+            expiring.push({ name: p.name, sku: p.sku, detail: p.expiry_date });
+          }
+        }
+      }
+
+      return {
+        data: {
+          totalSales: Number(s.totalSales || 0),
+          totalNetProfit: Number(s.totalNetProfit || 0),
+          orderCount: Number(s.orderCount || 0),
+          aov: Number(s.aov || 0),
+          totalDiscounts: Number(s.totalDiscounts || 0),
+          voidedCount: Number(s.voidedCount || 0),
+          voidedAmount: Number(s.voidedAmount || 0),
+          refundedAmount: Number(s.refundedAmount || 0),
+          topCustomers: s.topCustomers || [],
+          topProducts: s.topProducts || [],
+          topPaymentMethods: s.topPaymentMethods || [],
+          dailyPayments: s.dailyPayments || [],
+          salesByCashier: (s.salesByCashier || []).map((c: any) => ({
+            cashier: cashierNameMap.get(c.cashier) || (c.cashier?.length === 36 ? 'POS Counter' : c.cashier),
+            orders: Number(c.orders || 0),
+            total: Number(c.total || 0),
+          })),
+          stockValueCost,
+          stockValueRetail,
+          inventoryHealth: { low, out, negative, errors, expiring },
+        },
+      };
+    }
+
     const rows: any[] = [];
     for (let from = 0; ; from += 1000) {
       let query = supabase
