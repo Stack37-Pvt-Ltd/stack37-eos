@@ -384,12 +384,6 @@ export function DailySalesLog({
   }
 
   React.useEffect(() => {
-    if (!selectedDate) return;
-    router.prefetch(buildUrl(addDays(selectedDate, -1), selectedBranchId));
-    router.prefetch(buildUrl(addDays(selectedDate, 1), selectedBranchId));
-  }, [selectedDate, selectedBranchId]);
-
-  React.useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;

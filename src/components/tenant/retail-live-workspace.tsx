@@ -163,9 +163,14 @@ export function RetailLiveWorkspace({
     }
   }, [products, organizationId, branchId, syncCatalogDelta]);
 
+  const lastDeltaFocusAtRef = React.useRef<number>(0);
+
   React.useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        if (now - lastDeltaFocusAtRef.current < 60_000) return;
+        lastDeltaFocusAtRef.current = now;
         void syncCatalogDelta();
       }
     };
