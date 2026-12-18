@@ -3422,212 +3422,225 @@ export function RetailPointOfSale({
         </div>
       )}
       {staffExpenseOpen && branchId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Coffee className="h-5 w-5 text-amber-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-lg rounded-3xl border border-sky-100 bg-white shadow-2xl shadow-sky-900/10 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-sky-50/70 to-white px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100/80 text-sky-600">
+                  <Coffee className="h-5 w-5" />
+                </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Record Staff Expense</h3>
-                  <p className="text-xs text-slate-500">Deducts stock at cost price without inflating sales.</p>
+                  <h3 className="text-base font-bold tracking-tight text-slate-900">Staff Expense</h3>
+                  <p className="text-xs text-slate-500">Deducts stock at cost price</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setStaffExpenseOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {staffExpenseMsg && (
-              <div
-                className={`rounded-xl px-3 py-2 text-xs font-medium ${
-                  staffExpenseMsg.kind === 'success'
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200'
-                }`}
-              >
-                {staffExpenseMsg.text}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                Staff Name (Optional)
-              </label>
-              <input
-                type="text"
-                value={staffExpenseStaffName}
-                onChange={(e) => setStaffExpenseStaffName(e.target.value)}
-                placeholder="e.g. Kasun"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={staffExpenseQuery}
-                onChange={(e) => setStaffExpenseQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && staffExpenseQuery.trim()) {
-                    e.preventDefault();
-                    const q = staffExpenseQuery.trim().toLowerCase();
-                    const match = products.find(
-                      (p) =>
-                        (p.barcode && p.barcode.toLowerCase() === q) ||
-                        p.sku.toLowerCase() === q ||
-                        p.name.toLowerCase().includes(q)
-                    );
-                    if (match) {
-                      setStaffExpenseItems((prev) => {
-                        const existing = prev.find((i) => i.product.id === match.id);
-                        if (existing) {
-                          return prev.map((i) =>
-                            i.product.id === match.id ? { ...i, quantity: i.quantity + 1 } : i
-                          );
-                        }
-                        return [...prev, { product: match, quantity: 1 }];
-                      });
-                      setStaffExpenseQuery('');
-                    }
-                  }
-                }}
-                placeholder="Scan barcode or search product to add..."
-                className="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
-              />
-              {staffExpenseQuery.trim().length > 0 && (
-                <div className="absolute left-0 right-0 top-10 z-20 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100">
-                  {products
-                    .filter((p) => {
-                      const q = staffExpenseQuery.trim().toLowerCase();
-                      return (
-                        p.name.toLowerCase().includes(q) ||
-                        p.sku.toLowerCase().includes(q) ||
-                        (p.barcode && p.barcode.toLowerCase().includes(q))
-                      );
-                    })
-                    .slice(0, 8)
-                    .map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setStaffExpenseItems((prev) => {
-                            const existing = prev.find((i) => i.product.id === p.id);
-                            if (existing) {
-                              return prev.map((i) =>
-                                i.product.id === p.id ? { ...i, quantity: i.quantity + 1 } : i
-                              );
-                            }
-                            return [...prev, { product: p, quantity: 1 }];
-                          });
-                          setStaffExpenseQuery('');
-                        }}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-sky-50"
-                      >
-                        <span className="font-medium text-slate-800 truncate">{p.name}</span>
-                        <span className="text-slate-500 shrink-0 ml-2">
-                          Cost: {currency} {Number(p.cost_price ?? 0).toFixed(2)}
-                        </span>
-                      </button>
-                    ))}
+            <div className="p-6 space-y-4">
+              {staffExpenseMsg && (
+                <div
+                  className={`rounded-2xl px-4 py-2.5 text-xs font-medium ${
+                    staffExpenseMsg.kind === 'success'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                  }`}
+                >
+                  {staffExpenseMsg.text}
                 </div>
               )}
-            </div>
 
-            <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-100 divide-y divide-slate-100">
-              {staffExpenseItems.length === 0 ? (
-                <p className="py-6 text-center text-xs text-slate-400">
-                  Scan or search items above to add them.
-                </p>
-              ) : (
-                staffExpenseItems.map((item) => {
-                  const unitCost = Number(item.product.cost_price ?? 0);
-                  return (
-                    <div key={item.product.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-800 truncate">{item.product.name}</p>
-                        <p className="text-[11px] text-slate-400">
-                          Cost: {currency} {unitCost.toFixed(2)} each
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setStaffExpenseItems((prev) =>
-                              prev
-                                .map((i) =>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Staff Name <span className="font-normal text-slate-400">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={staffExpenseStaffName}
+                  onChange={(e) => setStaffExpenseStaffName(e.target.value)}
+                  placeholder="e.g. Kasun"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Products <span className="text-sky-600">*</span>
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={staffExpenseQuery}
+                    onChange={(e) => setStaffExpenseQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && staffExpenseQuery.trim()) {
+                        e.preventDefault();
+                        const q = staffExpenseQuery.trim().toLowerCase();
+                        const match = products.find(
+                          (p) =>
+                            (p.barcode && p.barcode.toLowerCase() === q) ||
+                            p.sku.toLowerCase() === q ||
+                            p.name.toLowerCase().includes(q)
+                        );
+                        if (match) {
+                          setStaffExpenseItems((prev) => {
+                            const existing = prev.find((i) => i.product.id === match.id);
+                            if (existing) {
+                              return prev.map((i) =>
+                                i.product.id === match.id ? { ...i, quantity: i.quantity + 1 } : i
+                              );
+                            }
+                            return [...prev, { product: match, quantity: 1 }];
+                          });
+                          setStaffExpenseQuery('');
+                        }
+                      }
+                    }}
+                    placeholder="Scan barcode or search product..."
+                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                  />
+                  {staffExpenseQuery.trim().length > 0 && (
+                    <div className="absolute left-0 right-0 top-12 z-20 max-h-48 overflow-y-auto rounded-2xl border border-sky-100 bg-white shadow-xl shadow-sky-900/10 divide-y divide-slate-100">
+                      {products
+                        .filter((p) => {
+                          const q = staffExpenseQuery.trim().toLowerCase();
+                          return (
+                            p.name.toLowerCase().includes(q) ||
+                            p.sku.toLowerCase().includes(q) ||
+                            (p.barcode && p.barcode.toLowerCase().includes(q))
+                          );
+                        })
+                        .slice(0, 8)
+                        .map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setStaffExpenseItems((prev) => {
+                                const existing = prev.find((i) => i.product.id === p.id);
+                                if (existing) {
+                                  return prev.map((i) =>
+                                    i.product.id === p.id ? { ...i, quantity: i.quantity + 1 } : i
+                                  );
+                                }
+                                return [...prev, { product: p, quantity: 1 }];
+                              });
+                              setStaffExpenseQuery('');
+                            }}
+                            className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs hover:bg-sky-50/70 transition cursor-pointer"
+                          >
+                            <span className="font-semibold text-slate-800 truncate">{p.name}</span>
+                            <span className="text-sky-600 font-medium shrink-0 ml-3 tabular-nums">
+                              {currency} {Number(p.cost_price ?? 0).toFixed(2)}
+                            </span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="max-h-48 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50/60 divide-y divide-slate-100">
+                {staffExpenseItems.length === 0 ? (
+                  <p className="py-7 text-center text-xs text-slate-400">
+                    Scan or search products above to add them
+                  </p>
+                ) : (
+                  staffExpenseItems.map((item) => {
+                    const unitCost = Number(item.product.cost_price ?? 0);
+                    return (
+                      <div key={item.product.id} className="flex items-center justify-between gap-2 bg-white px-4 py-2.5 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800 truncate">{item.product.name}</p>
+                          <p className="text-[11px] text-slate-400 tabular-nums">
+                            {currency} {unitCost.toFixed(2)} each
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStaffExpenseItems((prev) =>
+                                prev
+                                  .map((i) =>
+                                    i.product.id === item.product.id
+                                      ? { ...i, quantity: i.quantity - 1 }
+                                      : i
+                                  )
+                                  .filter((i) => i.quantity > 0)
+                              )
+                            }
+                            className="h-7 w-7 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-sky-300 transition cursor-pointer"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-6 text-center font-bold text-slate-800 tabular-nums">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStaffExpenseItems((prev) =>
+                                prev.map((i) =>
                                   i.product.id === item.product.id
-                                    ? { ...i, quantity: i.quantity - 1 }
+                                    ? { ...i, quantity: i.quantity + 1 }
                                     : i
                                 )
-                                .filter((i) => i.quantity > 0)
-                            )
-                          }
-                          className="h-6 w-6 rounded border border-slate-200 inline-flex items-center justify-center text-slate-600 hover:bg-slate-50"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="w-6 text-center font-semibold text-slate-800">{item.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setStaffExpenseItems((prev) =>
-                              prev.map((i) =>
-                                i.product.id === item.product.id
-                                  ? { ...i, quantity: i.quantity + 1 }
-                                  : i
                               )
-                            )
-                          }
-                          className="h-6 w-6 rounded border border-slate-200 inline-flex items-center justify-center text-slate-600 hover:bg-slate-50"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                        <span className="w-20 text-right font-semibold text-slate-900 tabular-nums">
-                          {currency} {(unitCost * item.quantity).toFixed(2)}
-                        </span>
+                            }
+                            className="h-7 w-7 rounded-xl border border-slate-200 bg-white inline-flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-sky-300 transition cursor-pointer"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                          <span className="w-20 text-right font-bold text-slate-900 tabular-nums">
+                            {currency} {(unitCost * item.quantity).toFixed(2)}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
+                    );
+                  })
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Note <span className="font-normal text-slate-400">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={staffExpenseNote}
+                  onChange={(e) => setStaffExpenseNote(e.target.value)}
+                  placeholder="e.g. Evening tea break"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                />
+              </div>
             </div>
 
-            <input
-              type="text"
-              value={staffExpenseNote}
-              onChange={(e) => setStaffExpenseNote(e.target.value)}
-              placeholder="Optional note..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
-            />
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-4">
               <div>
-                <p className="text-[11px] text-slate-500">Total Cost Expense</p>
-                <p className="text-base font-bold text-slate-900 tabular-nums">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Cost</p>
+                <p className="text-lg font-bold text-slate-900 tabular-nums">
                   {currency}{' '}
                   {staffExpenseItems
                     .reduce((s, i) => s + Number(i.product.cost_price ?? 0) * i.quantity, 0)
                     .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setStaffExpenseOpen(false)}
-                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
-                <Button
+                <button
                   type="button"
-                  size="sm"
                   disabled={staffExpenseBusy || staffExpenseItems.length === 0}
                   onClick={async () => {
                     setStaffExpenseBusy(true);
@@ -3657,9 +3670,10 @@ export function RetailPointOfSale({
                       setStaffExpenseBusy(false);
                     }
                   }}
+                  className="rounded-2xl bg-sky-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
                 >
                   {staffExpenseBusy ? 'Saving...' : 'Record Expense'}
-                </Button>
+                </button>
               </div>
             </div>
           </div>
