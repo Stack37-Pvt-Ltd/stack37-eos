@@ -1091,7 +1091,7 @@ export function RetailPointOfSale({
     };
   }, [focusScanner]);
 
-  function handleReprintLastBill() {
+  async function handleReprintLastBill() {
     if (receipt) {
       void printReceiptNow(
         receipt,
@@ -1100,9 +1100,55 @@ export function RetailPointOfSale({
       );
       return;
     }
-    if (recentBills[0]?.id) {
-      void openRecentBillPreview(recentBills[0].id);
-    }
+    const lastId = recentBills[0]?.id;
+    if (!lastId) return;
+    try {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('retail_sales')
+        .select(
+          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+        )
+        .eq('id', lastId)
+        .single();
+      if (!data) return;
+      const row = data as any;
+      const customerObj = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+      const lines = (row.retail_sale_items || []).map((item: any) => ({
+        name: item.product_name,
+        quantity: Number(item.quantity || 0),
+        unitPrice: Number(item.unit_price || 0),
+        lineTotal: Number(item.line_total || 0),
+      }));
+      const tenders = (row.retail_sale_tenders || []).map((t: any) => ({
+        method: t.payment_method,
+        amount: Number(t.amount || 0),
+      }));
+      void printThermalReceiptIframe(
+        buildSaleReceiptPayload({
+          organizationId,
+          storeName: organizationName,
+          branchName,
+          currency,
+          receiptNumber: row.receipt_number,
+          createdAt: row.created_at,
+          lines,
+          subtotal: Number(row.subtotal || 0),
+          discountAmount: Number(row.discount_amount || 0),
+          total: Number(row.total || 0),
+          customerName: customerObj?.name || null,
+          customerPhone: customerObj?.phone || null,
+          tenders: tenders.length ? tenders : [{ method: row.payment_method || 'cash', amount: Number(row.total || 0) }],
+          cashTendered: row.cash_tendered != null ? Number(row.cash_tendered) : null,
+          changeDue: row.change_due != null ? Number(row.change_due) : null,
+          providerInvoiceNumber: row.provider_invoice_number || null,
+          chequeNumber: row.cheque_number || null,
+          chequeBank: row.cheque_bank || null,
+          chequeDate: row.cheque_date || null,
+          paperWidth: 80,
+        })
+      );
+    } catch {}
   }
 
   function triggerAddFeedback(productId: string) {
