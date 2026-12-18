@@ -36,6 +36,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
+import { idbGet } from '../../lib/cache/idb-cache';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import {
@@ -642,6 +643,42 @@ export function RetailPointOfSale({
   const [priceCheckOpen, setPriceCheckOpen] = React.useState(false);
   const [priceCheckQuery, setPriceCheckQuery] = React.useState('');
   const [priceCheckResult, setPriceCheckResult] = React.useState<Product | null>(null);
+
+  const [middlePanelTab, setMiddlePanelTab] = React.useState<'bills' | 'customers'>('bills');
+  const [recentCustomersList, setRecentCustomersList] = React.useState<
+    Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>
+  >([]);
+
+  React.useEffect(() => {
+    let active = true;
+    const loadCachedCustomers = async () => {
+      try {
+        const raw = window.localStorage.getItem(`customers_sync:${organizationId}`);
+        let list: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }> = [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) list = parsed;
+        }
+        if (list.length === 0) {
+          const cached = await idbGet<{
+            customers?: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>;
+          }>(`customers:${organizationId}`);
+          if (cached?.customers) list = cached.customers;
+        }
+        if (!active || list.length === 0) return;
+        const sorted = [...list].sort((a, b) => {
+          const tA = a.lastPurchaseAt ? Date.parse(a.lastPurchaseAt) : 0;
+          const tB = b.lastPurchaseAt ? Date.parse(b.lastPurchaseAt) : 0;
+          return tB - tA;
+        });
+        setRecentCustomersList(sorted.slice(0, 8));
+      } catch {}
+    };
+    void loadCachedCustomers();
+    return () => {
+      active = false;
+    };
+  }, [organizationId]);
   const [staffExpenseOpen, setStaffExpenseOpen] = React.useState(false);
   const [staffExpenseItems, setStaffExpenseItems] = React.useState<Array<{ product: Product; quantity: number }>>([]);
   const [staffExpenseQuery, setStaffExpenseQuery] = React.useState('');
@@ -735,6 +772,18 @@ export function RetailPointOfSale({
         return product ? [{ product, quantity }] : [];
       });
   }, [basket, allProducts]);
+
+  const prevCartLenRef = React.useRef(0);
+  React.useEffect(() => {
+    const prev = prevCartLenRef.current;
+    const cur = cartLines.length;
+    if (prev === 0 && cur > 0) {
+      setMiddlePanelTab('customers');
+    } else if (prev > 0 && cur === 0) {
+      setMiddlePanelTab('bills');
+    }
+    prevCartLenRef.current = cur;
+  }, [cartLines.length]);
 
   const subtotal =
     cartLines.reduce(
@@ -2207,53 +2256,114 @@ export function RetailPointOfSale({
 
           </div>
 
-          {/* Middle Column: Recent Bills (Next to Current Bill) */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2.5 h-fit">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Clock className="w-4 h-4 text-sky-600" />
+          {/* Middle Column: Recent Bills / Recent Customers Switcher (Next to Current Bill) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 h-fit">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
+              <button
+                type="button"
+                onClick={() => setMiddlePanelTab('bills')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  middlePanelTab === 'bills'
+                    ? 'bg-white text-sky-700 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
                 <span>Recent Bills</span>
-              </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMiddlePanelTab('customers')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  middlePanelTab === 'customers'
+                    ? 'bg-white text-sky-700 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Recent Customers</span>
+              </button>
             </div>
 
-            {recentBillsLoading ? (
-              <div className="py-4 text-center text-xs text-slate-500">Loading recent bills...</div>
-            ) : recentBills.length === 0 ? (
-              <div className="py-4 text-center text-xs text-slate-500">No recent bills found.</div>
+            {middlePanelTab === 'bills' ? (
+              recentBillsLoading ? (
+                <div className="py-4 text-center text-xs text-slate-500">Loading recent bills...</div>
+              ) : recentBills.length === 0 ? (
+                <div className="py-4 text-center text-xs text-slate-500">No recent bills found.</div>
+              ) : (
+                <div className="space-y-2">
+                  {recentBills.slice(0, 5).map((bill) => (
+                    <div
+                      key={bill.id}
+                      className="flex items-center justify-between rounded-xl border border-slate-200/80 px-3.5 py-2.5 hover:bg-slate-50/70 transition"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900 truncate">
+                          {bill.receipt_number}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate">
+                          {bill.customer_name || 'Walk-in'} &middot;{' '}
+                          {new Date(bill.created_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                          {bill.payment_method ? ` · ${bill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : ''}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 ml-3">
+                        <div className="text-sm font-bold text-slate-900">
+                          LKR {Number(bill.total || 0).toFixed(2)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void openRecentBillPreview(bill.id)}
+                          className="text-xs font-medium text-sky-600 hover:underline cursor-pointer"
+                        >
+                          View bill &rarr;
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : recentCustomersList.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-500">
+                No recent customers cached yet.
+              </div>
             ) : (
               <div className="space-y-2">
-                {recentBills.map((bill) => (
-                  <div
-                    key={bill.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-200/80 px-3.5 py-2.5 hover:bg-slate-50/70 transition"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 truncate">
-                        {bill.receipt_number}
+                {recentCustomersList.map((c) => {
+                  const isAttached = includeCustomer && customerPhone && c.phone === customerPhone;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setCustomerName(c.name);
+                        setCustomerPhone(c.phone || '');
+                        setIncludeCustomer(true);
+                      }}
+                      className={`w-full flex items-center justify-between text-left rounded-xl border px-3.5 py-2.5 transition cursor-pointer ${
+                        isAttached
+                          ? 'border-sky-300 bg-sky-50/70'
+                          : 'border-slate-200/80 hover:border-sky-200 hover:bg-sky-50/40'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900 truncate">{c.name}</div>
+                        <div className="text-xs text-slate-500 truncate">
+                          {c.phone || 'No phone'}
+                          {c.lastPurchaseAt
+                            ? ` · ${new Date(c.lastPurchaseAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+                            : ''}
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500 truncate">
-                        {bill.customer_name || 'Walk-in'} &middot;{' '}
-                        {new Date(bill.created_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                        {bill.payment_method ? ` · ${bill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : ''}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0 ml-3">
-                      <div className="text-sm font-bold text-slate-900">
-                        LKR {Number(bill.total || 0).toFixed(2)}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void openRecentBillPreview(bill.id)}
-                        className="text-xs font-medium text-sky-600 hover:underline cursor-pointer"
-                      >
-                        View bill &rarr;
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                      <span className="shrink-0 ml-2 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700">
+                        {isAttached ? 'Selected' : 'Attach'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
