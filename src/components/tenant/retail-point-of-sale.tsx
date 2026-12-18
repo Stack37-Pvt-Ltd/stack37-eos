@@ -2016,61 +2016,47 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Row 5: Quick Cashier Utilities + Large Primary Shift Tile */}
-              <button
-                type="button"
-                onClick={() => {
-                  setCashDropError(null);
-                  setCashDropAmount('');
-                  setCashDropNote('');
-                  setCashDropReason('safe_drop');
-                  setCashDropOpen(true);
-                }}
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              {/* Row 5: Quick Cashier Utilities + Large Primary Shift Tile (display-only) */}
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
               >
                 <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Cash Drop</div>
                   <div className="text-[11px] text-slate-400">Safe drop &amp; paid out</div>
                 </div>
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => handleReprintLastBill()}
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
               >
                 <Printer className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Reprint Last Bill</div>
                   <div className="text-[11px] text-slate-400">1-tap receipt copy</div>
                 </div>
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPriceCheckQuery('');
-                  setPriceCheckResult(null);
-                  setPriceCheckOpen(true);
-                }}
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
               >
                 <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Price Check</div>
                   <div className="text-[11px] text-slate-400">Scan price &amp; stock</div>
                 </div>
-              </button>
+              </div>
 
-              {/* Large Front-and-Center Shift Start / End Button */}
-              <button
-                type="button"
-                onClick={() => setShiftModalOpen(true)}
-                className={`col-span-2 sm:col-span-4 xl:col-span-6 flex items-center justify-between rounded-2xl border px-5 py-4 min-h-[80px] transition cursor-pointer ${
+              {/* Large Front-and-Center Shift Start / End Tile (display-only) */}
+              <div
+                aria-disabled="true"
+                className={`col-span-2 sm:col-span-4 xl:col-span-6 flex items-center justify-between rounded-2xl border px-5 py-4 min-h-[80px] select-none cursor-default ${
                   activeShift
-                    ? 'border-rose-200 bg-rose-50/80 hover:bg-rose-100/80 text-rose-900'
-                    : 'border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900'
+                    ? 'border-rose-200 bg-rose-50/80 text-rose-900'
+                    : 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
                 }`}
               >
                 <div className="flex items-center gap-3.5">
@@ -2087,7 +2073,7 @@ export function RetailPointOfSale({
                     </div>
                     <div className={`text-xs ${activeShift ? 'text-rose-700/80' : 'text-emerald-700/80'}`}>
                       {activeShift
-                        ? `Shift active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Tap for blind cash count`
+                        ? `Shift active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Blind cash count`
                         : 'Open register with starting cash float'}
                     </div>
                   </div>
@@ -2099,7 +2085,7 @@ export function RetailPointOfSale({
                 >
                   {activeShift ? 'Close Register' : 'Open Register'}
                 </span>
-              </button>
+              </div>
             </div>
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
