@@ -2005,16 +2005,43 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={printPhysicalBill}
+                onClick={() => setPrintPhysicalBill((v) => !v)}
+                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
+                  printPhysicalBill
+                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
+                    : 'border-slate-200/80 bg-white/80 hover:border-slate-300 hover:bg-slate-50'
+                }`}
               >
-                <Printer className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Print Bill</div>
-                  <div className="text-[10px] text-slate-400">On / Off</div>
+                <div className="flex items-center justify-between w-full">
+                  <Printer
+                    className={`w-5 h-5 ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}
+                    strokeWidth={1.6}
+                  />
+                  <span
+                    className={`relative inline-flex h-4.5 w-8 items-center rounded-full transition-colors ${
+                      printPhysicalBill ? 'bg-sky-600' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                        printPhysicalBill ? 'translate-x-4' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
                 </div>
-              </div>
+                <div>
+                  <div className={`text-xs font-semibold ${printPhysicalBill ? 'text-sky-900' : 'text-slate-700'}`}>
+                    Print Bill
+                  </div>
+                  <div className={`text-[10px] font-medium ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}>
+                    {printPhysicalBill ? 'On' : 'Off'}
+                  </div>
+                </div>
+              </button>
 
               <div
                 aria-disabled="true"
