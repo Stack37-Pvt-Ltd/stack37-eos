@@ -2140,53 +2140,6 @@ export function RetailPointOfSale({
                 </span>
               </div>
 
-              {/* Bottom Horizontal Action Row: Reprint Last Bill + Complete Sale */}
-              <div className="col-span-2 sm:col-span-4 xl:col-span-6 grid grid-cols-6 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleReprintLastBill()}
-                  className="col-span-2 flex items-center gap-3 text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-4 py-3.5 min-h-[76px] transition cursor-pointer"
-                >
-                  <Printer className="w-5 h-5 shrink-0 text-sky-600" strokeWidth={1.6} />
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-800 truncate">Reprint Last Bill</div>
-                    <div className="text-[11px] text-slate-400 truncate">1-tap receipt copy</div>
-                  </div>
-                </button>
-
-                <button
-                  ref={payButtonRef}
-                  type="submit"
-                  form="pos-checkout-form"
-                  disabled={
-                    !salesPermission ||
-                    !branchId ||
-                    !cartLines.length ||
-                    (counterMode === 'liquor' && !ageVerified) ||
-                    (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                    creditMissingCustomer ||
-                    remaining !== 0 ||
-                    missingProviderRate ||
-                    busy
-                  }
-                  className="col-span-4 flex items-center justify-between text-left rounded-xl border border-sky-300 bg-sky-600 hover:bg-sky-700 text-white px-5 py-3.5 min-h-[76px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
-                >
-                  <div className="flex items-center gap-3">
-                    <CheckCircle2 className="w-6 h-6 shrink-0 text-white" strokeWidth={1.8} />
-                    <div>
-                      <div className="text-base font-bold">
-                        {busy ? 'Processing...' : 'Complete Sale'}
-                      </div>
-                      <div className="text-xs text-sky-100">
-                        {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="hidden sm:inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
-                    SPACE
-                  </span>
-                </button>
-              </div>
             </div>
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
@@ -2308,7 +2261,8 @@ export function RetailPointOfSale({
 
           </div>
 
-          {/* Middle Column: Recent Bills / Recent Customers Switcher (Next to Current Bill) */}
+          {/* Middle Column: Recent Bills / Recent Customers Switcher + Bottom Action Buttons */}
+          <div className="flex flex-col justify-between gap-3 min-h-0 h-full">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 h-fit">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
               <button
@@ -2418,6 +2372,50 @@ export function RetailPointOfSale({
                 })}
               </div>
             )}
+          </div>
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => handleReprintLastBill()}
+              className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-4 py-3 text-sm font-semibold text-slate-800 shadow-xs transition cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
+              <span>Reprint Last Bill</span>
+            </button>
+            <button
+              ref={payButtonRef}
+              type="submit"
+              form="pos-checkout-form"
+              disabled={
+                !salesPermission ||
+                !branchId ||
+                !cartLines.length ||
+                (counterMode === 'liquor' && !ageVerified) ||
+                (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                creditMissingCustomer ||
+                remaining !== 0 ||
+                missingProviderRate ||
+                busy
+              }
+              className="w-full flex items-center justify-between rounded-xl border border-sky-300 bg-sky-600 hover:bg-sky-700 text-white px-5 py-4 shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
+            >
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 shrink-0 text-white" strokeWidth={1.8} />
+                <div className="text-left">
+                  <div className="text-sm font-bold">
+                    {busy ? 'Processing...' : 'Complete Sale'}
+                  </div>
+                  <div className="text-[11px] text-sky-100">
+                    {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+                  </div>
+                </div>
+              </div>
+              <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                SPACE
+              </span>
+            </button>
+          </div>
           </div>
 
           {/* Right Column: Bill & Checkout Form */}
