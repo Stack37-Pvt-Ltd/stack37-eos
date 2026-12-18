@@ -93,48 +93,6 @@ export async function getRetailReportAction(
         } catch {}
       }
 
-      const { data: invProducts } = await supabase
-        .from('products')
-        .select('name, sku, cost_price, selling_price, expiry_date, inventory_balances(quantity_on_hand)')
-        .eq('organization_id', organizationId)
-        .eq('is_active', true)
-        .limit(5000);
-
-      let stockValueCost = 0;
-      let stockValueRetail = 0;
-      const low: InventoryHealthItem[] = [];
-      const out: InventoryHealthItem[] = [];
-      const negative: InventoryHealthItem[] = [];
-      const errors: InventoryHealthItem[] = [];
-      const expiring: InventoryHealthItem[] = [];
-      const now = Date.now();
-      const in30Days = now + 30 * 86400000;
-
-      for (const p of invProducts || []) {
-        const bal = Array.isArray((p as any).inventory_balances)
-          ? (p as any).inventory_balances[0]?.quantity_on_hand ?? 0
-          : (p as any).inventory_balances?.quantity_on_hand ?? 0;
-        const qty = Number(bal || 0);
-        const cost = Number((p as any).cost_price || 0);
-        const sell = Number((p as any).selling_price || 0);
-        if (qty > 0) {
-          stockValueCost += qty * cost;
-          stockValueRetail += qty * sell;
-        }
-        if (qty < 0) negative.push({ name: p.name, sku: p.sku, detail: `${qty} qty` });
-        else if (qty === 0) out.push({ name: p.name, sku: p.sku, detail: '0 qty' });
-        else if (qty <= 5) low.push({ name: p.name, sku: p.sku, detail: `${qty} left` });
-        if (sell <= 0 || (cost > 0 && sell < cost)) {
-          errors.push({ name: p.name, sku: p.sku, detail: sell <= 0 ? 'Missing price' : 'Price < cost' });
-        }
-        if (p.expiry_date) {
-          const expMs = Date.parse(p.expiry_date);
-          if (!Number.isNaN(expMs) && expMs <= in30Days) {
-            expiring.push({ name: p.name, sku: p.sku, detail: p.expiry_date });
-          }
-        }
-      }
-
       return {
         data: {
           totalSales: Number(s.totalSales || 0),
@@ -154,9 +112,9 @@ export async function getRetailReportAction(
             orders: Number(c.orders || 0),
             total: Number(c.total || 0),
           })),
-          stockValueCost,
-          stockValueRetail,
-          inventoryHealth: { low, out, negative, errors, expiring },
+          stockValueCost: 0,
+          stockValueRetail: 0,
+          inventoryHealth: { low: [], out: [], negative: [], errors: [], expiring: [] },
         },
       };
     }

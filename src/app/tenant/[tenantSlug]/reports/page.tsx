@@ -2,7 +2,7 @@ import { getBusinessConfiguration } from '../../../../lib/auth/business-config';
 import { hasFeatureAccess } from '../../../../lib/auth/feature-access';
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { TenantAccessDenied } from '../../../../components/tenant/access-denied';
-import { getRetailReportAction } from '../../../../lib/actions/reports';
+import { createClient } from '../../../../lib/supabase/server';
 import { RetailReportsView } from '../../../../components/tenant/retail-reports-view';
 
 export const dynamic = 'force-dynamic';
@@ -23,40 +23,44 @@ export default async function ReportsPage(props: {
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const currency = configuration?.organization.currency || 'LKR';
 
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString();
-  const res = await getRetailReportAction(organization.id, startOfMonth, now.toISOString());
+  const supabase = await createClient();
+  const { data: branchRow } = await supabase
+    .from('membership_branches')
+    .select('branch_id')
+    .eq('organization_id', organization.id)
+    .eq('membership_id', membership.id)
+    .limit(1)
+    .maybeSingle();
 
   return (
     <RetailReportsView
       organizationId={organization.id}
+      branchId={branchRow?.branch_id || null}
       currency={currency}
-      initialReport={
-        res.data || {
-          totalSales: 0,
-          totalNetProfit: 0,
-          orderCount: 0,
-          aov: 0,
-          totalDiscounts: 0,
-          voidedCount: 0,
-          voidedAmount: 0,
-          refundedAmount: 0,
-          topCustomers: [],
-          topProducts: [],
-          topPaymentMethods: [],
-          dailyPayments: [],
-          salesByCashier: [],
-          stockValueCost: 0,
-          stockValueRetail: 0,
-          inventoryHealth: {
-            low: [],
-            out: [],
-            negative: [],
-            errors: [],
-            expiring: [],
-          },
-        }
-      }
+      initialReport={{
+        totalSales: 0,
+        totalNetProfit: 0,
+        orderCount: 0,
+        aov: 0,
+        totalDiscounts: 0,
+        voidedCount: 0,
+        voidedAmount: 0,
+        refundedAmount: 0,
+        topCustomers: [],
+        topProducts: [],
+        topPaymentMethods: [],
+        dailyPayments: [],
+        salesByCashier: [],
+        stockValueCost: 0,
+        stockValueRetail: 0,
+        inventoryHealth: {
+          low: [],
+          out: [],
+          negative: [],
+          errors: [],
+          expiring: [],
+        },
+      }}
     />
   );
 }

@@ -736,6 +736,7 @@ export function RetailPointOfSale({
 
   // Broadcast live cart to dual-screen Customer Display (local + Supabase Realtime)
   const displayChannelRef = React.useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+  const lastDisplayPayloadRef = React.useRef<string>('');
 
   React.useEffect(() => {
     const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
@@ -778,13 +779,19 @@ export function RetailPointOfSale({
         ch.close();
       }
     } catch {}
-    if (displayChannelRef.current) {
-      void displayChannelRef.current.send({
-        type: 'broadcast',
-        event: 'cart',
-        payload,
-      });
-    }
+    const serialized = JSON.stringify(payload);
+    if (serialized === lastDisplayPayloadRef.current) return;
+    lastDisplayPayloadRef.current = serialized;
+    const timer = window.setTimeout(() => {
+      if (displayChannelRef.current) {
+        void displayChannelRef.current.send({
+          type: 'broadcast',
+          event: 'cart',
+          payload,
+        });
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [organizationId, organizationName, currency, cartLines, subtotal, discount.discountAmount, discount.total, receipt, includeCustomer, customerName]);
 
   // Fast filtered catalog search

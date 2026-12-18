@@ -94,10 +94,12 @@ function computeRange(preset: PresetKey, customFrom: string, customTo: string): 
 
 export function RetailReportsView({
   organizationId,
+  branchId,
   currency,
   initialReport,
 }: {
   organizationId: string;
+  branchId?: string | null;
   currency: string;
   initialReport: RetailReportData;
 }) {
@@ -114,6 +116,63 @@ export function RetailReportsView({
   const [showAllInv, setShowAllInv] = React.useState(false);
   const fetchSeqRef = React.useRef(0);
 
+  // Hydrate Inventory Health & Stock Value directly from IndexedDB catalog (0 bytes Supabase egress)
+  const applyLocalInventoryHealth = React.useCallback(async (baseReport: RetailReportData): Promise<RetailReportData> => {
+    const key = `catalog:${organizationId}:${branchId || 'default'}`;
+    const catalog = await idbGet<Array<{
+      name: string;
+      sku: string;
+      selling_price?: number;
+      cost_price?: number;
+      expiry_date?: string | null;
+      quantity?: number;
+    }>>(key);
+    if (!catalog || catalog.length === 0) return baseReport;
+
+    let stockValueCost = 0;
+    let stockValueRetail = 0;
+    const low: Array<{ name: string; sku: string; detail: string }> = [];
+    const out: Array<{ name: string; sku: string; detail: string }> = [];
+    const negative: Array<{ name: string; sku: string; detail: string }> = [];
+    const errors: Array<{ name: string; sku: string; detail: string }> = [];
+    const expiring: Array<{ name: string; sku: string; detail: string }> = [];
+    const in30Days = Date.now() + 30 * 86400000;
+
+    for (const p of catalog) {
+      const qty = Number(p.quantity ?? 0);
+      const cost = Number(p.cost_price ?? 0);
+      const sell = Number(p.selling_price ?? 0);
+      if (qty > 0) {
+        stockValueCost += qty * cost;
+        stockValueRetail += qty * sell;
+      }
+      if (qty < 0) negative.push({ name: p.name, sku: p.sku, detail: `${qty} qty` });
+      else if (qty === 0) out.push({ name: p.name, sku: p.sku, detail: '0 qty' });
+      else if (qty <= 5) low.push({ name: p.name, sku: p.sku, detail: `${qty} left` });
+      if (sell <= 0 || (cost > 0 && sell < cost)) {
+        errors.push({ name: p.name, sku: p.sku, detail: sell <= 0 ? 'Missing price' : 'Price < cost' });
+      }
+      if (p.expiry_date) {
+        const expMs = Date.parse(p.expiry_date);
+        if (!Number.isNaN(expMs) && expMs <= in30Days) {
+          expiring.push({ name: p.name, sku: p.sku, detail: p.expiry_date });
+        }
+      }
+    }
+
+    return {
+      ...baseReport,
+      stockValueCost,
+      stockValueRetail,
+      inventoryHealth: { low, out, negative, errors, expiring },
+    };
+  }, [organizationId, branchId]);
+
+  React.useEffect(() => {
+    void loadPreset('this_month');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId]);
+
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
     const seq = ++fetchSeqRef.current;
     setPreset(nextPreset);
@@ -129,7 +188,9 @@ export function RetailReportsView({
     const cached = await idbGet<{ fp: string; data: RetailReportData }>(cacheKey);
     if (seq !== fetchSeqRef.current) return;
     if (cached?.data) {
-      setReport(cached.data);
+      const enriched = await applyLocalInventoryHealth(cached.data);
+      if (seq !== fetchSeqRef.current) return;
+      setReport(enriched);
       const liveFp = await getReportsFingerprintAction(organizationId);
       if (seq !== fetchSeqRef.current) return;
       const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
@@ -147,11 +208,12 @@ export function RetailReportsView({
         getReportsFingerprintAction(organizationId),
       ]);
       if (res.data) {
+        const enriched = await applyLocalInventoryHealth(res.data);
         if (seq === fetchSeqRef.current) {
-          setReport(res.data);
+          setReport(enriched);
         }
         const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
-        await idbSet(cacheKey, { fp: fpStr, data: res.data });
+        await idbSet(cacheKey, { fp: fpStr, data: enriched });
         await idbSet(fpKey, fpStr);
       }
     } finally {

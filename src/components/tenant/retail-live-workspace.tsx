@@ -119,7 +119,9 @@ export function RetailLiveWorkspace({
     }
   }, [products, organizationId, branchId]);
   React.useEffect(() => {
-    setProducts(initialProducts);
+    if (initialProducts.length > 0) {
+      setProducts(initialProducts);
+    }
   }, [initialProducts]);
   const [activeTab, setActiveTab] = React.useState<WorkstationTab>(initialTab);
   const [notice, setNotice] = React.useState<{ kind: 'success' | 'error'; message: string } | null>(
