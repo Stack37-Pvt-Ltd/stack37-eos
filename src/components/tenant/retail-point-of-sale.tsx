@@ -1434,8 +1434,8 @@ export function RetailPointOfSale({
         <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_320px_440px] xl:grid-cols-[1fr_360px_520px] lg:h-[calc((100dvh-84px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
-            {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product) */}
-            {!unmatchedBarcode && (
+            {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product or customer) */}
+            {!unmatchedBarcode && !showCustomerModal && (
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
               <label htmlFor="pos-barcode-scanner" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-blue">
                 <Barcode className="h-4 w-4" /> Scan barcode, SKU or search product
