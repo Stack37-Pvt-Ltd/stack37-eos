@@ -13,7 +13,7 @@ import {
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
-import { getReportsFingerprintAction } from '../../lib/actions/reports';
+import { getDailySalesDeltaAction } from '../../lib/actions/sales-delta';
 import { RefreshCw } from 'lucide-react';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
@@ -119,16 +119,89 @@ export function DailySalesLog({
   const [sales, setSales] = React.useState<DailySaleEntry[]>(initialSales);
   const [selectedDate, setSelectedDate] = React.useState(initialDate);
   const [selectedBranchId, setSelectedBranchId] = React.useState(initialBranchId);
+  const [syncing, setSyncing] = React.useState(false);
+  const loadSeqRef = React.useRef(0);
+
+  const branchNamesMap = React.useMemo(
+    () => Object.fromEntries(branches.map((b) => [b.id, b.name])),
+    [branches]
+  );
+
+  const loadDateSales = React.useCallback(
+    async (targetDate: string, targetBranch: string, forceFull = false) => {
+      if (!organizationId) return;
+      const seq = ++loadSeqRef.current;
+      const cacheKey = `sales:${organizationId}:${targetBranch}:${targetDate}`;
+      const cached = await idbGet<DailySaleEntry[]>(cacheKey);
+      if (seq !== loadSeqRef.current) return;
+
+      const todayStr = new Date().toLocaleDateString('en-CA', { timeZone });
+
+      if (cached && !forceFull) {
+        setSales(cached);
+        setSelectedDate(targetDate);
+        setSelectedBranchId(targetBranch);
+        window.history.replaceState(null, '', buildUrl(targetDate, targetBranch));
+
+        // Past dates: 0 bytes from Supabase!
+        if (targetDate !== todayStr) return;
+
+        // Today: delta sync only bills created/edited after latest cached bill (~2 KB)
+        const latestCached = cached.reduce((max, s) => (s.created_at > max ? s.created_at : max), '');
+        setSyncing(true);
+        try {
+          const res = await getDailySalesDeltaAction({
+            organizationId,
+            date: targetDate,
+            branchId: targetBranch,
+            timeZone,
+            sinceIso: latestCached || null,
+            branchNames: branchNamesMap,
+          });
+          if (seq !== loadSeqRef.current) return;
+          if (res.sales.length > 0) {
+            const byId = new Map(cached.map((s) => [s.id, s]));
+            for (const s of res.sales) byId.set(s.id, s);
+            const merged = Array.from(byId.values()).sort((a, b) =>
+              b.created_at.localeCompare(a.created_at)
+            );
+            setSales(merged);
+            await idbSet(cacheKey, merged);
+          }
+        } finally {
+          if (seq === loadSeqRef.current) setSyncing(false);
+        }
+        return;
+      }
+
+      // Uncached date or manual refresh: fetch full day once and cache in IndexedDB
+      setSelectedDate(targetDate);
+      setSelectedBranchId(targetBranch);
+      window.history.replaceState(null, '', buildUrl(targetDate, targetBranch));
+      setSyncing(true);
+      try {
+        const res = await getDailySalesDeltaAction({
+          organizationId,
+          date: targetDate,
+          branchId: targetBranch,
+          timeZone,
+          sinceIso: null,
+          branchNames: branchNamesMap,
+        });
+        if (seq !== loadSeqRef.current) return;
+        setSales(res.sales);
+        await idbSet(cacheKey, res.sales);
+      } finally {
+        if (seq === loadSeqRef.current) setSyncing(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [organizationId, timeZone, branchNamesMap]
+  );
 
   React.useEffect(() => {
-    setSales(initialSales);
-    setSelectedDate(initialDate);
-    setSelectedBranchId(initialBranchId);
-  }, [initialSales, initialDate, initialBranchId]);
-
-  React.useEffect(() => {
-    void idbSet(`sales:${organizationId}:${selectedBranchId}:${selectedDate}`, sales);
-  }, [sales, organizationId, selectedBranchId, selectedDate]);
+    void loadDateSales(initialDate, initialBranchId, false);
+  }, [initialDate, initialBranchId, loadDateSales]);
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
@@ -306,29 +379,8 @@ export function DailySalesLog({
     return qs ? `${pathname}?${qs}` : pathname;
   }
 
-  async function updateFilters(nextDate: string, nextBranch: string) {
-    const cached = await idbGet<DailySaleEntry[]>(`sales:${organizationId}:${nextBranch}:${nextDate}`);
-    if (cached) {
-      setSales(cached);
-      setSelectedDate(nextDate);
-      setSelectedBranchId(nextBranch);
-      window.history.replaceState(null, '', buildUrl(nextDate, nextBranch));
-
-      const todayStr = new Date().toLocaleDateString('en-CA', { timeZone });
-      if (nextDate === todayStr && organizationId) {
-        const liveFp = await getReportsFingerprintAction(organizationId);
-        const latestCached = cached.reduce((max, s) => (s.created_at > max ? s.created_at : max), '');
-        if ((liveFp.latestCreatedAt && liveFp.latestCreatedAt > latestCached) || (cached.length === 0 && liveFp.count > 0)) {
-          startTransition(() => {
-            router.push(buildUrl(nextDate, nextBranch));
-          });
-        }
-      }
-      return;
-    }
-    startTransition(() => {
-      router.push(buildUrl(nextDate, nextBranch));
-    });
+  function updateFilters(nextDate: string, nextBranch: string) {
+    void loadDateSales(nextDate, nextBranch, false);
   }
 
   React.useEffect(() => {
@@ -443,13 +495,13 @@ export function DailySalesLog({
 
           <button
             type="button"
-            onClick={() => startTransition(() => { router.push(buildUrl(selectedDate, selectedBranchId)); })}
-            disabled={isPending}
+            onClick={() => void loadDateSales(selectedDate, selectedBranchId, true)}
+            disabled={isPending || syncing}
             title="Sync sales from server"
             aria-label="Sync sales"
             className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50/60 text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${isPending || syncing ? 'animate-spin' : ''}`} />
           </button>
 
           <input
