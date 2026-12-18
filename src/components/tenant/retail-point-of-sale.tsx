@@ -3117,15 +3117,6 @@ export function RetailPointOfSale({
 
             {/* Complete Sale Action */}
             <div className="mt-4 pt-3 border-t border-brand-line space-y-2">
-              <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
-                <span className="font-medium">Print Physical Bill on Checkout</span>
-                <input
-                  type="checkbox"
-                  checked={printPhysicalBill}
-                  onChange={(e) => setPrintPhysicalBill(e.target.checked)}
-                  className="h-4 w-4 accent-brand-blue"
-                />
-              </label>
               <div className="flex gap-2">
                 <button
                   type="button"
