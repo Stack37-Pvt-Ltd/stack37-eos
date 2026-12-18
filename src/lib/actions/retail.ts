@@ -254,6 +254,96 @@ export async function getInventoryCatalogAction(
   };
 }
 
+export async function getInventoryCatalogDeltaAction(
+  organizationId: string,
+  branchId: string,
+  sinceIso: string
+): Promise<RetailActionResult<{
+  updatedProducts: Array<{
+    id: string;
+    name: string;
+    sku: string;
+    barcode: string | null;
+    selling_price: number;
+    cost_price?: number;
+    category_name?: string;
+    expiry_date?: string | null;
+    created_at?: string | null;
+    quantity: number;
+  }>;
+  removedIds: string[];
+  balanceUpdates: Array<{ product_id: string; quantity: number }>;
+  syncedAt: string;
+}>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const syncedAt = new Date().toISOString();
+  const [{ data: changedProducts, error: pErr }, { data: changedBalances, error: bErr }] = await Promise.all([
+    supabase
+      .from('products')
+      .select('id, name, sku, barcode, selling_price, cost_price, category_name, expiry_date, created_at, is_active')
+      .eq('organization_id', organizationId)
+      .gt('updated_at', sinceIso)
+      .limit(500),
+    supabase
+      .from('inventory_balances')
+      .select('product_id, quantity')
+      .eq('organization_id', organizationId)
+      .eq('branch_id', branchId)
+      .gt('updated_at', sinceIso)
+      .limit(500),
+  ]);
+
+  if (pErr || bErr) return { success: false, error: 'Delta sync failed.' };
+
+  const activeChanged = (changedProducts || []).filter((p: any) => p.is_active !== false);
+  const removedIds = (changedProducts || []).filter((p: any) => p.is_active === false).map((p: any) => p.id as string);
+
+  let balanceMap = new Map<string, number>();
+  for (const b of changedBalances || []) {
+    balanceMap.set(b.product_id, Number(b.quantity ?? 0));
+  }
+  if (activeChanged.length > 0) {
+    const missingBalIds = activeChanged.map((p: any) => p.id).filter((id: string) => !balanceMap.has(id));
+    if (missingBalIds.length > 0) {
+      const { data: extraBals } = await supabase
+        .from('inventory_balances')
+        .select('product_id, quantity')
+        .eq('organization_id', organizationId)
+        .eq('branch_id', branchId)
+        .in('product_id', missingBalIds);
+      for (const b of extraBals || []) {
+        balanceMap.set(b.product_id, Number(b.quantity ?? 0));
+      }
+    }
+  }
+
+  return {
+    success: true,
+    data: {
+      updatedProducts: activeChanged.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        barcode: p.barcode ?? null,
+        selling_price: Number(p.selling_price),
+        cost_price: p.cost_price != null ? Number(p.cost_price) : undefined,
+        category_name: p.category_name ?? undefined,
+        expiry_date: p.expiry_date ?? null,
+        created_at: p.created_at ?? null,
+        quantity: balanceMap.get(p.id) ?? 0,
+      })),
+      removedIds,
+      balanceUpdates: (changedBalances || []).map((b: any) => ({
+        product_id: b.product_id,
+        quantity: Number(b.quantity ?? 0),
+      })),
+      syncedAt,
+    },
+  };
+}
+
 export async function getCustomersFingerprintAction(organizationId: string): Promise<RetailActionResult<string>> {
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };

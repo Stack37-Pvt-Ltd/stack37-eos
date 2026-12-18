@@ -19,7 +19,7 @@ import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
-import { getInventoryCatalogAction } from '../../lib/actions/retail';
+import { getInventoryCatalogAction, getInventoryCatalogDeltaAction } from '../../lib/actions/retail';
 import { writeCatalogCache } from '../../lib/retail-catalog-cache';
 import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import {
@@ -100,24 +100,82 @@ export function RetailLiveWorkspace({
 }) {
   const router = useRouter();
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  const syncCatalogDelta = React.useCallback(async (baseList?: Product[]) => {
+    if (!branchId) return;
+    const key = `catalog:${organizationId}:${branchId}`;
+    const syncKey = `catalog_sync:${organizationId}:${branchId}`;
+    const lastSynced = (await idbGet<string>(syncKey)) || new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const res = await getInventoryCatalogDeltaAction(organizationId, branchId, lastSynced);
+    if (!res.success || !res.data) return;
+    const { updatedProducts, removedIds, balanceUpdates, syncedAt } = res.data;
+    if (updatedProducts.length === 0 && removedIds.length === 0 && balanceUpdates.length === 0) {
+      await idbSet(syncKey, syncedAt);
+      return;
+    }
+    const removedSet = new Set(removedIds);
+    const updatedMap = new Map(updatedProducts.map((p) => [p.id, p]));
+    const balMap = new Map(balanceUpdates.map((b) => [b.product_id, b.quantity]));
+
+    setProducts((prev) => {
+      const source = baseList && baseList.length > 0 ? baseList : prev;
+      const merged: Product[] = [];
+      const seen = new Set<string>();
+      for (const item of source) {
+        if (removedSet.has(item.id)) continue;
+        seen.add(item.id);
+        const upd = updatedMap.get(item.id);
+        if (upd) {
+          merged.push(upd);
+        } else if (balMap.has(item.id)) {
+          merged.push({ ...item, quantity: balMap.get(item.id)! });
+        } else {
+          merged.push(item);
+        }
+      }
+      for (const upd of updatedProducts) {
+        if (!seen.has(upd.id)) merged.unshift(upd);
+      }
+      void idbSet(key, merged);
+      return merged;
+    });
+    await idbSet(syncKey, syncedAt);
+  }, [organizationId, branchId]);
+
   React.useEffect(() => {
     const key = `catalog:${organizationId}:${branchId || 'default'}`;
+    const syncKey = `catalog_sync:${organizationId}:${branchId || 'default'}`;
     if (products.length > 0) {
       void idbSet(key, products);
     } else {
       void idbGet<Product[]>(key).then(async (cached) => {
         if (cached && cached.length > 0) {
           setProducts(cached);
+          void syncCatalogDelta(cached);
         } else if (branchId) {
           const res = await getInventoryCatalogAction(organizationId, branchId);
           if (res.success && res.data) {
             setProducts(res.data);
             void idbSet(key, res.data);
+            void idbSet(syncKey, new Date().toISOString());
           }
         }
       });
     }
-  }, [products, organizationId, branchId]);
+  }, [products, organizationId, branchId, syncCatalogDelta]);
+
+  React.useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncCatalogDelta();
+      }
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [syncCatalogDelta]);
   React.useEffect(() => {
     if (initialProducts.length > 0) {
       setProducts(initialProducts);
