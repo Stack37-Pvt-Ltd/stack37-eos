@@ -2081,16 +2081,33 @@ export function RetailPointOfSale({
               </button>
 
               {/* Row 4: Primary Checkout Tile (Bottom-Right, Closest to Bill) */}
-              <div
-                aria-disabled="true"
-                className="col-span-2 sm:col-span-4 xl:col-start-5 xl:col-span-2 flex flex-col justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-4 min-h-[96px] select-none cursor-default"
+              <button
+                ref={payButtonRef}
+                type="submit"
+                form="pos-checkout-form"
+                disabled={
+                  !salesPermission ||
+                  !branchId ||
+                  !cartLines.length ||
+                  (counterMode === 'liquor' && !ageVerified) ||
+                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                  creditMissingCustomer ||
+                  remaining !== 0 ||
+                  missingProviderRate ||
+                  busy
+                }
+                className="col-span-2 sm:col-span-4 xl:col-start-5 xl:col-span-2 flex flex-col justify-between text-left rounded-xl border border-sky-300 bg-sky-50/90 hover:bg-sky-100/90 p-4 min-h-[96px] shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-50/90"
               >
                 <CheckCircle2 className="w-6 h-6 text-sky-600" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-sky-900">Complete Sale</div>
-                  <div className="text-[11px] text-sky-700">Pay &amp; finish [SPACE]</div>
+                  <div className="text-sm font-bold text-sky-900">
+                    {busy ? 'Processing...' : 'Complete Sale'}
+                  </div>
+                  <div className="text-[11px] text-sky-700">
+                    {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+                  </div>
                 </div>
-              </div>
+              </button>
 
               {/* Row 5: Quick Cashier Utilities + Large Primary Shift Tile (display-only) */}
               <div
@@ -2398,6 +2415,7 @@ export function RetailPointOfSale({
 
           {/* Right Column: Bill & Checkout Form */}
           <form
+            id="pos-checkout-form"
             onSubmit={checkout}
             className="flex min-h-0 flex-col justify-between overflow-hidden rounded-xl border border-brand-line bg-white p-3.5 shadow-xs"
           >
@@ -3123,29 +3141,10 @@ export function RetailPointOfSale({
                   type="button"
                   onClick={holdCurrentCart}
                   disabled={!cartLines.length || busy}
-                  className="shrink-0 min-h-11 px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold text-xs hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="w-full min-h-11 px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold text-xs hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Hold Bill [F8]
                 </button>
-                <Button
-                  ref={payButtonRef}
-                  type="submit"
-                  className="w-full min-h-11 font-bold text-sm bg-brand-blue hover:bg-blue-700 shadow-md transition"
-                disabled={
-                  !salesPermission ||
-                  !branchId ||
-                  !cartLines.length ||
-                  (counterMode === 'liquor' && !ageVerified) ||
-                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                  creditMissingCustomer ||
-                  remaining !== 0 ||
-                  missingProviderRate ||
-                  busy
-                }
-                isLoading={busy}
-              >
-                {printPhysicalBill ? 'Complete Sale & Print Physical Bill [SPACE]' : 'Complete Sale (Paperless) [SPACE]'}
-                </Button>
               </div>
             </div>
           </form>
