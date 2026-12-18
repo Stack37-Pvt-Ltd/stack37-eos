@@ -2104,16 +2104,17 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={() => handleReprintLastBill()}
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
               >
-                <Printer className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <Printer className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
                   <div className="text-sm font-semibold text-slate-800">Reprint Last Bill</div>
                   <div className="text-[11px] text-slate-400">1-tap receipt copy</div>
                 </div>
-              </div>
+              </button>
 
               <div
                 aria-disabled="true"
