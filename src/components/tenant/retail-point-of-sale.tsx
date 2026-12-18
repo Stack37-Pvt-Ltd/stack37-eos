@@ -29,6 +29,7 @@ import {
   Car,
   FileText,
   Layers,
+  Coffee,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { Alert } from '../ui/alert';
@@ -42,7 +43,7 @@ import {
   toMinorUnits,
 } from '../../lib/retail/checkout';
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
-import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction, upsertRetailCustomerAction } from '../../lib/actions/retail';
+import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction, upsertRetailCustomerAction, recordInternalExpenseAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
@@ -613,6 +614,15 @@ export function RetailPointOfSale({
   const [notice, setNotice] = React.useState<string | null>(null);
   const [receipt, setReceipt] = React.useState<Receipt | null>(null);
   const [shiftModalOpen, setShiftModalOpen] = React.useState(false);
+  const [staffExpenseOpen, setStaffExpenseOpen] = React.useState(false);
+  const [staffExpenseItems, setStaffExpenseItems] = React.useState<Array<{ product: Product; quantity: number }>>([]);
+  const [staffExpenseQuery, setStaffExpenseQuery] = React.useState('');
+  const [staffExpenseCategory, setStaffExpenseCategory] = React.useState<'staff_tea_meals' | 'store_supplies' | 'owner_use' | 'damaged_writeoff'>('staff_tea_meals');
+  const [staffExpenseStaffName, setStaffExpenseStaffName] = React.useState('');
+  const [staffExpenseNote, setStaffExpenseNote] = React.useState('');
+  const [staffExpenseBusy, setStaffExpenseBusy] = React.useState(false);
+  const [staffExpenseMsg, setStaffExpenseMsg] = React.useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [staffExpenseFromCart, setStaffExpenseFromCart] = React.useState(false);
   const [metrics, setMetrics] = React.useState<SalesMetrics | null>(initialMetrics || null);
   const [colomboTime, setColomboTime] = React.useState('');
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
@@ -1939,6 +1949,32 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-400">Customer tendered cash</div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffExpenseMsg(null);
+                  setStaffExpenseQuery('');
+                  setStaffExpenseStaffName('');
+                  setStaffExpenseNote('');
+                  setStaffExpenseCategory('staff_tea_meals');
+                  if (cartLines.length > 0) {
+                    setStaffExpenseItems(cartLines.map((l) => ({ product: l.product, quantity: l.quantity })));
+                    setStaffExpenseFromCart(true);
+                  } else {
+                    setStaffExpenseItems([]);
+                    setStaffExpenseFromCart(false);
+                  }
+                  setStaffExpenseOpen(true);
+                }}
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-amber-300 hover:bg-amber-50/40 p-3.5 min-h-[96px] transition cursor-pointer"
+              >
+                <Coffee className="w-5 h-5 text-amber-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Staff Expense</div>
+                  <div className="text-[11px] text-slate-400">Tea break &amp; internal use</div>
+                </div>
+              </button>
 
               {/* Row 4: Primary Checkout Tile (Bottom-Right, Closest to Bill) */}
               <div
@@ -3381,6 +3417,267 @@ export function RetailPointOfSale({
               >
                 Save Invoice #
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {staffExpenseOpen && branchId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Coffee className="h-5 w-5 text-amber-600" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Record Staff / Internal Expense</h3>
+                  <p className="text-xs text-slate-500">Deducts stock at cost price without inflating sales.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStaffExpenseOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {staffExpenseMsg && (
+              <div
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                  staffExpenseMsg.kind === 'success'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                }`}
+              >
+                {staffExpenseMsg.text}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                  Category
+                </label>
+                <select
+                  value={staffExpenseCategory}
+                  onChange={(e) => setStaffExpenseCategory(e.target.value as any)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-sky-400 focus:outline-none"
+                >
+                  <option value="staff_tea_meals">Staff Tea / Meals</option>
+                  <option value="store_supplies">Store Supplies</option>
+                  <option value="owner_use">Owner Use</option>
+                  <option value="damaged_writeoff">Damaged / Expired</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                  Staff Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={staffExpenseStaffName}
+                  onChange={(e) => setStaffExpenseStaffName(e.target.value)}
+                  placeholder="e.g. Tea break / Kasun"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={staffExpenseQuery}
+                onChange={(e) => setStaffExpenseQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && staffExpenseQuery.trim()) {
+                    e.preventDefault();
+                    const q = staffExpenseQuery.trim().toLowerCase();
+                    const match = products.find(
+                      (p) =>
+                        (p.barcode && p.barcode.toLowerCase() === q) ||
+                        p.sku.toLowerCase() === q ||
+                        p.name.toLowerCase().includes(q)
+                    );
+                    if (match) {
+                      setStaffExpenseItems((prev) => {
+                        const existing = prev.find((i) => i.product.id === match.id);
+                        if (existing) {
+                          return prev.map((i) =>
+                            i.product.id === match.id ? { ...i, quantity: i.quantity + 1 } : i
+                          );
+                        }
+                        return [...prev, { product: match, quantity: 1 }];
+                      });
+                      setStaffExpenseQuery('');
+                    }
+                  }
+                }}
+                placeholder="Scan barcode or search product to add..."
+                className="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
+              />
+              {staffExpenseQuery.trim().length > 0 && (
+                <div className="absolute left-0 right-0 top-10 z-20 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100">
+                  {products
+                    .filter((p) => {
+                      const q = staffExpenseQuery.trim().toLowerCase();
+                      return (
+                        p.name.toLowerCase().includes(q) ||
+                        p.sku.toLowerCase().includes(q) ||
+                        (p.barcode && p.barcode.toLowerCase().includes(q))
+                      );
+                    })
+                    .slice(0, 8)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setStaffExpenseItems((prev) => {
+                            const existing = prev.find((i) => i.product.id === p.id);
+                            if (existing) {
+                              return prev.map((i) =>
+                                i.product.id === p.id ? { ...i, quantity: i.quantity + 1 } : i
+                              );
+                            }
+                            return [...prev, { product: p, quantity: 1 }];
+                          });
+                          setStaffExpenseQuery('');
+                        }}
+                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-sky-50"
+                      >
+                        <span className="font-medium text-slate-800 truncate">{p.name}</span>
+                        <span className="text-slate-500 shrink-0 ml-2">
+                          Cost: {currency} {Number(p.cost_price ?? 0).toFixed(2)}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-100 divide-y divide-slate-100">
+              {staffExpenseItems.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-400">
+                  Scan or search items above to add them.
+                </p>
+              ) : (
+                staffExpenseItems.map((item) => {
+                  const unitCost = Number(item.product.cost_price ?? 0);
+                  return (
+                    <div key={item.product.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 truncate">{item.product.name}</p>
+                        <p className="text-[11px] text-slate-400">
+                          Cost: {currency} {unitCost.toFixed(2)} each
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStaffExpenseItems((prev) =>
+                              prev
+                                .map((i) =>
+                                  i.product.id === item.product.id
+                                    ? { ...i, quantity: i.quantity - 1 }
+                                    : i
+                                )
+                                .filter((i) => i.quantity > 0)
+                            )
+                          }
+                          className="h-6 w-6 rounded border border-slate-200 inline-flex items-center justify-center text-slate-600 hover:bg-slate-50"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="w-6 text-center font-semibold text-slate-800">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStaffExpenseItems((prev) =>
+                              prev.map((i) =>
+                                i.product.id === item.product.id
+                                  ? { ...i, quantity: i.quantity + 1 }
+                                  : i
+                              )
+                            )
+                          }
+                          className="h-6 w-6 rounded border border-slate-200 inline-flex items-center justify-center text-slate-600 hover:bg-slate-50"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                        <span className="w-20 text-right font-semibold text-slate-900 tabular-nums">
+                          {currency} {(unitCost * item.quantity).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <input
+              type="text"
+              value={staffExpenseNote}
+              onChange={(e) => setStaffExpenseNote(e.target.value)}
+              placeholder="Optional note..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-sky-400 focus:outline-none"
+            />
+
+            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+              <div>
+                <p className="text-[11px] text-slate-500">Total Cost Expense</p>
+                <p className="text-base font-bold text-slate-900 tabular-nums">
+                  {currency}{' '}
+                  {staffExpenseItems
+                    .reduce((s, i) => s + Number(i.product.cost_price ?? 0) * i.quantity, 0)
+                    .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStaffExpenseOpen(false)}
+                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={staffExpenseBusy || staffExpenseItems.length === 0}
+                  onClick={async () => {
+                    setStaffExpenseBusy(true);
+                    setStaffExpenseMsg(null);
+                    try {
+                      const res = await recordInternalExpenseAction({
+                        organizationId,
+                        branchId,
+                        category: staffExpenseCategory,
+                        staffName: staffExpenseStaffName,
+                        note: staffExpenseNote,
+                        items: staffExpenseItems.map((i) => ({
+                          product_id: i.product.id,
+                          quantity: i.quantity,
+                        })),
+                      });
+                      if (!res.success) {
+                        setStaffExpenseMsg({ kind: 'error', text: res.error || 'Could not record expense.' });
+                        return;
+                      }
+                      if (staffExpenseFromCart) {
+                        setBasket({});
+                      }
+                      setStaffExpenseItems([]);
+                      setStaffExpenseOpen(false);
+                    } finally {
+                      setStaffExpenseBusy(false);
+                    }
+                  }}
+                >
+                  {staffExpenseBusy ? 'Saving...' : 'Record Expense'}
+                </Button>
+              </div>
             </div>
           </div>
         </div>

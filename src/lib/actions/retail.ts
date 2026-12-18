@@ -907,6 +907,39 @@ export async function getCustomerBillsAction(
   };
 }
 
+export async function recordInternalExpenseAction(input: {
+  organizationId: string;
+  branchId: string;
+  category: string;
+  staffName?: string;
+  note?: string;
+  items: Array<{ product_id: string; quantity: number }>;
+}): Promise<RetailActionResult<{ expenseId: string; totalCost: number }>> {
+  const { supabase, error: accessError } = await verifyActiveMember(input.organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data, error } = await supabase.rpc('record_internal_expense', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_category: input.category || 'staff_tea_meals',
+    p_staff_name: input.staffName || null,
+    p_note: input.note || null,
+    p_items: input.items,
+  });
+
+  if (error) {
+    return { success: false, error: error.message || 'Could not record staff expense.' };
+  }
+  const result = (data || {}) as { expense_id?: string; total_cost?: number };
+  return {
+    success: true,
+    data: {
+      expenseId: result.expense_id || '',
+      totalCost: Number(result.total_cost || 0),
+    },
+  };
+}
+
 export async function recordManualReturnAction(input: {
   organizationId: string;
   branchId: string;
