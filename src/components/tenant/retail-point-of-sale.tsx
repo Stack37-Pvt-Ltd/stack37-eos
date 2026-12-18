@@ -2080,36 +2080,7 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              {/* Row 4: Primary Checkout Tile (Bottom-Right, Closest to Bill) */}
-              <button
-                ref={payButtonRef}
-                type="submit"
-                form="pos-checkout-form"
-                disabled={
-                  !salesPermission ||
-                  !branchId ||
-                  !cartLines.length ||
-                  (counterMode === 'liquor' && !ageVerified) ||
-                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                  creditMissingCustomer ||
-                  remaining !== 0 ||
-                  missingProviderRate ||
-                  busy
-                }
-                className="col-span-2 sm:col-span-4 xl:col-start-5 xl:col-span-2 flex flex-col justify-between text-left rounded-xl border border-sky-300 bg-sky-50/90 hover:bg-sky-100/90 p-4 min-h-[96px] shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-50/90"
-              >
-                <CheckCircle2 className="w-6 h-6 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-bold text-sky-900">
-                    {busy ? 'Processing...' : 'Complete Sale'}
-                  </div>
-                  <div className="text-[11px] text-sky-700">
-                    {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
-                  </div>
-                </div>
-              </button>
-
-              {/* Row 5: Quick Cashier Utilities + Large Primary Shift Tile (display-only) */}
+              {/* Row 4: Quick Cashier Utilities (display-only) */}
               <div
                 aria-disabled="true"
                 className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
@@ -2120,18 +2091,6 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-400">Safe drop &amp; paid out</div>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => handleReprintLastBill()}
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
-              >
-                <Printer className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Reprint Last Bill</div>
-                  <div className="text-[11px] text-slate-400">1-tap receipt copy</div>
-                </div>
-              </button>
 
               <div
                 aria-disabled="true"
@@ -2179,6 +2138,54 @@ export function RetailPointOfSale({
                 >
                   {activeShift ? 'Close Register' : 'Open Register'}
                 </span>
+              </div>
+
+              {/* Bottom Horizontal Action Row: Reprint Last Bill + Complete Sale */}
+              <div className="col-span-2 sm:col-span-4 xl:col-span-6 grid grid-cols-6 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleReprintLastBill()}
+                  className="col-span-2 flex items-center gap-3 text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-4 py-3.5 min-h-[76px] transition cursor-pointer"
+                >
+                  <Printer className="w-5 h-5 shrink-0 text-sky-600" strokeWidth={1.6} />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-800 truncate">Reprint Last Bill</div>
+                    <div className="text-[11px] text-slate-400 truncate">1-tap receipt copy</div>
+                  </div>
+                </button>
+
+                <button
+                  ref={payButtonRef}
+                  type="submit"
+                  form="pos-checkout-form"
+                  disabled={
+                    !salesPermission ||
+                    !branchId ||
+                    !cartLines.length ||
+                    (counterMode === 'liquor' && !ageVerified) ||
+                    (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                    creditMissingCustomer ||
+                    remaining !== 0 ||
+                    missingProviderRate ||
+                    busy
+                  }
+                  className="col-span-4 flex items-center justify-between text-left rounded-xl border border-sky-300 bg-sky-600 hover:bg-sky-700 text-white px-5 py-3.5 min-h-[76px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
+                >
+                  <div className="flex items-center gap-3">
+                    <CheckCircle2 className="w-6 h-6 shrink-0 text-white" strokeWidth={1.8} />
+                    <div>
+                      <div className="text-base font-bold">
+                        {busy ? 'Processing...' : 'Complete Sale'}
+                      </div>
+                      <div className="text-xs text-sky-100">
+                        {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="hidden sm:inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
+                    SPACE
+                  </span>
+                </button>
               </div>
             </div>
 
