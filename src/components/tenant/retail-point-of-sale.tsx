@@ -1092,12 +1092,17 @@ export function RetailPointOfSale({
   }, [focusScanner]);
 
   function handleReprintLastBill() {
-    if (!receipt) return;
-    void printReceiptNow(
-      receipt,
-      lastReceiptCash?.given ?? null,
-      lastReceiptCash?.balance ?? null
-    );
+    if (receipt) {
+      void printReceiptNow(
+        receipt,
+        lastReceiptCash?.given ?? null,
+        lastReceiptCash?.balance ?? null
+      );
+      return;
+    }
+    if (recentBills[0]?.id) {
+      void openRecentBillPreview(recentBills[0].id);
+    }
   }
 
   function triggerAddFeedback(productId: string) {
