@@ -68,8 +68,7 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }, { data: recentSalesData }] = await Promise.all([
-        supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
+      const [{ data: totals, error: totalsError }, { data: recentSalesData }] = await Promise.all([
         supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
         supabase
           .from('retail_sales')
@@ -86,37 +85,8 @@ export default async function RetailOperationsPage(props: {
         customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
         payment_method: row.payment_method || null,
       }));
-      if (catalogError) throw catalogError;
       if (totalsError) throw totalsError;
-      const catalogRows = Array.isArray(catalogData) ? catalogData : [];
-      const hasRpcCreatedAt = catalogRows.length === 0 || catalogRows[0]?.created_at !== undefined;
-      const createdAtById = new Map<string, string>();
-      if (!hasRpcCreatedAt) {
-        for (let from = 0; ; from += 1000) {
-          const { data: tsRows } = await supabase
-            .from('products')
-            .select('id, created_at')
-            .eq('organization_id', organization.id)
-            .eq('is_active', true)
-            .range(from, from + 999);
-          if (!tsRows || tsRows.length === 0) break;
-          for (const row of tsRows as { id: string; created_at: string | null }[]) {
-            if (row.created_at) createdAtById.set(row.id, row.created_at);
-          }
-          if (tsRows.length < 1000) break;
-        }
-      }
-      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; created_at?: string | null; quantity: number }) => ({
-        id: product.id,
-        name: product.name,
-        sku: product.sku,
-        barcode: product.barcode,
-        selling_price: Number(product.selling_price),
-        cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
-        category_name: product.category_name || undefined,
-        quantity: Number(product.quantity || 0),
-        created_at: product.created_at ?? (createdAtById.get(product.id) || null),
-      }));
+      products = [];
       dashboard = totals as typeof dashboard;
     }
     if (!branches.length) loadError = 'No branch is assigned to this account.';
