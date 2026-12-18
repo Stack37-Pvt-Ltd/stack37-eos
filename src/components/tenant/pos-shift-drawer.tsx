@@ -12,16 +12,26 @@ export function PosShiftDrawer({
   organizationName = 'Store',
   branchId,
   currency = 'LKR',
+  initialShiftId = null,
+  initialOpeningFloat,
+  onShiftOpened,
+  onShiftClosed,
   onClose,
 }: {
   organizationId: string;
   organizationName?: string;
   branchId: string;
   currency?: string;
+  initialShiftId?: string | null;
+  initialOpeningFloat?: number;
+  onShiftOpened?: (shiftId: string, openingFloat: number) => void;
+  onShiftClosed?: () => void;
   onClose: () => void;
 }) {
-  const [shiftId, setShiftId] = React.useState<string | null>(null);
-  const [openingFloat, setOpeningFloat] = React.useState('10000');
+  const [shiftId, setShiftId] = React.useState<string | null>(initialShiftId);
+  const [openingFloat, setOpeningFloat] = React.useState(
+    initialOpeningFloat != null ? String(initialOpeningFloat) : '10000'
+  );
   const [countedCash, setCountedCash] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -41,7 +51,9 @@ export function PosShiftDrawer({
       setError(res.error || 'Could not open shift.');
       return;
     }
+    const floatVal = Number(openingFloat) || 0;
     setShiftId(res.shiftId);
+    onShiftOpened?.(res.shiftId, floatVal);
   }
 
   function triggerShiftClosePrint(s: { expectedCash: number; countedCash: number; variance: number }) {
@@ -93,6 +105,7 @@ export function PosShiftDrawer({
       return;
     }
     setSummary(res.summary);
+    onShiftClosed?.();
     triggerShiftClosePrint(res.summary);
   }
 

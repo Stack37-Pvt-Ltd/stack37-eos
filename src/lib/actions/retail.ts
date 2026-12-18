@@ -907,6 +907,36 @@ export async function getCustomerBillsAction(
   };
 }
 
+export async function recordCashDropAction(input: {
+  organizationId: string;
+  branchId: string;
+  reason: string;
+  amount: number;
+  note?: string;
+}): Promise<RetailActionResult<{ id: string }>> {
+  const { supabase, user, error: accessError } = await verifyActiveMember(input.organizationId);
+  if (accessError) return { success: false, error: accessError };
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    return { success: false, error: 'Enter a valid amount greater than zero.' };
+  }
+  const { data, error } = await supabase
+    .from('cash_drops')
+    .insert({
+      organization_id: input.organizationId,
+      branch_id: input.branchId,
+      reason: input.reason || 'safe_drop',
+      amount: Math.round(input.amount * 100) / 100,
+      note: input.note?.trim() || null,
+      recorded_by: user?.id || null,
+    })
+    .select('id')
+    .single();
+  if (error) {
+    return { success: false, error: error.message || 'Could not record cash drop.' };
+  }
+  return { success: true, data: { id: data.id } };
+}
+
 export async function recordInternalExpenseAction(input: {
   organizationId: string;
   branchId: string;

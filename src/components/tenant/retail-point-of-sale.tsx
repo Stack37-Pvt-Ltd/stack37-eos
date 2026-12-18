@@ -30,6 +30,10 @@ import {
   FileText,
   Layers,
   Coffee,
+  Play,
+  Square,
+  ArrowUpFromLine,
+  Tag,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { Alert } from '../ui/alert';
@@ -43,7 +47,7 @@ import {
   toMinorUnits,
 } from '../../lib/retail/checkout';
 import type { RetailTenderMethod } from '../../lib/retail/checkout';
-import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction, upsertRetailCustomerAction, recordInternalExpenseAction } from '../../lib/actions/retail';
+import { recordRetailSaleAction, getCashierSalesMetricsAction, createCustomProductAction, upsertRetailCustomerAction, recordInternalExpenseAction, recordCashDropAction } from '../../lib/actions/retail';
 import { PosShiftDrawer } from './pos-shift-drawer';
 import { maskCustomerPhone } from '../../lib/tax/country-tax-pack';
 import { connectWebSerialScale } from '../../lib/hardware/scale-driver';
@@ -614,6 +618,30 @@ export function RetailPointOfSale({
   const [notice, setNotice] = React.useState<string | null>(null);
   const [receipt, setReceipt] = React.useState<Receipt | null>(null);
   const [shiftModalOpen, setShiftModalOpen] = React.useState(false);
+  const [activeShift, setActiveShift] = React.useState<{
+    shiftId: string;
+    startedAt: string;
+    openingFloat: number;
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (!branchId) return;
+    try {
+      const raw = window.localStorage.getItem(`stackies_active_shift_${organizationId}_${branchId}`);
+      if (raw) setActiveShift(JSON.parse(raw));
+    } catch {}
+  }, [organizationId, branchId]);
+
+  const [cashDropOpen, setCashDropOpen] = React.useState(false);
+  const [cashDropAmount, setCashDropAmount] = React.useState('');
+  const [cashDropReason, setCashDropReason] = React.useState<'safe_drop' | 'supplier_cod' | 'petty_cash' | 'other'>('safe_drop');
+  const [cashDropNote, setCashDropNote] = React.useState('');
+  const [cashDropBusy, setCashDropBusy] = React.useState(false);
+  const [cashDropError, setCashDropError] = React.useState<string | null>(null);
+
+  const [priceCheckOpen, setPriceCheckOpen] = React.useState(false);
+  const [priceCheckQuery, setPriceCheckQuery] = React.useState('');
+  const [priceCheckResult, setPriceCheckResult] = React.useState<Product | null>(null);
   const [staffExpenseOpen, setStaffExpenseOpen] = React.useState(false);
   const [staffExpenseItems, setStaffExpenseItems] = React.useState<Array<{ product: Product; quantity: number }>>([]);
   const [staffExpenseQuery, setStaffExpenseQuery] = React.useState('');
@@ -1987,6 +2015,91 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-sky-700">Pay &amp; finish [SPACE]</div>
                 </div>
               </div>
+
+              {/* Row 5: Quick Cashier Utilities + Large Primary Shift Tile */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCashDropError(null);
+                  setCashDropAmount('');
+                  setCashDropNote('');
+                  setCashDropReason('safe_drop');
+                  setCashDropOpen(true);
+                }}
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              >
+                <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Cash Drop</div>
+                  <div className="text-[11px] text-slate-400">Safe drop &amp; paid out</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleReprintLastBill()}
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              >
+                <Printer className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Reprint Last Bill</div>
+                  <div className="text-[11px] text-slate-400">1-tap receipt copy</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPriceCheckQuery('');
+                  setPriceCheckResult(null);
+                  setPriceCheckOpen(true);
+                }}
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 p-3.5 min-h-[88px] transition cursor-pointer"
+              >
+                <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">Price Check</div>
+                  <div className="text-[11px] text-slate-400">Scan price &amp; stock</div>
+                </div>
+              </button>
+
+              {/* Large Front-and-Center Shift Start / End Button */}
+              <button
+                type="button"
+                onClick={() => setShiftModalOpen(true)}
+                className={`col-span-2 sm:col-span-4 xl:col-span-6 flex items-center justify-between rounded-2xl border px-5 py-4 min-h-[80px] transition cursor-pointer ${
+                  activeShift
+                    ? 'border-rose-200 bg-rose-50/80 hover:bg-rose-100/80 text-rose-900'
+                    : 'border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900'
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${
+                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
+                    }`}
+                  >
+                    {activeShift ? <Square className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
+                  </div>
+                  <div className="text-left">
+                    <div className="text-base font-bold tracking-tight">
+                      {activeShift ? 'End Shift' : 'Start Shift'}
+                    </div>
+                    <div className={`text-xs ${activeShift ? 'text-rose-700/80' : 'text-emerald-700/80'}`}>
+                      {activeShift
+                        ? `Shift active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Tap for blind cash count`
+                        : 'Open register with starting cash float'}
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    activeShift ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {activeShift ? 'Close Register' : 'Open Register'}
+                </span>
+              </button>
             </div>
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
@@ -3679,12 +3792,263 @@ export function RetailPointOfSale({
           </div>
         </div>
       )}
+      {cashDropOpen && branchId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-3xl border border-sky-100 bg-white shadow-2xl shadow-sky-900/10 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-sky-50/70 to-white px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100/80 text-sky-600">
+                  <ArrowUpFromLine className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold tracking-tight text-slate-900">Cash Drop / Paid Out</h3>
+                  <p className="text-xs text-slate-500">Record cash removed from the drawer</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCashDropOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {cashDropError && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+                  {cashDropError}
+                </div>
+              )}
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Reason
+                </label>
+                <select
+                  value={cashDropReason}
+                  onChange={(e) => setCashDropReason(e.target.value as any)}
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-2.5 text-sm text-slate-800 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                >
+                  <option value="safe_drop">Safe Drop</option>
+                  <option value="supplier_cod">Supplier COD</option>
+                  <option value="petty_cash">Petty Cash</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Amount ({currency}) <span className="text-sky-600">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={cashDropAmount}
+                  onChange={(e) => setCashDropAmount(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-2.5 text-sm text-slate-800 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Note <span className="font-normal text-slate-400">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={cashDropNote}
+                  onChange={(e) => setCashDropNote(e.target.value)}
+                  placeholder="e.g. Paid milk supplier"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-2.5 text-sm text-slate-800 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setCashDropOpen(false)}
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={cashDropBusy || !(Number(cashDropAmount) > 0)}
+                onClick={async () => {
+                  setCashDropBusy(true);
+                  setCashDropError(null);
+                  try {
+                    const res = await recordCashDropAction({
+                      organizationId,
+                      branchId,
+                      reason: cashDropReason,
+                      amount: Number(cashDropAmount),
+                      note: cashDropNote,
+                    });
+                    if (!res.success) {
+                      setCashDropError(res.error || 'Could not record cash drop.');
+                      return;
+                    }
+                    setCashDropOpen(false);
+                  } finally {
+                    setCashDropBusy(false);
+                  }
+                }}
+                className="rounded-2xl bg-sky-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 hover:bg-sky-700 disabled:opacity-50 transition cursor-pointer"
+              >
+                {cashDropBusy ? 'Saving...' : 'Save Cash Drop'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {priceCheckOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-3xl border border-sky-100 bg-white shadow-2xl shadow-sky-900/10 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-sky-50/70 to-white px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100/80 text-sky-600">
+                  <Tag className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold tracking-tight text-slate-900">Price Check</h3>
+                  <p className="text-xs text-slate-500">Check price &amp; stock without billing</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPriceCheckOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={priceCheckQuery}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPriceCheckQuery(val);
+                    const q = val.trim().toLowerCase();
+                    if (!q) {
+                      setPriceCheckResult(null);
+                      return;
+                    }
+                    const exact = products.find(
+                      (p) => (p.barcode && p.barcode.toLowerCase() === q) || p.sku.toLowerCase() === q
+                    );
+                    if (exact) setPriceCheckResult(exact);
+                  }}
+                  placeholder="Scan barcode or search product..."
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/40 pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 transition"
+                />
+                {priceCheckQuery.trim().length > 0 && !priceCheckResult && (
+                  <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-sky-100 bg-white divide-y divide-slate-100">
+                    {products
+                      .filter((p) => {
+                        const q = priceCheckQuery.trim().toLowerCase();
+                        return (
+                          p.name.toLowerCase().includes(q) ||
+                          p.sku.toLowerCase().includes(q) ||
+                          (p.barcode && p.barcode.toLowerCase().includes(q))
+                        );
+                      })
+                      .slice(0, 8)
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setPriceCheckResult(p)}
+                          className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs hover:bg-sky-50/70 transition cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-800 truncate">{p.name}</span>
+                          <span className="text-sky-600 font-bold shrink-0 ml-3 tabular-nums">
+                            {currency} {Number(p.selling_price).toFixed(2)}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {priceCheckResult && (
+                <div className="rounded-2xl border border-sky-100 bg-sky-50/50 p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{priceCheckResult.name}</p>
+                      <p className="text-[11px] text-slate-500">
+                        SKU: {priceCheckResult.sku}
+                        {priceCheckResult.barcode ? ` · ${priceCheckResult.barcode}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPriceCheckResult(null);
+                        setPriceCheckQuery('');
+                      }}
+                      className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-sky-100">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Selling Price</p>
+                      <p className="text-xl font-bold text-sky-700 tabular-nums">
+                        {currency} {Number(priceCheckResult.selling_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Stock On Hand</p>
+                      <p className={`text-xl font-bold tabular-nums ${(priceCheckResult.quantity ?? 0) <= 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                        {priceCheckResult.quantity ?? 0}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+              <button
+                type="button"
+                onClick={() => setPriceCheckOpen(false)}
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {shiftModalOpen && branchId && (
         <PosShiftDrawer
           organizationId={organizationId}
           organizationName={organizationName}
           branchId={branchId}
           currency={currency}
+          initialShiftId={activeShift?.shiftId || null}
+          initialOpeningFloat={activeShift?.openingFloat}
+          onShiftOpened={(shiftId, openingFloat) => {
+            const payload = { shiftId, startedAt: new Date().toISOString(), openingFloat };
+            setActiveShift(payload);
+            try {
+              window.localStorage.setItem(
+                `stackies_active_shift_${organizationId}_${branchId}`,
+                JSON.stringify(payload)
+              );
+            } catch {}
+          }}
+          onShiftClosed={() => {
+            setActiveShift(null);
+            try {
+              window.localStorage.removeItem(`stackies_active_shift_${organizationId}_${branchId}`);
+            } catch {}
+          }}
           onClose={() => setShiftModalOpen(false)}
         />
       )}
