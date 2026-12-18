@@ -2393,9 +2393,42 @@ export function RetailPointOfSale({
           </div>
             </div>
 
-            {/* Wide Bottom Action Row: Smaller Stacked (Print Bill + Reprint Last Bill) + Large Wide Complete Sale */}
-            <div className="flex items-stretch gap-3 shrink-0">
-              <div className="w-[220px] sm:w-[250px] shrink-0 flex flex-col gap-2">
+            {/* Wide Bottom Action Row: Aligned to Left (Complete Sale) + Middle (Print Bill & Reprint Last Bill under Recent Bills/Customers) */}
+            <div className="grid gap-3 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px] shrink-0 items-stretch">
+              <button
+                ref={payButtonRef}
+                type="submit"
+                form="pos-checkout-form"
+                disabled={
+                  !salesPermission ||
+                  !branchId ||
+                  !cartLines.length ||
+                  (counterMode === 'liquor' && !ageVerified) ||
+                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                  creditMissingCustomer ||
+                  remaining !== 0 ||
+                  missingProviderRate ||
+                  busy
+                }
+                className="flex items-center justify-between rounded-lg border border-sky-400 bg-sky-600 hover:bg-sky-700 text-white px-7 py-5 min-h-[104px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
+              >
+                <div className="flex items-center gap-3.5">
+                  <CheckCircle2 className="w-7 h-7 shrink-0 text-white" strokeWidth={1.8} />
+                  <div className="text-left">
+                    <div className="text-xl font-bold tracking-tight">
+                      {busy ? 'Processing...' : 'Complete Sale'}
+                    </div>
+                    <div className="text-xs text-sky-100">
+                      {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+                    </div>
+                  </div>
+                </div>
+                <span className="rounded-md bg-white/20 px-3.5 py-1.5 text-xs font-bold tracking-wide">
+                  SPACE
+                </span>
+              </button>
+
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   role="switch"
@@ -2438,39 +2471,6 @@ export function RetailPointOfSale({
                   <span>Reprint Last Bill</span>
                 </button>
               </div>
-
-              <button
-                ref={payButtonRef}
-                type="submit"
-                form="pos-checkout-form"
-                disabled={
-                  !salesPermission ||
-                  !branchId ||
-                  !cartLines.length ||
-                  (counterMode === 'liquor' && !ageVerified) ||
-                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                  creditMissingCustomer ||
-                  remaining !== 0 ||
-                  missingProviderRate ||
-                  busy
-                }
-                className="flex-1 flex items-center justify-between rounded-lg border border-sky-400 bg-sky-600 hover:bg-sky-700 text-white px-7 py-5 min-h-[100px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
-              >
-                <div className="flex items-center gap-3.5">
-                  <CheckCircle2 className="w-7 h-7 shrink-0 text-white" strokeWidth={1.8} />
-                  <div className="text-left">
-                    <div className="text-xl font-bold tracking-tight">
-                      {busy ? 'Processing...' : 'Complete Sale'}
-                    </div>
-                    <div className="text-xs text-sky-100">
-                      {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
-                    </div>
-                  </div>
-                </div>
-                <span className="rounded-md bg-white/20 px-3.5 py-1.5 text-xs font-bold tracking-wide">
-                  SPACE
-                </span>
-              </button>
             </div>
           </div>
 
