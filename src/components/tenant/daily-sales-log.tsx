@@ -13,6 +13,8 @@ import {
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { getReportsFingerprintAction } from '../../lib/actions/reports';
+import { RefreshCw } from 'lucide-react';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
 export type DailySaleEntry = {
@@ -311,6 +313,17 @@ export function DailySalesLog({
       setSelectedDate(nextDate);
       setSelectedBranchId(nextBranch);
       window.history.replaceState(null, '', buildUrl(nextDate, nextBranch));
+
+      const todayStr = new Date().toLocaleDateString('en-CA', { timeZone });
+      if (nextDate === todayStr && organizationId) {
+        const liveFp = await getReportsFingerprintAction(organizationId);
+        const latestCached = cached.reduce((max, s) => (s.created_at > max ? s.created_at : max), '');
+        if ((liveFp.latestCreatedAt && liveFp.latestCreatedAt > latestCached) || (cached.length === 0 && liveFp.count > 0)) {
+          startTransition(() => {
+            router.push(buildUrl(nextDate, nextBranch));
+          });
+        }
+      }
       return;
     }
     startTransition(() => {
@@ -427,6 +440,17 @@ export function DailySalesLog({
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => startTransition(() => { router.push(buildUrl(selectedDate, selectedBranchId)); })}
+            disabled={isPending}
+            title="Sync sales from server"
+            aria-label="Sync sales"
+            className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50/60 text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
+          </button>
 
           <input
             id="sales-log-invoice"

@@ -263,6 +263,33 @@ export function RetailLiveWorkspace({
   const activeBranchName =
     branches.find((branch) => branch.id === branchId)?.name || 'Headquarters';
 
+  const [inventoryRenderLimit, setInventoryRenderLimit] = React.useState(60);
+  const inventorySentinelRef = React.useRef<HTMLTableRowElement | null>(null);
+
+  React.useEffect(() => {
+    setInventoryRenderLimit(60);
+  }, [filteredInventoryProducts]);
+
+  React.useEffect(() => {
+    const el = inventorySentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInventoryRenderLimit((prev) => Math.min(prev + 80, filteredInventoryProducts.length));
+        }
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [filteredInventoryProducts.length, inventoryRenderLimit]);
+
+  const visibleInventoryProducts = React.useMemo(
+    () => filteredInventoryProducts.slice(0, inventoryRenderLimit),
+    [filteredInventoryProducts, inventoryRenderLimit]
+  );
+
   return (
     <div className="min-w-0 space-y-5">
       {/* Workstation Header (hidden on POS for zero-scroll viewport fit) */}
@@ -519,7 +546,7 @@ export function RetailLiveWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInventoryProducts.map((product) => {
+                {visibleInventoryProducts.map((product) => {
                   const qty = product.quantity ?? 0;
                   const validationErrors = getProductValidationErrors(product);
                   return (
@@ -613,6 +640,13 @@ export function RetailLiveWorkspace({
                     </tr>
                   );
                 })}
+                {inventoryRenderLimit < filteredInventoryProducts.length && (
+                  <tr ref={inventorySentinelRef}>
+                    <td colSpan={7} className="py-4 text-center text-xs text-slate-400">
+                      Loading more products...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
 
