@@ -565,6 +565,25 @@ export function RetailReportsView({
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-slate-200 bg-slate-50/80 font-bold text-slate-900">
+                    <td className="py-2.5 pr-3">Total</td>
+                    {allDailyMethods.map((m) => {
+                      const colSum = report.dailyPayments.reduce((sum, d) => sum + (d.methods[m] || 0), 0);
+                      return (
+                        <td key={m} className="py-2.5 px-2 tabular-nums">
+                          {colSum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                      );
+                    })}
+                    <td className="py-2.5 pl-2 text-right tabular-nums">
+                      {currency}{' '}
+                      {report.dailyPayments
+                        .reduce((sum, d) => sum + d.total, 0)
+                        .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           )}
