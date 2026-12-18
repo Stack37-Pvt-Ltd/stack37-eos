@@ -42,82 +42,48 @@ export default async function TenantOverviewPage(props: {
   const todayStr = getLocalTodayDateString(timeZone);
   const { startIso, endIso } = getLocalDayBounds(todayStr, timeZone);
 
-  const [{ data: todaySales }, { data: products }, { data: balances }] = await Promise.all([
+  const [{ data: summary }, { data: auditedBillsData }] = await Promise.all([
+    supabase.rpc('get_tenant_overview_summary', {
+      p_organization_id: organization.id,
+      p_start_iso: startIso,
+      p_end_iso: endIso,
+    }),
     supabase
       .from('retail_sales')
-      .select('id, receipt_number, total, payment_method, status, void_reason, payment_edited_at, created_at, retail_sale_items(product_id, product_name, quantity, line_total)')
+      .select('id, receipt_number, total, payment_method, status, void_reason, payment_edited_at, created_at')
       .eq('organization_id', organization.id)
       .gte('created_at', startIso)
       .lte('created_at', endIso)
+      .or('status.eq.voided,payment_edited_at.not.is.null')
       .order('created_at', { ascending: false })
-      .limit(500),
-    supabase
-      .from('products')
-      .select('id, name, expiry_date, cost_price')
-      .eq('organization_id', organization.id)
-      .eq('is_active', true)
-      .limit(1000),
-    supabase
-      .from('inventory_balances')
-      .select('product_id, quantity')
-      .eq('organization_id', organization.id)
-      .limit(2000),
+      .limit(5),
   ]);
 
-  const activeSales = (todaySales || []).filter((s) => s.status !== 'voided');
-  const totalSalesToday = activeSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const billCount = activeSales.length;
+  const s = (summary || {}) as {
+    totalSalesToday?: number;
+    billCount?: number;
+    totalCostToday?: number;
+    channelTotals?: { cash?: number; card?: number; uber?: number; pickme?: number; bank_transfer?: number };
+    topProducts?: Array<{ name: string; qty: number; revenue: number }>;
+    lowStockCount?: number;
+    expiringCount?: number;
+  };
 
-  const costByProduct = new Map<string, number>();
-  for (const p of products || []) {
-    costByProduct.set(p.id, Number((p as { cost_price?: number | null }).cost_price || 0));
-  }
-
-  const channelTotals = { cash: 0, card: 0, uber: 0, pickme: 0, bank_transfer: 0 };
-  const productTotals = new Map<string, { name: string; qty: number; revenue: number }>();
-  let totalCostToday = 0;
-
-  for (const sale of activeSales) {
-    const pm = sale.payment_method;
-    const amt = Number(sale.total || 0);
-    if (pm === 'cash') channelTotals.cash += amt;
-    else if (pm === 'external_card' || pm === 'card') channelTotals.card += amt;
-    else if (pm === 'uber') channelTotals.uber += amt;
-    else if (pm === 'pickme') channelTotals.pickme += amt;
-    else if (pm === 'bank_transfer') channelTotals.bank_transfer += amt;
-
-    const items = Array.isArray(sale.retail_sale_items) ? sale.retail_sale_items : [];
-    for (const it of items as Array<{ product_id?: string | null; product_name: string; quantity: number; line_total: number }>) {
-      const qty = Number(it.quantity || 0);
-      if (it.product_id) {
-        totalCostToday += qty * (costByProduct.get(it.product_id) || 0);
-      }
-      const cur = productTotals.get(it.product_name) || { name: it.product_name, qty: 0, revenue: 0 };
-      cur.qty += qty;
-      cur.revenue += Number(it.line_total || 0);
-      productTotals.set(it.product_name, cur);
-    }
-  }
+  const totalSalesToday = Number(s.totalSalesToday || 0);
+  const billCount = Number(s.billCount || 0);
+  const totalCostToday = Number(s.totalCostToday || 0);
   const estimatedProfitToday = totalSalesToday - totalCostToday;
-
-  const topProducts = Array.from(productTotals.values())
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5);
-
-  const auditedBills = (todaySales || [])
-    .filter((s) => s.status === 'voided' || Boolean(s.payment_edited_at))
-    .slice(0, 5);
-
-  const qtyByProduct = new Map<string, number>();
-  for (const b of balances || []) {
-    qtyByProduct.set(b.product_id, (qtyByProduct.get(b.product_id) || 0) + Number(b.quantity || 0));
-  }
-  const lowStockCount = (products || []).filter((p) => (qtyByProduct.get(p.id) ?? 0) <= 5).length;
-
-  const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const expiringCount = (products || []).filter(
-    (p) => p.expiry_date && p.expiry_date <= in30Days
-  ).length;
+  const channelTotals = {
+    cash: Number(s.channelTotals?.cash || 0),
+    card: Number(s.channelTotals?.card || 0),
+    uber: Number(s.channelTotals?.uber || 0),
+    pickme: Number(s.channelTotals?.pickme || 0),
+    bank_transfer: Number(s.channelTotals?.bank_transfer || 0),
+  };
+  const topProducts = (s.topProducts || []).slice(0, 5);
+  const auditedBills = auditedBillsData || [];
+  const lowStockCount = Number(s.lowStockCount || 0);
+  const expiringCount = Number(s.expiringCount || 0);
 
   const fmt = (n: number) =>
     `${currency} ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
