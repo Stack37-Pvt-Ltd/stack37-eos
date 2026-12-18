@@ -1971,16 +1971,18 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={holdCurrentCart}
+                disabled={!cartLines.length || busy}
+                className="flex flex-col justify-between text-left rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 p-3.5 min-h-[96px] transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <ShoppingBag className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <ShoppingBag className={`w-5 h-5 ${cartLines.length ? 'text-amber-600' : 'text-slate-400'}`} strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-800">Hold Bill</div>
-                  <div className="text-[10px] text-slate-400">Pause [F8]</div>
+                  <div className="text-[10px] text-slate-500">Pause [F8]</div>
                 </div>
-              </div>
+              </button>
 
               <div
                 aria-disabled="true"
@@ -3139,19 +3141,6 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {/* Complete Sale Action */}
-            <div className="mt-4 pt-3 border-t border-brand-line space-y-2">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={holdCurrentCart}
-                  disabled={!cartLines.length || busy}
-                  className="w-full min-h-11 px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold text-xs hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                >
-                  Hold Bill [F8]
-                </button>
-              </div>
-            </div>
           </form>
         </div>
       </section>
