@@ -19,6 +19,7 @@ import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { getInventoryCatalogAction } from '../../lib/actions/retail';
 import { writeCatalogCache } from '../../lib/retail-catalog-cache';
 import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import {
@@ -104,8 +105,16 @@ export function RetailLiveWorkspace({
     if (products.length > 0) {
       void idbSet(key, products);
     } else {
-      void idbGet<Product[]>(key).then((cached) => {
-        if (cached && cached.length > 0) setProducts(cached);
+      void idbGet<Product[]>(key).then(async (cached) => {
+        if (cached && cached.length > 0) {
+          setProducts(cached);
+        } else if (branchId) {
+          const res = await getInventoryCatalogAction(organizationId, branchId);
+          if (res.success && res.data) {
+            setProducts(res.data);
+            void idbSet(key, res.data);
+          }
+        }
       });
     }
   }, [products, organizationId, branchId]);

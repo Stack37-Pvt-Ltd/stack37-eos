@@ -20,24 +20,6 @@ export default async function RetailOperationsPage(props: {
   if (!access.authorized) return null;
 
   const { organization, membership } = access.context;
-  const configuration = await getBusinessConfiguration(organization.id, membership.id);
-  const categoryName = configuration?.organization.categoryName;
-
-  if (!supportsRetailOperations(categoryName)) {
-    return (
-      <section className="max-w-2xl space-y-4">
-        <p className="eyebrow">Industry tools</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Retail &amp; E-Commerce is not enabled</h1>
-        <p className="text-sm leading-6 text-slate-600">
-          Set this workspace’s business category to Retail &amp; E-Commerce in Business Settings, then save your changes to enable its operations workspace.
-        </p>
-        <Link href={`/w/${encodeURIComponent(tenantSlug)}/settings`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-blue hover:underline">
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Open Business Settings
-        </Link>
-      </section>
-    );
-  }
-
   const supabase = await createClient();
   let branches: Array<{ id: string; name: string }> = [];
   let products: Array<{ id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price?: number; category_name?: string; expiry_date?: string | null; quantity: number }> = [];
@@ -47,12 +29,15 @@ export default async function RetailOperationsPage(props: {
   let salesPermission = false;
   let customerReadPermission = false;
   let customerManagePermission = false;
+  let configuration: Awaited<ReturnType<typeof getBusinessConfiguration>> = null;
   try {
-    const [{ data: assignments, error: branchError }, { data: member }, { data: memberRoles }] = await Promise.all([
+    const [configResult, { data: assignments, error: branchError }, { data: member }, { data: memberRoles }] = await Promise.all([
+      getBusinessConfiguration(organization.id, membership.id),
       supabase.from('membership_branches').select('branch_id, branches(id, name)').eq('organization_id', organization.id).eq('membership_id', membership.id),
       supabase.from('organization_members').select('is_owner').eq('organization_id', organization.id).eq('id', membership.id).maybeSingle(),
       supabase.from('membership_roles').select('role_id').eq('organization_id', organization.id).eq('membership_id', membership.id),
     ]);
+    configuration = configResult;
     if (branchError) throw branchError;
     branches = (assignments || []).flatMap((row) => normalizeBranchRelation(row.branches));
     const roleIds = (memberRoles || []).map((row) => row.role_id);
@@ -67,42 +52,12 @@ export default async function RetailOperationsPage(props: {
     const requestedBranch = typeof searchParams.branch === 'string' ? searchParams.branch : null;
     const branchId = branches.find((branch) => branch.id === requestedBranch)?.id || branches[0]?.id || null;
     if (branchId) {
-      const [{ data: catalogData, error: catalogError }, { data: totals, error: totalsError }] = await Promise.all([
-        supabase.rpc('get_branch_pos_catalog', { p_organization_id: organization.id, p_branch_id: branchId }),
-        supabase.rpc('get_retail_dashboard', { p_organization_id: organization.id, p_branch_id: branchId }),
-      ]);
-      if (catalogError) throw catalogError;
+      const { data: totals, error: totalsError } = await supabase.rpc('get_retail_dashboard', {
+        p_organization_id: organization.id,
+        p_branch_id: branchId,
+      });
       if (totalsError) throw totalsError;
-      const catalogRows = Array.isArray(catalogData) ? catalogData : [];
-      const hasRpcCreatedAt = catalogRows.length === 0 || catalogRows[0]?.created_at !== undefined;
-      const createdAtById = new Map<string, string>();
-      if (!hasRpcCreatedAt) {
-        for (let from = 0; ; from += 1000) {
-          const { data: tsRows } = await supabase
-            .from('products')
-            .select('id, created_at')
-            .eq('organization_id', organization.id)
-            .eq('is_active', true)
-            .range(from, from + 999);
-          if (!tsRows || tsRows.length === 0) break;
-          for (const row of tsRows as { id: string; created_at: string | null }[]) {
-            if (row.created_at) createdAtById.set(row.id, row.created_at);
-          }
-          if (tsRows.length < 1000) break;
-        }
-      }
-      products = catalogRows.map((product: { id: string; name: string; sku: string; barcode: string | null; selling_price: number; cost_price: number | null; category_name: string | null; expiry_date?: string | null; created_at?: string | null; quantity: number }) => ({
-        id: product.id,
-        name: product.name,
-        sku: product.sku,
-        barcode: product.barcode,
-        selling_price: Number(product.selling_price),
-        cost_price: product.cost_price != null ? Number(product.cost_price) : undefined,
-        category_name: product.category_name || undefined,
-        expiry_date: product.expiry_date || null,
-        quantity: Number(product.quantity || 0),
-        created_at: product.created_at ?? (createdAtById.get(product.id) || null),
-      }));
+      products = [];
       dashboard = totals as typeof dashboard;
     }
     if (!branches.length) loadError = 'No branch is assigned to this account.';

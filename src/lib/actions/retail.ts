@@ -212,6 +212,48 @@ export async function searchRetailCustomersAction(rawInput: unknown): Promise<Re
   return { success: true, data: customers };
 }
 
+export async function getInventoryCatalogAction(
+  organizationId: string,
+  branchId: string
+): Promise<RetailActionResult<Array<{
+  id: string;
+  name: string;
+  sku: string;
+  barcode: string | null;
+  selling_price: number;
+  cost_price?: number;
+  category_name?: string;
+  expiry_date?: string | null;
+  created_at?: string | null;
+  quantity: number;
+}>>> {
+  const { supabase, error: accessError } = await verifyActiveMember(organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data: catalogData, error } = await supabase.rpc('get_branch_pos_catalog', {
+    p_organization_id: organizationId,
+    p_branch_id: branchId,
+  });
+  if (error) return { success: false, error: 'Inventory catalog could not be loaded.' };
+
+  const rows = Array.isArray(catalogData) ? catalogData : [];
+  return {
+    success: true,
+    data: rows.map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      barcode: p.barcode ?? null,
+      selling_price: Number(p.selling_price),
+      cost_price: p.cost_price != null ? Number(p.cost_price) : undefined,
+      category_name: p.category_name ?? undefined,
+      expiry_date: p.expiry_date ?? null,
+      created_at: p.created_at ?? null,
+      quantity: Number(p.quantity ?? 0),
+    })),
+  };
+}
+
 export async function getCustomersFingerprintAction(organizationId: string): Promise<RetailActionResult<string>> {
   const { supabase, error: accessError } = await verifyActiveMember(organizationId);
   if (accessError) return { success: false, error: accessError };
