@@ -1436,7 +1436,9 @@ export function RetailPointOfSale({
             </Alert>
           </div>
         )}
-        <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_320px_440px] xl:grid-cols-[1fr_360px_520px] lg:h-[calc((100dvh-28px)/0.85)] lg:overflow-hidden">
+        <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_440px] xl:grid-cols-[1fr_520px] lg:h-[calc((100dvh-28px)/0.85)] lg:overflow-hidden">
+          <div className="flex flex-col gap-3 min-w-0 min-h-0 h-full">
+            <div className="flex-1 min-h-0 grid gap-3 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px]">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
           <div className="min-w-0 min-h-0 flex flex-col space-y-2.5">
             {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product or customer) */}
@@ -2012,44 +2014,6 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={printPhysicalBill}
-                onClick={() => setPrintPhysicalBill((v) => !v)}
-                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
-                  printPhysicalBill
-                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
-                    : 'border-slate-200/80 bg-white/80 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <Printer
-                    className={`w-5 h-5 ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}
-                    strokeWidth={1.6}
-                  />
-                  <span
-                    className={`relative inline-flex h-4.5 w-8 items-center rounded-full transition-colors ${
-                      printPhysicalBill ? 'bg-sky-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        printPhysicalBill ? 'translate-x-4' : 'translate-x-0.5'
-                      }`}
-                    />
-                  </span>
-                </div>
-                <div>
-                  <div className={`text-xs font-semibold ${printPhysicalBill ? 'text-sky-900' : 'text-slate-700'}`}>
-                    Print Bill
-                  </div>
-                  <div className={`text-[10px] font-medium ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}>
-                    {printPhysicalBill ? 'On' : 'Off'}
-                  </div>
-                </div>
-              </button>
-
               <div
                 aria-disabled="true"
                 className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
@@ -2380,49 +2344,88 @@ export function RetailPointOfSale({
               </div>
             )}
           </div>
+          </div>
+            </div>
 
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={() => handleReprintLastBill()}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-4 py-3 text-sm font-semibold text-slate-800 shadow-xs transition cursor-pointer"
-            >
-              <Printer className="w-4 h-4 text-sky-600" strokeWidth={1.6} />
-              <span>Reprint Last Bill</span>
-            </button>
-            <button
-              ref={payButtonRef}
-              type="submit"
-              form="pos-checkout-form"
-              disabled={
-                !salesPermission ||
-                !branchId ||
-                !cartLines.length ||
-                (counterMode === 'liquor' && !ageVerified) ||
-                (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                creditMissingCustomer ||
-                remaining !== 0 ||
-                missingProviderRate ||
-                busy
-              }
-              className="w-full flex items-center justify-between rounded-xl border border-sky-300 bg-sky-600 hover:bg-sky-700 text-white px-5 py-4 shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
-            >
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 shrink-0 text-white" strokeWidth={1.8} />
-                <div className="text-left">
-                  <div className="text-sm font-bold">
-                    {busy ? 'Processing...' : 'Complete Sale'}
-                  </div>
-                  <div className="text-[11px] text-sky-100">
-                    {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+            {/* Wide Bottom Action Row: Smaller Stacked (Print Bill + Reprint Last Bill) + Large Wide Complete Sale */}
+            <div className="flex items-stretch gap-3 shrink-0">
+              <div className="w-[220px] sm:w-[250px] shrink-0 flex flex-col gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={printPhysicalBill}
+                  onClick={() => setPrintPhysicalBill((v) => !v)}
+                  className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                    printPhysicalBill
+                      ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100/80'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Printer className={`w-4 h-4 ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`} strokeWidth={1.7} />
+                    <span>Print Bill</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className={`text-[10px] font-bold uppercase ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}>
+                      {printPhysicalBill ? 'On' : 'Off'}
+                    </span>
+                    <span
+                      className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                        printPhysicalBill ? 'bg-sky-600' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                          printPhysicalBill ? 'translate-x-3.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleReprintLastBill()}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-3 text-sm font-semibold text-slate-800 shadow-xs transition cursor-pointer"
+                >
+                  <Printer className="w-4 h-4 text-sky-600" strokeWidth={1.7} />
+                  <span>Reprint Last Bill</span>
+                </button>
+              </div>
+
+              <button
+                ref={payButtonRef}
+                type="submit"
+                form="pos-checkout-form"
+                disabled={
+                  !salesPermission ||
+                  !branchId ||
+                  !cartLines.length ||
+                  (counterMode === 'liquor' && !ageVerified) ||
+                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                  creditMissingCustomer ||
+                  remaining !== 0 ||
+                  missingProviderRate ||
+                  busy
+                }
+                className="flex-1 flex items-center justify-between rounded-lg border border-sky-400 bg-sky-600 hover:bg-sky-700 text-white px-7 py-5 min-h-[100px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
+              >
+                <div className="flex items-center gap-3.5">
+                  <CheckCircle2 className="w-7 h-7 shrink-0 text-white" strokeWidth={1.8} />
+                  <div className="text-left">
+                    <div className="text-xl font-bold tracking-tight">
+                      {busy ? 'Processing...' : 'Complete Sale'}
+                    </div>
+                    <div className="text-xs text-sky-100">
+                      {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
-                SPACE
-              </span>
-            </button>
-          </div>
+                <span className="rounded-md bg-white/20 px-3.5 py-1.5 text-xs font-bold tracking-wide">
+                  SPACE
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Right Column: Bill & Checkout Form */}
