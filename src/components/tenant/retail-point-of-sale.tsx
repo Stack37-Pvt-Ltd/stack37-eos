@@ -1828,19 +1828,23 @@ export function RetailPointOfSale({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="space-y-0.5">
                     <label className="text-[10px] font-semibold uppercase text-slate-600">
-                      Verify Existing (Phone)
+                      Phone Number *
                     </label>
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                       <input
-                        type="search"
+                        type="tel"
                         autoFocus
-                        placeholder="Full phone number..."
-                        value={customerSearchQuery}
-                        onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                        placeholder="Type phone number..."
+                        value={customerPhone}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomerPhone(val);
+                          setCustomerSearchQuery(val);
+                        }}
                         className="min-h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2.5 text-xs outline-none focus:border-brand-blue"
                       />
                     </div>
@@ -1851,21 +1855,9 @@ export function RetailPointOfSale({
                     </label>
                     <input
                       type="text"
-                      placeholder="Customer name"
+                      placeholder="Enter name if new customer"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <label className="text-[10px] font-semibold uppercase text-slate-600">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="+94 77 123 4567"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
                       className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
                     />
                   </div>
