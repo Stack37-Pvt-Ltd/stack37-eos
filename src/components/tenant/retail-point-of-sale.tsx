@@ -671,7 +671,7 @@ export function RetailPointOfSale({
           const tB = b.lastPurchaseAt ? Date.parse(b.lastPurchaseAt) : 0;
           return tB - tA;
         });
-        setRecentCustomersList(sorted.slice(0, 8));
+        setRecentCustomersList(sorted.slice(0, 5));
       } catch {}
     };
     void loadCachedCustomers();
