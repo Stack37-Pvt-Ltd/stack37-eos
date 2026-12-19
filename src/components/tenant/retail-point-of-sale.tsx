@@ -2479,6 +2479,82 @@ export function RetailPointOfSale({
             </div>
             </div>
 
+            {/* Billing / Payment Card in Far Right Column */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2.5 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-slate-500">Payment</p>
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {tenders.length === 1
+                      ? tenderMethods.find((m) => m.id === tenders[0].method)?.label || tenders[0].method
+                      : 'Split (Cash + Card)'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentModalMethod(tenders[0]?.method || 'cash');
+                    setProviderInvoiceDraft(providerInvoiceNumber);
+                    setChequeNumberDraft(chequeNumber);
+                    setChequeBankDraft(chequeBank);
+                    setChequeDateDraft(chequeDate);
+                    setPaymentModalError(null);
+                    setShowPaymentModal(true);
+                  }}
+                  className="shrink-0 rounded-lg border border-brand-blue/30 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-blue-100 transition cursor-pointer"
+                >
+                  Change
+                </button>
+              </div>
+
+              {tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-700">Cash Given:</span>
+                    <input
+                      ref={cashTenderedInputRef}
+                      type="number"
+                      min={discount.total}
+                      step="0.01"
+                      placeholder={discount.total.toFixed(2)}
+                      value={cashTendered}
+                      onChange={(e) => setCashTendered(e.target.value)}
+                      className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {[500, 1000, 2000, 5000, 10000].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setCashTendered(String(amt))}
+                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                          cashTendered === String(amt)
+                            ? 'border-brand-blue bg-brand-blue text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {amt.toLocaleString()}
+                      </button>
+                    ))}
+                  </div>
+                  {cashChangeDue !== null && (
+                    <div className="flex items-center justify-between font-bold text-emerald-800 pt-1.5 border-t border-slate-200">
+                      <span>Change to Return:</span>
+                      <span className="text-sm">{formatter.format(cashChangeDue)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!(tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0) && (
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                  <span className="font-semibold text-slate-600">Total Due:</span>
+                  <span className="font-bold text-slate-900">{formatter.format(discount.total)}</span>
+                </div>
+              )}
+            </div>
+
             {/* Bottom Action Row inside Far Right Column: Stacked Print Bill / Reprint Last Bill on left, Complete Sale on right */}
             <div className="grid grid-cols-12 gap-3 shrink-0 items-stretch min-h-[124px]">
               <div className="col-span-5 flex flex-col gap-2">
@@ -2797,29 +2873,7 @@ export function RetailPointOfSale({
                   Payment
                 </legend>
                 {tenders.length === 1 ? (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-slate-500">Payment method</p>
-                      <p className="text-xs font-bold text-slate-900 truncate">
-                        {tenderMethods.find((m) => m.id === tenders[0].method)?.label || tenders[0].method}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentModalMethod(tenders[0].method);
-                        setProviderInvoiceDraft(providerInvoiceNumber);
-                        setChequeNumberDraft(chequeNumber);
-                        setChequeBankDraft(chequeBank);
-                        setChequeDateDraft(chequeDate);
-                        setPaymentModalError(null);
-                        setShowPaymentModal(true);
-                      }}
-                      className="shrink-0 rounded-lg border border-brand-blue/30 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-blue-100 transition cursor-pointer"
-                    >
-                      Change Payment
-                    </button>
-                  </div>
+                  <div className="hidden" />
                 ) : (
                   <div className="space-y-2">
                     {tenders.map((tender, index) => (
@@ -2985,45 +3039,7 @@ export function RetailPointOfSale({
                   </div>
                 )}
 
-                {tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0 && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-700">Cash Given by Customer:</span>
-                      <input
-                        ref={cashTenderedInputRef}
-                        type="number"
-                        min={discount.total}
-                        step="0.01"
-                        placeholder={discount.total.toFixed(2)}
-                        value={cashTendered}
-                        onChange={(e) => setCashTendered(e.target.value)}
-                        className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-right font-mono text-xs"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {[500, 1000, 2000, 5000, 10000].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setCashTendered(String(amt))}
-                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                            cashTendered === String(amt)
-                              ? 'border-brand-blue bg-brand-blue text-white'
-                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {amt.toLocaleString()}
-                        </button>
-                      ))}
-                    </div>
-                    {cashChangeDue !== null && (
-                      <div className="flex items-center justify-between font-bold text-emerald-800 pt-1 border-t border-slate-200">
-                        <span>Change to Return:</span>
-                        <span className="text-sm">{formatter.format(cashChangeDue)}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {/* Cash Given moved to Far Right Billing card */}
 
                 {showSplitModal && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
