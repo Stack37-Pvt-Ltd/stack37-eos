@@ -788,7 +788,7 @@ export function RetailPointOfSale({
   React.useEffect(() => {
     if (!showCustomerModal || includeCustomer) return;
     const typedDigits = customerPhone.replace(/\D/g, '');
-    if (typedDigits.length < 9) return;
+    if (typedDigits.length < 10) return;
     const exactMatch = customerSearchResults.find((c) => {
       const cDigits = (c.phone || '').replace(/\D/g, '');
       return cDigits === typedDigits || (typedDigits.length >= 9 && cDigits.endsWith(typedDigits.slice(-9)));
@@ -1832,7 +1832,7 @@ export function RetailPointOfSale({
                     >
                       Cancel
                     </button>
-                    {customerSearchQuery.trim().replace(/[\s().-]/g, '').length >= 7 &&
+                    {customerSearchQuery.trim().replace(/[\s().-]/g, '').length >= 10 &&
                       !customerSearchBusy &&
                       customerSearchResults.length === 0 && (
                         <Button
@@ -1852,7 +1852,7 @@ export function RetailPointOfSale({
                 {(() => {
                   const cleanDigits = customerSearchQuery.trim().replace(/[\s().-]/g, '');
                   const showNameInput =
-                    cleanDigits.length >= 7 && !customerSearchBusy && customerSearchResults.length === 0;
+                    cleanDigits.length >= 10 && !customerSearchBusy && customerSearchResults.length === 0;
                   return (
                     <div className={`grid grid-cols-1 gap-2 ${showNameInput ? 'sm:grid-cols-2' : ''}`}>
                       <div className="space-y-0.5">
