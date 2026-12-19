@@ -162,7 +162,7 @@ export function RetailPointOfSale({
   pickmeCommissionRate: number | null;
   showStockBalances?: boolean;
   initialMetrics?: SalesMetrics;
-  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>;
+  initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; customer_phone?: string | null; payment_method?: string | null }>;
 }) {
   const router = useRouter();
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
@@ -170,7 +170,7 @@ export function RetailPointOfSale({
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
   const [keyboardTab, setKeyboardTab] = React.useState<'abc' | '123' | 'sym'>('abc');
   const [recentBills, setRecentBills] = React.useState<
-    Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; payment_method?: string | null }>
+    Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; customer_phone?: string | null; payment_method?: string | null }>
   >(initialRecentBills);
   const [recentBillsLoading, setRecentBillsLoading] = React.useState(initialRecentBills.length === 0);
   const [previewBill, setPreviewBill] = React.useState<{
@@ -268,7 +268,7 @@ export function RetailPointOfSale({
         const supabase = createClient();
         const { data } = await supabase
           .from('retail_sales')
-          .select('id, receipt_number, created_at, total, payment_method, customers(name)')
+          .select('id, receipt_number, created_at, total, payment_method, customers(name, phone)')
           .eq('organization_id', organizationId)
           .order('created_at', { ascending: false })
           .limit(5);
@@ -279,6 +279,7 @@ export function RetailPointOfSale({
           created_at: row.created_at,
           total: Number(row.total || 0),
           customer_name: Array.isArray(row.customers) ? row.customers[0]?.name || null : row.customers?.name || null,
+          customer_phone: Array.isArray(row.customers) ? row.customers[0]?.phone || null : row.customers?.phone || null,
           payment_method: row.payment_method || null,
         }));
         setRecentBills(mapped);
@@ -684,12 +685,13 @@ export function RetailPointOfSale({
             byName.set(key, {
               id: `bill-${bill.id}`,
               name: rawName,
-              phone: null,
+              phone: bill.customer_phone || null,
               lastPurchaseAt: bill.created_at,
             });
           } else if (billTime > existingTime) {
             byName.set(key, {
               ...existing,
+              phone: bill.customer_phone ?? existing.phone ?? null,
               lastPurchaseAt: bill.created_at,
             });
           }
