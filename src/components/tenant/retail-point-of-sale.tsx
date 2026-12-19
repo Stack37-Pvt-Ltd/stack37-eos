@@ -2456,7 +2456,7 @@ export function RetailPointOfSale({
           </div>
 
             {/* Quick Action Buttons: Add Customer & Add Discount */}
-            <div className="grid grid-cols-2 gap-2.5 shrink-0">
+            <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
               <button
                 type="button"
                 disabled={Object.keys(basket).length === 0}
@@ -2464,13 +2464,14 @@ export function RetailPointOfSale({
                   setNewCustomerError(null);
                   setShowCustomerModal(true);
                 }}
-                className={`flex min-h-[64px] items-center justify-center rounded-xl border px-3 text-sm font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`w-full flex min-h-[68px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                   includeCustomer
                     ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
                 }`}
               >
-                {includeCustomer && customerName ? `${customerName} ✓` : '+ Add Customer'}
+                <UserCheck className="h-4 w-4 shrink-0" />
+                <span className="truncate">{includeCustomer && customerName ? `${customerName} ✓` : 'Add Customer'}</span>
               </button>
               <button
                 type="button"
@@ -2479,13 +2480,14 @@ export function RetailPointOfSale({
                   setManagerPinError(null);
                   setShowDiscount(true);
                 }}
-                className={`flex min-h-[64px] items-center justify-center rounded-xl border px-3 text-sm font-bold transition cursor-pointer ${
+                className={`w-full flex min-h-[68px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition cursor-pointer ${
                   Number(discountPercent) > 0
                     ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
                 }`}
               >
-                {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
+                <Tag className="h-4 w-4 shrink-0" />
+                <span className="truncate">{Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : 'Add Discount'}</span>
               </button>
             </div>
             </div>
