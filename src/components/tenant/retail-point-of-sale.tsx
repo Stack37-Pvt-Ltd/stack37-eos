@@ -3438,21 +3438,9 @@ export function RetailPointOfSale({
                   <p className="text-xs font-bold text-slate-800">
                     Registered Customer (Required for Credit) *
                   </p>
-                  {!hasValidCustomer && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewCustomerError(null);
-                        setCreditAddCustomerOpen((open) => !open);
-                      }}
-                      className="rounded-md border border-brand-blue/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-blue hover:bg-blue-50 cursor-pointer"
-                    >
-                      {creditAddCustomerOpen ? 'Search Existing' : '+ Add Customer'}
-                    </button>
-                  )}
                 </div>
 
-                {hasValidCustomer && !creditAddCustomerOpen ? (
+                {hasValidCustomer ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <p className="font-bold text-slate-900 truncate">{customerName}</p>
@@ -3464,7 +3452,8 @@ export function RetailPointOfSale({
                         setIncludeCustomer(false);
                         setCustomerName('');
                         setCustomerPhone('');
-                        setCreditAddCustomerOpen(true);
+                        setCustomerSearchQuery('');
+                        setCreditAddCustomerOpen(false);
                       }}
                       className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
                     >
@@ -3473,98 +3462,69 @@ export function RetailPointOfSale({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    {!creditAddCustomerOpen ? (
-                      <div className="space-y-2">
-                        <div className="relative">
-                          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                          <input
-                            type="search"
-                            autoFocus
-                            placeholder="Enter registered phone number..."
-                            value={customerSearchQuery}
-                            onChange={(e) => {
-                              setCustomerSearchQuery(e.target.value);
-                              setPaymentModalError(null);
-                            }}
-                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
-                          />
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <input
+                        type="tel"
+                        autoFocus
+                        placeholder="Type phone number..."
+                        value={customerSearchQuery}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomerSearchQuery(val);
+                          setCustomerPhone(val);
+                          setPaymentModalError(null);
+                          setNewCustomerError(null);
+                        }}
+                        className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                      />
+                    </div>
+
+                    {customerSearchQuery.trim().length > 0 && (
+                      customerSearchBusy ? (
+                        <p className="text-xs text-slate-500">Searching...</p>
+                      ) : customerSearchResults.length > 0 ? (
+                        <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                          {customerSearchResults.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomerName(c.name);
+                                setCustomerPhone(c.phone || '');
+                                setIncludeCustomer(true);
+                                setCreditAddCustomerOpen(false);
+                                setPaymentModalError(null);
+                              }}
+                              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                            >
+                              <span className="font-semibold text-slate-900">
+                                {c.name} {c.phone ? `(${c.phone})` : ''}
+                              </span>
+                              <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
+                            </button>
+                          ))}
                         </div>
-                        {customerSearchQuery.trim().length > 0 && (
-                          <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
-                            {customerSearchBusy ? (
-                              <p className="p-2.5 text-xs text-slate-500">Verifying...</p>
-                            ) : customerSearchResults.length === 0 ? (
-                              <div className="flex items-center justify-between gap-2 p-2.5 text-xs text-slate-500">
-                                <span>
-                                  {customerSearchQuery.trim().replace(/[\s().-]/g, '').length < 7
-                                    ? 'Enter full phone number to verify.'
-                                    : 'No registered customer found.'}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setCustomerPhone(customerSearchQuery.trim());
-                                    setCreditAddCustomerOpen(true);
-                                  }}
-                                  className="shrink-0 font-semibold text-brand-blue hover:underline cursor-pointer"
-                                >
-                                  + Add Customer
-                                </button>
-                              </div>
-                            ) : (
-                              customerSearchResults.map((c) => (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setCustomerName(c.name);
-                                    setCustomerPhone(c.phone || '');
-                                    setIncludeCustomer(true);
-                                    setCreditAddCustomerOpen(false);
-                                    setPaymentModalError(null);
-                                  }}
-                                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
-                                >
-                                  <span className="font-semibold text-slate-900">
-                                    {c.name} {c.phone ? `(${c.phone})` : ''}
-                                  </span>
-                                  <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
-                                </button>
-                              ))
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {newCustomerError && (
-                          <p className="text-xs text-rose-600">{newCustomerError}</p>
-                        )}
-                        <div className="grid gap-2 sm:grid-cols-2">
+                      ) : customerSearchQuery.trim().replace(/[\s().-]/g, '').length >= 7 ? (
+                        <div className="space-y-1.5">
+                          {newCustomerError && (
+                            <p className="text-xs text-rose-600">{newCustomerError}</p>
+                          )}
                           <input
                             type="text"
-                            placeholder="Customer Name *"
+                            placeholder="New customer — enter name *"
                             value={customerName}
                             onChange={(e) => {
                               setCustomerName(e.target.value);
                               setNewCustomerError(null);
                               setPaymentModalError(null);
                             }}
-                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
-                          />
-                          <input
-                            type="tel"
-                            placeholder="Phone Number *"
-                            value={customerPhone}
-                            onChange={(e) => {
-                              setCustomerPhone(e.target.value);
-                              setNewCustomerError(null);
-                              setPaymentModalError(null);
-                            }}
-                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                            className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-brand-blue"
                           />
                         </div>
-                      </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">Enter full phone number to search or add.</p>
+                      )
                     )}
                   </div>
                 )}
