@@ -19,6 +19,7 @@ import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { createClient } from '../../lib/supabase/client';
 import { getInventoryCatalogAction, getInventoryCatalogDeltaAction } from '../../lib/actions/retail';
 import { writeCatalogCache } from '../../lib/retail-catalog-cache';
 import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
@@ -164,12 +165,61 @@ export function RetailLiveWorkspace({
   }, [products, organizationId, branchId, syncCatalogDelta]);
 
   const lastDeltaFocusAtRef = React.useRef<number>(0);
+  const catalogChannelRef = React.useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null);
+
+  const broadcastCatalogEvent = React.useCallback(
+    (payload: { type: 'upsert'; product: Product } | { type: 'stock'; productId: string; quantity: number } | { type: 'remove'; productId: string }) => {
+      if (!catalogChannelRef.current) return;
+      void catalogChannelRef.current.send({
+        type: 'broadcast',
+        event: 'catalog_update',
+        payload,
+      });
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    if (!branchId) return;
+    const sb = createClient();
+    const channel = sb.channel(`catalog_${organizationId}_${branchId}`);
+    channel
+      .on('broadcast', { event: 'catalog_update' }, ({ payload }) => {
+        const msg = payload as
+          | { type: 'upsert'; product: Product }
+          | { type: 'stock'; productId: string; quantity: number }
+          | { type: 'remove'; productId: string };
+        const key = `catalog:${organizationId}:${branchId}`;
+        setProducts((prev) => {
+          let next = prev;
+          if (msg.type === 'upsert' && msg.product) {
+            const exists = prev.some((p) => p.id === msg.product.id);
+            next = exists
+              ? prev.map((p) => (p.id === msg.product.id ? msg.product : p))
+              : [msg.product, ...prev];
+          } else if (msg.type === 'stock') {
+            next = prev.map((p) => (p.id === msg.productId ? { ...p, quantity: msg.quantity } : p));
+          } else if (msg.type === 'remove') {
+            next = prev.filter((p) => p.id !== msg.productId);
+          }
+          void idbSet(key, next);
+          return next;
+        });
+      })
+      .subscribe();
+    catalogChannelRef.current = channel;
+    return () => {
+      void sb.removeChannel(channel);
+      catalogChannelRef.current = null;
+    };
+  }, [organizationId, branchId]);
 
   React.useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         const now = Date.now();
-        if (now - lastDeltaFocusAtRef.current < 60_000) return;
+        // Safety-net delta sync every 10 minutes; live changes arrive in <200ms via Realtime broadcast
+        if (now - lastDeltaFocusAtRef.current < 10 * 60_000) return;
         lastDeltaFocusAtRef.current = now;
         void syncCatalogDelta();
       }
@@ -753,6 +803,7 @@ export function RetailLiveWorkspace({
               setProducts((prev) =>
                 prev.map((p) => (p.id === targetId ? { ...p, quantity: newQty } : p))
               );
+              broadcastCatalogEvent({ type: 'stock', productId: targetId, quantity: newQty });
             }
             setAddStockOpen(false);
             setAddStockTarget(null);
@@ -788,6 +839,7 @@ export function RetailLiveWorkspace({
               setProducts((prev) =>
                 prev.map((p) => (p.id === targetId ? { ...p, quantity: newQty } : p))
               );
+              broadcastCatalogEvent({ type: 'stock', productId: targetId, quantity: newQty });
             }
             setStockRemovalOpen(false);
             setStockRemovalTarget(null);
@@ -819,6 +871,7 @@ export function RetailLiveWorkspace({
           }}
           onSuccess={(newProduct) => {
             setProducts((prev) => [newProduct, ...prev]);
+            broadcastCatalogEvent({ type: 'upsert', product: newProduct });
             setAddProductOpen(false);
             setPrefillBarcode('');
             setNotice({
@@ -848,6 +901,7 @@ export function RetailLiveWorkspace({
             setProducts((prev) =>
               prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
             );
+            broadcastCatalogEvent({ type: 'upsert', product: updatedProduct });
             setEditProductTarget(null);
             setNotice({
               kind: 'success',
@@ -874,6 +928,7 @@ export function RetailLiveWorkspace({
             const removedId = deactivateTarget.id;
             const removedName = deactivateTarget.name;
             setProducts((prev) => prev.filter((p) => p.id !== removedId));
+            broadcastCatalogEvent({ type: 'remove', productId: removedId });
             setDeactivateTarget(null);
             setNotice({
               kind: 'success',
