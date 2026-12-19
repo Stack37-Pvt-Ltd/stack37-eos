@@ -2576,6 +2576,14 @@ export function RetailPointOfSale({
                 </div>
               )}
 
+              {tenders.length > 1 && (
+                <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600">
+                  {tenders
+                    .map((t) => `${tenderMethods.find((m) => m.id === t.method)?.label || t.method}: ${formatter.format(Number(t.amount) || 0)}`)
+                    .join(' · ')}
+                </div>
+              )}
+
               {!(tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0) && (
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
                   <span className="font-semibold text-slate-600">Total Due:</span>
@@ -2897,11 +2905,9 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Payment Tender Selection */}
-              <fieldset className="space-y-2 border-t border-brand-line pt-2">
-                <legend className="font-semibold text-xs uppercase tracking-wider text-slate-600">
-                  Payment
-                </legend>
+              {/* Payment Modals (Split / Provider / Cheque) */}
+              <div className="contents">
+                {false && (<>
                 {tenders.length === 1 ? (
                   <div className="hidden" />
                 ) : (
@@ -3071,6 +3077,8 @@ export function RetailPointOfSale({
 
                 {/* Cash Given moved to Far Right Billing card */}
 
+                </>)}
+
                 {showSplitModal && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
                     <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
@@ -3209,7 +3217,7 @@ export function RetailPointOfSale({
                     ))}
                   </div>
                 )}
-              </fieldset>
+              </div>
             </div>
 
             {/* Industry-Adaptive Counter Controls & Deposit Return (TASK-4.3.1) */}
