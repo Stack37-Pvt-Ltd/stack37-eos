@@ -2393,82 +2393,80 @@ export function RetailPointOfSale({
           </div>
             </div>
 
-            {/* Wide Bottom Action Row: Aligned to Left (Complete Sale) + Middle (Print Bill & Reprint Last Bill under Recent Bills/Customers) */}
+            {/* Bottom Action Row: Empty Left + Middle Column Split (Stacked Print Bill / Reprint Last Bill on left, Complete Sale on right next to cart) */}
             <div className="grid gap-3 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px] shrink-0 items-stretch">
-              <button
-                ref={payButtonRef}
-                type="submit"
-                form="pos-checkout-form"
-                disabled={
-                  !salesPermission ||
-                  !branchId ||
-                  !cartLines.length ||
-                  (counterMode === 'liquor' && !ageVerified) ||
-                  (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
-                  creditMissingCustomer ||
-                  remaining !== 0 ||
-                  missingProviderRate ||
-                  busy
-                }
-                className="flex items-center justify-between rounded-lg border border-sky-400 bg-sky-600 hover:bg-sky-700 text-white px-7 py-5 min-h-[104px] shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
-              >
-                <div className="flex items-center gap-3.5">
-                  <CheckCircle2 className="w-7 h-7 shrink-0 text-white" strokeWidth={1.8} />
-                  <div className="text-left">
-                    <div className="text-xl font-bold tracking-tight">
+              <div className="hidden lg:block" />
+              <div className="grid grid-cols-12 gap-3 items-stretch min-h-[124px]">
+                <div className="col-span-5 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={printPhysicalBill}
+                    onClick={() => setPrintPhysicalBill((v) => !v)}
+                    className={`flex-1 flex flex-col justify-between rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
+                      printPhysicalBill
+                        ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100/80'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <Printer className={`w-4 h-4 ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`} strokeWidth={1.7} />
+                      <span
+                        className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                          printPhysicalBill ? 'bg-sky-600' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                            printPhysicalBill ? 'translate-x-3.5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold leading-tight">Print Bill</div>
+                      <div className={`text-[10px] font-bold uppercase ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}>
+                        {printPhysicalBill ? 'On' : 'Off'}
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleReprintLastBill()}
+                    className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 px-2.5 py-2.5 text-center shadow-xs transition cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4 text-slate-600" strokeWidth={1.7} />
+                    <span className="text-[11px] font-semibold text-slate-800 leading-tight">Reprint Last Bill</span>
+                  </button>
+                </div>
+
+                <button
+                  ref={payButtonRef}
+                  type="submit"
+                  form="pos-checkout-form"
+                  disabled={
+                    !salesPermission ||
+                    !branchId ||
+                    !cartLines.length ||
+                    (counterMode === 'liquor' && !ageVerified) ||
+                    (includeCustomer && (!customerName.trim() || !customerPhone.trim())) ||
+                    creditMissingCustomer ||
+                    remaining !== 0 ||
+                    missingProviderRate ||
+                    busy
+                  }
+                  className="col-span-7 flex flex-col items-center justify-center gap-2 rounded-xl border border-sky-400 bg-sky-600 hover:bg-sky-700 text-white px-4 py-4 shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sky-600"
+                >
+                  <CheckCircle2 className="w-7 h-7 text-white" strokeWidth={1.8} />
+                  <div className="text-center">
+                    <div className="text-base font-bold tracking-tight leading-tight">
                       {busy ? 'Processing...' : 'Complete Sale'}
                     </div>
-                    <div className="text-xs text-sky-100">
+                    <div className="text-[11px] text-sky-100 mt-0.5">
                       {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
                     </div>
                   </div>
-                </div>
-                <span className="rounded-md bg-white/20 px-3.5 py-1.5 text-xs font-bold tracking-wide">
-                  SPACE
-                </span>
-              </button>
-
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={printPhysicalBill}
-                  onClick={() => setPrintPhysicalBill((v) => !v)}
-                  className={`flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
-                    printPhysicalBill
-                      ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100/80'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Printer className={`w-4 h-4 ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`} strokeWidth={1.7} />
-                    <span>Print Bill</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className={`text-[10px] font-bold uppercase ${printPhysicalBill ? 'text-sky-600' : 'text-slate-400'}`}>
-                      {printPhysicalBill ? 'On' : 'Off'}
-                    </span>
-                    <span
-                      className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                        printPhysicalBill ? 'bg-sky-600' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                          printPhysicalBill ? 'translate-x-3.5' : 'translate-x-0.5'
-                        }`}
-                      />
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleReprintLastBill()}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-3 text-sm font-semibold text-slate-800 shadow-xs transition cursor-pointer"
-                >
-                  <Printer className="w-4 h-4 text-sky-600" strokeWidth={1.7} />
-                  <span>Reprint Last Bill</span>
                 </button>
               </div>
             </div>
