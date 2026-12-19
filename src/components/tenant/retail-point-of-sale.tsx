@@ -646,6 +646,7 @@ export function RetailPointOfSale({
   const [priceCheckResult, setPriceCheckResult] = React.useState<Product | null>(null);
 
   const [middlePanelTab, setMiddlePanelTab] = React.useState<'bills' | 'customers'>('bills');
+  const [confirmClearOpen, setConfirmClearOpen] = React.useState(false);
   const [recentCustomersList, setRecentCustomersList] = React.useState<
     Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>
   >([]);
@@ -2700,7 +2701,7 @@ export function RetailPointOfSale({
                   {cartLines.length > 0 && (
                     <button
                       type="button"
-                      onClick={clearBill}
+                      onClick={() => setConfirmClearOpen(true)}
                       className="flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-800 transition cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" /> Clear Bill
@@ -2708,6 +2709,38 @@ export function RetailPointOfSale({
                   )}
                 </div>
               </div>
+
+              {confirmClearOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                  <div className="w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-slate-900">Clear Current Bill?</h3>
+                      <p className="text-xs text-slate-600">
+                        Remove all {cartLines.length} {cartLines.length === 1 ? 'item' : 'items'} from the current bill?
+                      </p>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearOpen(false)}
+                        className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearBill();
+                          setConfirmClearOpen(false);
+                        }}
+                        className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                      >
+                        Clear Bill
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Bill Cart Items */}
               <div className="flex-1 min-h-0 space-y-2 overflow-y-auto overflow-x-hidden pr-2">
