@@ -2284,7 +2284,7 @@ export function RetailPointOfSale({
           </div>
 
           {/* Far Right Column: Recent Bills / Recent Customers Switcher + Bottom Action Buttons */}
-          <div className="flex flex-col justify-between gap-3 min-h-0 h-full lg:order-3">
+          <div className="flex flex-col justify-between gap-3 min-h-0 h-full overflow-y-auto pr-0.5 lg:order-3">
             <div className="flex flex-col gap-2.5 min-h-0">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 h-fit">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
@@ -2539,7 +2539,7 @@ export function RetailPointOfSale({
                       placeholder={discount.total.toFixed(2)}
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs"
+                      className="w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-mono text-base font-bold outline-none focus:border-brand-blue"
                     />
                   </div>
                   <div className="flex flex-wrap gap-1">
