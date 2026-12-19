@@ -1985,16 +1985,26 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={() => setShowDiscount((v) => !v)}
+                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
+                  showDiscount || discount.discountAmount > 0
+                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
+                    : 'border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40'
+                }`}
               >
-                <DollarSign className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <DollarSign
+                  className={`w-5 h-5 ${showDiscount || discount.discountAmount > 0 ? 'text-sky-600' : 'text-slate-500'}`}
+                  strokeWidth={1.6}
+                />
                 <div>
                   <div className="text-xs font-semibold text-slate-800">Discounts</div>
-                  <div className="text-[10px] text-slate-400">Promo</div>
+                  <div className={`text-[10px] ${discount.discountAmount > 0 ? 'text-sky-600 font-semibold' : 'text-slate-400'}`}>
+                    {discount.discountAmount > 0 ? `-LKR ${discount.discountAmount.toFixed(0)}` : 'Promo'}
+                  </div>
                 </div>
-              </div>
+              </button>
 
               <button
                 type="button"
