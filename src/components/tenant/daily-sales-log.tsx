@@ -165,6 +165,18 @@ export function DailySalesLog({
             const merged = Array.from(byId.values()).sort((a, b) =>
               b.created_at.localeCompare(a.created_at)
             );
+            // Re-number walk-ins chronologically across the full merged day so delta syncs never reset to 001
+            let walkinSeq = 0;
+            for (let i = merged.length - 1; i >= 0; i--) {
+              const row = merged[i];
+              if (!row.customer_label || row.customer_label.startsWith('Walk-in')) {
+                walkinSeq += 1;
+                merged[i] = {
+                  ...row,
+                  customer_label: `Walk-in-${String(walkinSeq).padStart(3, '0')}`,
+                };
+              }
+            }
             setSales(merged);
             await idbSet(cacheKey, merged);
           }
