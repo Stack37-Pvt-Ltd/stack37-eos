@@ -785,6 +785,22 @@ export function RetailPointOfSale({
     prevCartLenRef.current = cur;
   }, [cartLines.length]);
 
+  React.useEffect(() => {
+    if (!showCustomerModal || includeCustomer) return;
+    const typedDigits = customerPhone.replace(/\D/g, '');
+    if (typedDigits.length < 9) return;
+    const exactMatch = customerSearchResults.find((c) => {
+      const cDigits = (c.phone || '').replace(/\D/g, '');
+      return cDigits === typedDigits || (typedDigits.length >= 9 && cDigits.endsWith(typedDigits.slice(-9)));
+    });
+    if (exactMatch) {
+      setCustomerName(exactMatch.name);
+      setCustomerPhone(exactMatch.phone || customerPhone);
+      setIncludeCustomer(true);
+      setShowCustomerModal(false);
+    }
+  }, [showCustomerModal, includeCustomer, customerPhone, customerSearchResults]);
+
   const subtotal =
     cartLines.reduce(
       (sum, line) => sum + Math.round(Number(line.product.selling_price) * line.quantity * 100),
@@ -1801,6 +1817,7 @@ export function RetailPointOfSale({
                           setIncludeCustomer(false);
                           setCustomerName('');
                           setCustomerPhone('');
+                          setCustomerSearchQuery('');
                           setShowCustomerModal(false);
                         }}
                         className="min-h-8 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -1815,53 +1832,68 @@ export function RetailPointOfSale({
                     >
                       Cancel
                     </button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={newCustomerBusy}
-                      isLoading={newCustomerBusy}
-                      onClick={() => void handleSaveNewCustomer()}
-                      className="min-h-8 px-4"
-                    >
-                      Save &amp; Select
-                    </Button>
+                    {customerSearchQuery.trim().replace(/[\s().-]/g, '').length >= 7 &&
+                      !customerSearchBusy &&
+                      customerSearchResults.length === 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={newCustomerBusy}
+                          isLoading={newCustomerBusy}
+                          onClick={() => void handleSaveNewCustomer()}
+                          className="min-h-8 px-4"
+                        >
+                          Save &amp; Select
+                        </Button>
+                      )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="space-y-0.5">
-                    <label className="text-[10px] font-semibold uppercase text-slate-600">
-                      Phone Number *
-                    </label>
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-                      <input
-                        type="tel"
-                        autoFocus
-                        placeholder="Type phone number..."
-                        value={customerPhone}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setCustomerPhone(val);
-                          setCustomerSearchQuery(val);
-                        }}
-                        className="min-h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2.5 text-xs outline-none focus:border-brand-blue"
-                      />
+                {(() => {
+                  const cleanDigits = customerSearchQuery.trim().replace(/[\s().-]/g, '');
+                  const showNameInput =
+                    cleanDigits.length >= 7 && !customerSearchBusy && customerSearchResults.length === 0;
+                  return (
+                    <div className={`grid grid-cols-1 gap-2 ${showNameInput ? 'sm:grid-cols-2' : ''}`}>
+                      <div className="space-y-0.5">
+                        <label className="text-[10px] font-semibold uppercase text-slate-600">
+                          Phone Number *
+                        </label>
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                          <input
+                            type="tel"
+                            autoFocus
+                            placeholder="Type phone number..."
+                            value={customerPhone}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setCustomerPhone(val);
+                              setCustomerSearchQuery(val);
+                              if (includeCustomer) setIncludeCustomer(false);
+                            }}
+                            className="min-h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-2.5 text-xs outline-none focus:border-brand-blue"
+                          />
+                        </div>
+                      </div>
+                      {showNameInput && (
+                        <div className="space-y-0.5">
+                          <label className="text-[10px] font-semibold uppercase text-slate-600">
+                            Customer Name *
+                          </label>
+                          <input
+                            type="text"
+                            autoFocus
+                            placeholder="New customer — enter name"
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                          />
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <label className="text-[10px] font-semibold uppercase text-slate-600">
-                      Customer Name *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Enter name if new customer"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
-                    />
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {customerSearchQuery.trim().length > 0 && (
                   <div className="max-h-28 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
