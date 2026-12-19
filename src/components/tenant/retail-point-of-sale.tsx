@@ -2419,14 +2419,29 @@ export function RetailPointOfSale({
                   setNewCustomerError(null);
                   setShowCustomerModal(true);
                 }}
-                className={`w-full flex min-h-[68px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
-                  includeCustomer
-                    ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                className={`w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                  includeCustomer && customerName
+                    ? 'border-emerald-400 bg-emerald-50 text-emerald-950 shadow-sm'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
                 }`}
               >
-                <UserCheck className="h-4 w-4 shrink-0" />
-                <span className="truncate">{includeCustomer && customerName ? `${customerName} ✓` : 'Add Customer'}</span>
+                <UserCheck
+                  className={`h-4 w-4 shrink-0 ${
+                    includeCustomer && customerName ? 'text-emerald-600' : 'text-slate-500'
+                  }`}
+                />
+                <div className="min-w-0 flex-1">
+                  {includeCustomer && customerName ? (
+                    <>
+                      <div className="text-[11px] font-semibold text-emerald-700 leading-tight">Customer ✓</div>
+                      <div className="text-xs font-bold text-emerald-950 leading-snug line-clamp-2 break-words">
+                        {customerName}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-sm font-bold text-slate-700">Add Customer</div>
+                  )}
+                </div>
               </button>
               <button
                 type="button"
@@ -2435,14 +2450,31 @@ export function RetailPointOfSale({
                   setManagerPinError(null);
                   setShowDiscount(true);
                 }}
-                className={`w-full flex min-h-[68px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition cursor-pointer ${
+                className={`w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
                   Number(discountPercent) > 0
-                    ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                    ? 'border-sky-500 bg-sky-50 text-sky-950 shadow-sm'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
                 }`}
               >
-                <Tag className="h-4 w-4 shrink-0" />
-                <span className="truncate">{Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : 'Add Discount'}</span>
+                <Tag
+                  className={`h-4 w-4 shrink-0 ${
+                    Number(discountPercent) > 0 ? 'text-sky-600' : 'text-slate-500'
+                  }`}
+                />
+                <div className="min-w-0 flex-1">
+                  {Number(discountPercent) > 0 ? (
+                    <>
+                      <div className="text-xs font-bold text-sky-950 leading-tight">
+                        Discount ({discountPercent}%)
+                      </div>
+                      <div className="text-[11px] font-semibold text-sky-700 leading-snug">
+                        -LKR {discount.discountAmount.toFixed(2)}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-sm font-bold text-slate-700">Add Discount</div>
+                  )}
+                </div>
               </button>
             </div>
             </div>
