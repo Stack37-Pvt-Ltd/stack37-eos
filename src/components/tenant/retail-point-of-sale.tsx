@@ -527,7 +527,7 @@ export function RetailPointOfSale({
   const [customerPhone, setCustomerPhone] = React.useState('');
 
   React.useEffect(() => {
-    if (!showCustomerModal && !(showPaymentModal && paymentModalMethod === 'credit')) return;
+    if (!showCustomerModal && !(showPaymentModal && (paymentModalMethod === 'credit' || paymentModalMethod === 'cheque'))) return;
     let active = true;
     const term = customerSearchQuery.trim();
     const normalized = term.replace(/[\s().-]/g, '');
@@ -3464,11 +3464,11 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {paymentModalMethod === 'credit' && (
+            {(paymentModalMethod === 'credit' || paymentModalMethod === 'cheque') && (
               <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-slate-800">
-                    Registered Customer (Required for Credit) *
+                    Registered Customer (Required for {paymentModalMethod === 'cheque' ? 'Cheque' : 'Credit'}) *
                   </p>
                 </div>
 
@@ -3599,7 +3599,7 @@ export function RetailPointOfSale({
                       setChequeBank(chequeBankDraft.trim());
                       setChequeDate(chequeDateDraft.trim());
                       setProviderInvoiceNumber('');
-                    } else if (paymentModalMethod === 'credit') {
+                    } else if (paymentModalMethod === 'credit' || paymentModalMethod === 'cheque') {
                       if (!includeCustomer || !customerName.trim() || !customerPhone.trim()) {
                         if (creditAddCustomerOpen && customerName.trim() && customerPhone.trim()) {
                           const saved = await handleSaveNewCustomer();
