@@ -2552,7 +2552,7 @@ export function RetailPointOfSale({
                           : discount.total <= 5000
                             ? [2000, 5000]
                             : [10000]
-                    ).map((amt) => (
+                    ).filter((amt) => amt >= discount.total).map((amt) => (
                       <button
                         key={amt}
                         type="button"
