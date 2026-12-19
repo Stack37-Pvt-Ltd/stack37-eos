@@ -2539,7 +2539,7 @@ export function RetailPointOfSale({
                       placeholder={discount.total.toFixed(2)}
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      className="w-36 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-mono text-base font-bold outline-none focus:border-brand-blue"
+                      className="w-32 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-right font-mono text-sm font-semibold text-slate-700 outline-none focus:border-brand-blue"
                     />
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -2568,9 +2568,9 @@ export function RetailPointOfSale({
                     ))}
                   </div>
                   {cashChangeDue !== null && (
-                    <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-bold text-emerald-900">
-                      <span className="text-xs">Change to Return:</span>
-                      <span className="text-base font-extrabold">{formatter.format(cashChangeDue)}</span>
+                    <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2.5 font-bold text-emerald-900">
+                      <span className="text-xs font-bold uppercase tracking-wide">Balance:</span>
+                      <span className="text-xl font-black">{formatter.format(cashChangeDue)}</span>
                     </div>
                   )}
                 </div>
