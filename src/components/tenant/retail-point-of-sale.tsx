@@ -2042,53 +2042,6 @@ export function RetailPointOfSale({
 
               <button
                 type="button"
-                onClick={() => setShowDiscount((v) => !v)}
-                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
-                  showDiscount || discount.discountAmount > 0
-                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
-                    : 'border-slate-200/80 bg-white hover:border-sky-300 hover:bg-sky-50/40'
-                }`}
-              >
-                <DollarSign
-                  className={`w-5 h-5 ${showDiscount || discount.discountAmount > 0 ? 'text-sky-600' : 'text-slate-500'}`}
-                  strokeWidth={1.6}
-                />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Discounts</div>
-                  <div className={`text-[10px] ${discount.discountAmount > 0 ? 'text-sky-600 font-semibold' : 'text-slate-400'}`}>
-                    {discount.discountAmount > 0 ? `-LKR ${discount.discountAmount.toFixed(0)}` : 'Promo'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                disabled={Object.keys(basket).length === 0}
-                onClick={() => {
-                  setNewCustomerError(null);
-                  setShowCustomerModal(true);
-                }}
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left transition ${
-                  Object.keys(basket).length === 0
-                    ? 'border-slate-200/80 bg-white/80 opacity-60 cursor-not-allowed'
-                    : includeCustomer && customerName
-                      ? 'border-sky-400 bg-sky-50/90 hover:bg-sky-100/80 cursor-pointer'
-                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300 cursor-pointer'
-                }`}
-              >
-                <UserCheck className={`w-5 h-5 ${Object.keys(basket).length === 0 ? 'text-slate-400' : 'text-sky-600'}`} strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    {includeCustomer && customerName ? customerName : 'Add Customers'}
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">
-                    {includeCustomer && customerPhone ? customerPhone : 'Attach customer to bill [F2]'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
                 onClick={holdCurrentCart}
                 disabled={!cartLines.length || busy}
                 className="flex flex-col justify-between text-left rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 p-3.5 min-h-[96px] transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed"
