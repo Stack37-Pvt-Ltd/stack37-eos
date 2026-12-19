@@ -2546,12 +2546,12 @@ export function RetailPointOfSale({
                     {(discount.total < 500
                       ? [500, 1000, 5000]
                       : discount.total <= 1000
-                        ? [1000, 2000, 5000]
+                        ? [1000, 5000]
                         : discount.total <= 1500
                           ? [1500, 2000, 5000]
                           : discount.total <= 5000
-                            ? [2000, 5000, 10000]
-                            : [5000, 10000]
+                            ? [2000, 5000]
+                            : [10000]
                     ).map((amt) => (
                       <button
                         key={amt}
