@@ -2543,7 +2543,16 @@ export function RetailPointOfSale({
                     />
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {[500, 1000, 2000, 5000, 10000].map((amt) => (
+                    {(discount.total < 500
+                      ? [500, 1000, 5000]
+                      : discount.total <= 1000
+                        ? [1000, 2000, 5000]
+                        : discount.total <= 1500
+                          ? [1500, 2000, 5000]
+                          : discount.total <= 5000
+                            ? [2000, 5000, 10000]
+                            : [5000, 10000]
+                    ).map((amt) => (
                       <button
                         key={amt}
                         type="button"
