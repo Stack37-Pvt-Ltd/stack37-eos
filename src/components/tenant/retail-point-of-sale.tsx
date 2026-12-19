@@ -2042,19 +2042,6 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={holdCurrentCart}
-                disabled={!cartLines.length || busy}
-                className="flex flex-col justify-between text-left rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 p-3.5 min-h-[96px] transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <ShoppingBag className={`w-5 h-5 ${cartLines.length ? 'text-amber-600' : 'text-slate-400'}`} strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Hold Bill</div>
-                  <div className="text-[10px] text-slate-500">Pause [F8]</div>
-                </div>
-              </button>
-
               <div
                 aria-disabled="true"
                 className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
@@ -2474,6 +2461,29 @@ export function RetailPointOfSale({
                   ) : (
                     <div className="text-sm font-bold text-slate-700">Add Discount</div>
                   )}
+                </div>
+              </button>
+            </div>
+
+            {/* Secondary Quick Action Row: Loyalty / Store Credits & Hold Bill */}
+            <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
+              <div className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-left opacity-75">
+                <Landmark className="h-4 w-4 shrink-0 text-slate-400" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-slate-700 leading-tight">Loyalty / Store Credits</div>
+                  <div className="text-[10px] text-slate-400 leading-snug">Coming soon</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={holdCurrentCart}
+                disabled={!cartLines.length || busy}
+                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 px-3.5 py-2.5 text-left transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+              >
+                <ShoppingBag className={`h-4 w-4 shrink-0 ${cartLines.length ? 'text-amber-600' : 'text-slate-400'}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-slate-800 leading-tight">Hold Bill</div>
+                  <div className="text-[11px] text-slate-500 leading-snug">Pause [F8]</div>
                 </div>
               </button>
             </div>
