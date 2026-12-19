@@ -2454,6 +2454,40 @@ export function RetailPointOfSale({
             )}
           </div>
 
+            {/* Quick Action Buttons: Add Customer & Add Discount */}
+            <div className="grid grid-cols-2 gap-2.5 shrink-0">
+              <button
+                type="button"
+                disabled={Object.keys(basket).length === 0}
+                onClick={() => {
+                  setNewCustomerError(null);
+                  setShowCustomerModal(true);
+                }}
+                className={`flex min-h-[64px] items-center justify-center rounded-xl border px-3 text-sm font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                  includeCustomer
+                    ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
+                }`}
+              >
+                {includeCustomer && customerName ? `${customerName} ✓` : '+ Add Customer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingDiscountPct(Number(discountPercent) || 0);
+                  setManagerPinError(null);
+                  setShowDiscount(true);
+                }}
+                className={`flex min-h-[64px] items-center justify-center rounded-xl border px-3 text-sm font-bold transition cursor-pointer ${
+                  Number(discountPercent) > 0
+                    ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
+                }`}
+              >
+                {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
+              </button>
+            </div>
+
             {/* Bottom Action Row inside Far Right Column: Stacked Print Bill / Reprint Last Bill on left, Complete Sale on right */}
             <div className="grid grid-cols-12 gap-3 shrink-0 items-stretch min-h-[124px]">
               <div className="col-span-5 flex flex-col gap-2">
@@ -2651,44 +2685,6 @@ export function RetailPointOfSale({
                   </div>
                 )}
               </div>
-
-              {/* Quick Action Buttons: Add Customer & Add Discount */}
-              <div className="border-t border-brand-line pt-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={Object.keys(basket).length === 0}
-                    onClick={() => {
-                      setNewCustomerError(null);
-                      setShowCustomerModal(true);
-                    }}
-                    className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
-                      includeCustomer
-                        ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {includeCustomer && customerName ? `${customerName} ✓` : '+ Add Customer'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPendingDiscountPct(Number(discountPercent) || 0);
-                      setManagerPinError(null);
-                      setShowDiscount(true);
-                    }}
-                    className={`flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
-                      Number(discountPercent) > 0
-                        ? 'border-brand-blue bg-brand-blue/10 text-brand-blue'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Action Buttons: Add Customer & Add Discount */}
 
               {/* Discount Slider Popup */}
               {showDiscount && (
