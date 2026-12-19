@@ -2285,7 +2285,7 @@ export function RetailPointOfSale({
 
           {/* Far Right Column: Recent Bills / Recent Customers Switcher + Bottom Action Buttons */}
           <div className="flex flex-col justify-between gap-3 min-h-0 h-full overflow-y-auto pr-0.5 lg:order-3">
-            <div className="flex flex-col gap-2.5 min-h-0">
+            <div className="flex flex-col gap-2.5 shrink-0">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 h-fit">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
               <button
