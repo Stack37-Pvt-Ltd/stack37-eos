@@ -2343,6 +2343,7 @@ export function RetailPointOfSale({
 
           {/* Far Right Column: Recent Bills / Recent Customers Switcher + Bottom Action Buttons */}
           <div className="flex flex-col justify-between gap-3 min-h-0 h-full lg:order-3">
+            <div className="flex flex-col gap-2.5 min-h-0">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 h-fit">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
               <button
@@ -2486,6 +2487,7 @@ export function RetailPointOfSale({
               >
                 {Number(discountPercent) > 0 ? `Discount (${discountPercent}%)` : '+ Add Discount'}
               </button>
+            </div>
             </div>
 
             {/* Bottom Action Row inside Far Right Column: Stacked Print Bill / Reprint Last Bill on left, Complete Sale on right */}
