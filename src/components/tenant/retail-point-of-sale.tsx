@@ -665,8 +665,39 @@ export function RetailPointOfSale({
           }>(`customers:${organizationId}`);
           if (cached?.customers) list = cached.customers;
         }
-        if (!active || list.length === 0) return;
-        const sorted = [...list].sort((a, b) => {
+        if (!active) return;
+
+        // Merge named customers from live recentBills (zero extra egress)
+        const byName = new Map<string, { id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>();
+        for (const c of list) {
+          if (!c?.name) continue;
+          byName.set(c.name.trim().toLowerCase(), c);
+        }
+        for (const bill of recentBills) {
+          const rawName = bill.customer_name?.trim();
+          if (!rawName || /^walk-in/i.test(rawName)) continue;
+          const key = rawName.toLowerCase();
+          const existing = byName.get(key);
+          const billTime = bill.created_at ? Date.parse(bill.created_at) : 0;
+          const existingTime = existing?.lastPurchaseAt ? Date.parse(existing.lastPurchaseAt) : 0;
+          if (!existing) {
+            byName.set(key, {
+              id: `bill-${bill.id}`,
+              name: rawName,
+              phone: null,
+              lastPurchaseAt: bill.created_at,
+            });
+          } else if (billTime > existingTime) {
+            byName.set(key, {
+              ...existing,
+              lastPurchaseAt: bill.created_at,
+            });
+          }
+        }
+
+        const merged = Array.from(byName.values());
+        if (merged.length === 0) return;
+        const sorted = merged.sort((a, b) => {
           const tA = a.lastPurchaseAt ? Date.parse(a.lastPurchaseAt) : 0;
           const tB = b.lastPurchaseAt ? Date.parse(b.lastPurchaseAt) : 0;
           return tB - tA;
@@ -678,7 +709,7 @@ export function RetailPointOfSale({
     return () => {
       active = false;
     };
-  }, [organizationId]);
+  }, [organizationId, recentBills]);
   const [staffExpenseOpen, setStaffExpenseOpen] = React.useState(false);
   const [staffExpenseItems, setStaffExpenseItems] = React.useState<Array<{ product: Product; quantity: number }>>([]);
   const [staffExpenseQuery, setStaffExpenseQuery] = React.useState('');
