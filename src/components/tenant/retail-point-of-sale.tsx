@@ -3254,7 +3254,7 @@ export function RetailPointOfSale({
                           </div>
                         ))}
 
-                        {splitRows.length < 4 && nextAvailable && (
+                        {splitRows.length < 5 && nextAvailable && (
                           <button
                             type="button"
                             onClick={() => {

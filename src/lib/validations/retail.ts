@@ -25,7 +25,7 @@ export const CompleteRetailCheckoutSchema = z.object({
     method: z.enum(['cash', 'card', 'credit', 'bank_transfer', 'uber', 'pickme', 'cheque']),
     amount: z.number().finite().positive().max(100000000)
       .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, 'Tender amounts must use no more than 2 decimal places.'),
-  }).strict()).min(1).max(4).superRefine((tenders, context) => {
+  }).strict()).min(1).max(5).superRefine((tenders, context) => {
     const methods = tenders.map(({ method }) => method);
     if (new Set(methods).size !== methods.length) {
       context.addIssue({ code: 'custom', message: 'Use each payment method once.', path: [] });
