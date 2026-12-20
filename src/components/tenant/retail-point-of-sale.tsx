@@ -2246,32 +2246,24 @@ export function RetailPointOfSale({
                   <div className="text-[11px] text-slate-400">Cashier PIN only · Coming soon</div>
                 </div>
               </div>
-            </div>
-            </div>
-
-            {/* Bottom Zone: Utilities + Shift Summary + Keyboard */}
-            <div className="flex flex-col gap-2.5 shrink-0">
-            {/* Bottom Utility Bar: Keyboard & Shortcuts */}
-            <div className="grid grid-cols-2 gap-2.5">
+              {/* Row 3: Keyboard, Shortcuts & Shift Summary */}
               <button
                 type="button"
                 onClick={() => setShowMetroKeyboard((v) => !v)}
-                className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-left cursor-pointer transition ${
+                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[88px] text-left cursor-pointer transition ${
                   showMetroKeyboard
                     ? 'border-sky-400 bg-sky-50/90'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
-                    <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
-                  </div>
+                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
+                  <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
                 </div>
               </button>
 
-              <div className="relative group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+              <div className="col-span-1 relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
                 <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
                   <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
                   <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
@@ -2286,31 +2278,32 @@ export function RetailPointOfSale({
                     <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
-                    <div className="text-[10px] text-slate-500">Hotkeys</div>
-                  </div>
+                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
+                  <div className="text-[10px] text-slate-500">Hotkeys</div>
                 </div>
               </div>
-            </div>
 
-            {/* Shift Summary (X-Report) Button */}
-            <button
-              type="button"
-              onClick={() => void openXReportModal()}
-              className="w-full flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer shadow-xs"
-            >
-              <div className="flex items-center gap-2.5">
-                <TrendingUp className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+              <button
+                type="button"
+                onClick={() => void openXReportModal()}
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <TrendingUp className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                  <span className="text-[11px] font-semibold text-brand-blue">View →</span>
+                </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900 leading-tight">Shift Summary (X-Report)</div>
-                  <div className="text-[10px] text-slate-500">Today&apos;s bills by payment method</div>
+                  <div className="text-[10px] text-slate-500">Today&apos;s bills by payment</div>
                 </div>
-              </div>
-              <span className="text-[11px] font-semibold text-brand-blue">View →</span>
-            </button>
+              </button>
+            </div>
+            </div>
+
+            {/* Bottom Zone: Keyboard */}
+            <div className="flex flex-col gap-2.5 shrink-0">
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
