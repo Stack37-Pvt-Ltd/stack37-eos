@@ -508,6 +508,10 @@ export function RetailPointOfSale({
   const [showSplitModal, setShowSplitModal] = React.useState(false);
   const [splitCashAmount, setSplitCashAmount] = React.useState('');
   const [splitCardAmount, setSplitCardAmount] = React.useState('');
+  const [splitRows, setSplitRows] = React.useState<Array<{ method: RetailTenderMethod; amount: string }>>([
+    { method: 'cash', amount: '' },
+    { method: 'card', amount: '' },
+  ]);
   const [splitError, setSplitError] = React.useState<string | null>(null);
 
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
@@ -527,7 +531,11 @@ export function RetailPointOfSale({
   const [customerPhone, setCustomerPhone] = React.useState('');
 
   React.useEffect(() => {
-    if (!showCustomerModal && !(showPaymentModal && (paymentModalMethod === 'credit' || paymentModalMethod === 'cheque'))) return;
+    if (
+      !showCustomerModal &&
+      !(showPaymentModal && (paymentModalMethod === 'credit' || paymentModalMethod === 'cheque')) &&
+      !(showSplitModal && splitRows.some((r) => r.method === 'credit' || r.method === 'cheque'))
+    ) return;
     let active = true;
     const term = customerSearchQuery.trim();
     const normalized = term.replace(/[\s().-]/g, '');
@@ -2527,7 +2535,7 @@ export function RetailPointOfSale({
                     <p className="text-xs font-bold text-slate-900 truncate">
                       {tenders.length === 1
                         ? tenderMethods.find((m) => m.id === tenders[0].method)?.label || tenders[0].method
-                        : 'Split (Cash + Card)'}
+                        : 'Split Payment'}
                     </p>
                   </div>
                 </div>
@@ -3150,9 +3158,23 @@ export function RetailPointOfSale({
 
                 </>)}
 
-                {showSplitModal && (
+                {showSplitModal && (() => {
+                  const splitAllowed: Array<{ id: RetailTenderMethod; label: string }> = [
+                    { id: 'cash', label: 'Cash' },
+                    { id: 'card', label: 'Card' },
+                    { id: 'credit', label: 'Credit' },
+                    { id: 'bank_transfer', label: 'Account Transfer' },
+                    { id: 'cheque', label: 'Cheque' },
+                  ];
+                  const splitSum = splitRows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+                  const splitRemaining = discount.total - splitSum;
+                  const needsCustomer = splitRows.some((r) => r.method === 'credit' || r.method === 'cheque');
+                  const needsCheque = splitRows.some((r) => r.method === 'cheque');
+                  const usedMethods = new Set(splitRows.map((r) => r.method));
+                  const nextAvailable = splitAllowed.find((m) => !usedMethods.has(m.id));
+                  return (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-                    <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
+                    <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-4">
                       <div className="flex items-center justify-between">
                         <h3 className="text-base font-bold text-slate-900">Split Payment</h3>
                         <button
@@ -3163,46 +3185,207 @@ export function RetailPointOfSale({
                           <X className="h-4 w-4" />
                         </button>
                       </div>
-                      <p className="text-xs text-slate-600">
-                        Total due: <span className="font-bold text-slate-900">{formatter.format(discount.total)}</span>
-                      </p>
-                      <div className="space-y-3">
-                        <label className="block space-y-1 text-xs font-medium text-slate-700">
-                          Cash Amount
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            autoFocus
-                            value={splitCashAmount}
-                            onChange={(e) => {
-                              const cash = e.target.value;
-                              setSplitCashAmount(cash);
-                              const cashNum = Number(cash);
-                              if (Number.isFinite(cashNum) && cashNum >= 0 && cashNum <= discount.total) {
-                                setSplitCardAmount((discount.total - cashNum).toFixed(2));
-                              }
-                              setSplitError(null);
-                            }}
-                            className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono"
-                          />
-                        </label>
-                        <label className="block space-y-1 text-xs font-medium text-slate-700">
-                          Card Amount
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={splitCardAmount}
-                            onChange={(e) => {
-                              setSplitCardAmount(e.target.value);
-                              setSplitError(null);
-                            }}
-                            className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono"
-                          />
-                        </label>
-                        {splitError && <p className="text-xs text-rose-600">{splitError}</p>}
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600">
+                          Total due: <span className="font-bold text-slate-900">{formatter.format(discount.total)}</span>
+                        </span>
+                        <span className={`font-semibold ${Math.abs(splitRemaining) <= 0.01 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Remaining: {formatter.format(splitRemaining)}
+                        </span>
                       </div>
+
+                      <div className="space-y-2.5">
+                        {splitRows.map((row, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <select
+                              value={row.method}
+                              onChange={(e) => {
+                                const nextMethod = e.target.value as RetailTenderMethod;
+                                setSplitRows((prev) => prev.map((r, i) => (i === idx ? { ...r, method: nextMethod } : r)));
+                                setSplitError(null);
+                              }}
+                              className="min-h-9 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-brand-blue"
+                            >
+                              {splitAllowed.map((m) => (
+                                <option
+                                  key={m.id}
+                                  value={m.id}
+                                  disabled={m.id !== row.method && usedMethods.has(m.id)}
+                                >
+                                  {m.label}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={row.amount}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSplitRows((prev) => {
+                                  const updated = prev.map((r, i) => (i === idx ? { ...r, amount: val } : r));
+                                  if (updated.length === 2 && idx === 0) {
+                                    const n = Number(val);
+                                    if (Number.isFinite(n) && n >= 0 && n <= discount.total) {
+                                      updated[1] = { ...updated[1], amount: (discount.total - n).toFixed(2) };
+                                    }
+                                  }
+                                  return updated;
+                                });
+                                setSplitError(null);
+                              }}
+                              className="min-h-9 w-32 rounded-lg border border-slate-300 px-3 text-right text-xs font-mono outline-none focus:border-brand-blue"
+                            />
+                            {splitRows.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSplitRows((prev) => prev.filter((_, i) => i !== idx));
+                                  setSplitError(null);
+                                }}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                                title="Remove method"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+
+                        {splitRows.length < 4 && nextAvailable && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSplitRows((prev) => [...prev, { method: nextAvailable.id, amount: '' }]);
+                              setSplitError(null);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Add method
+                          </button>
+                        )}
+                      </div>
+
+                      {needsCheque && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                          <p className="text-xs font-bold text-slate-800">Cheque Details *</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              placeholder="Cheque No. *"
+                              value={chequeNumberDraft}
+                              onChange={(e) => {
+                                setChequeNumberDraft(e.target.value);
+                                setSplitError(null);
+                              }}
+                              className="min-h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Bank"
+                              value={chequeBankDraft}
+                              onChange={(e) => setChequeBankDraft(e.target.value)}
+                              className="min-h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                            />
+                            <input
+                              type="date"
+                              value={chequeDateDraft}
+                              onChange={(e) => setChequeDateDraft(e.target.value)}
+                              className="min-h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {needsCustomer && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+                          <p className="text-xs font-bold text-slate-800">
+                            Registered Customer (Required) *
+                          </p>
+                          {hasValidCustomer ? (
+                            <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-900 truncate">{customerName}</p>
+                                <p className="text-[11px] text-slate-600 truncate">{customerPhone}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIncludeCustomer(false);
+                                  setCustomerName('');
+                                  setCustomerPhone('');
+                                  setCustomerSearchQuery('');
+                                }}
+                                className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                              >
+                                Change
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              <div className="relative">
+                                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                <input
+                                  type="tel"
+                                  placeholder="Type phone number..."
+                                  value={customerSearchQuery}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setCustomerSearchQuery(val);
+                                    setCustomerPhone(val);
+                                    setSplitError(null);
+                                  }}
+                                  className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                                />
+                              </div>
+                              {customerSearchQuery.trim().length > 0 && (
+                                customerSearchBusy ? (
+                                  <p className="text-xs text-slate-500">Searching...</p>
+                                ) : customerSearchResults.length > 0 ? (
+                                  <div className="max-h-28 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                                    {customerSearchResults.map((c) => (
+                                      <button
+                                        key={c.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomerName(c.name);
+                                          setCustomerPhone(c.phone || '');
+                                          setIncludeCustomer(true);
+                                          setSplitError(null);
+                                        }}
+                                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer"
+                                      >
+                                        <span className="font-semibold text-slate-900">
+                                          {c.name} {c.phone ? `(${c.phone})` : ''}
+                                        </span>
+                                        <span className="text-[11px] text-emerald-700 font-medium">Select ✓</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : customerSearchQuery.trim().replace(/[\s().-]/g, '').length >= 7 ? (
+                                  <input
+                                    type="text"
+                                    placeholder="New customer — enter name *"
+                                    value={customerName}
+                                    onChange={(e) => {
+                                      setCustomerName(e.target.value);
+                                      setSplitError(null);
+                                    }}
+                                    className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-brand-blue"
+                                  />
+                                ) : (
+                                  <p className="text-[11px] text-slate-500">Enter full phone number to search or add.</p>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {splitError && <p className="text-xs text-rose-600">{splitError}</p>}
+
                       <div className="flex justify-end gap-2 pt-1">
                         <button
                           type="button"
@@ -3214,21 +3397,37 @@ export function RetailPointOfSale({
                         <button
                           type="button"
                           onClick={() => {
-                            const cashNum = Number(splitCashAmount || 0);
-                            const cardNum = Number(splitCardAmount || 0);
-                            if (cashNum <= 0 || cardNum <= 0) {
-                              setSplitError('Both Cash and Card amounts must be greater than 0.');
+                            if (splitRows.some((r) => !(Number(r.amount) > 0))) {
+                              setSplitError('All payment amounts must be greater than 0.');
                               return;
                             }
-                            if (Math.abs(cashNum + cardNum - discount.total) > 0.01) {
-                              setSplitError(`Cash + Card must equal ${formatter.format(discount.total)}.`);
+                            if (Math.abs(splitRemaining) > 0.01) {
+                              setSplitError(`Amounts must equal ${formatter.format(discount.total)}.`);
                               return;
+                            }
+                            if (needsCheque && !chequeNumberDraft.trim()) {
+                              setSplitError('Cheque number is required.');
+                              return;
+                            }
+                            if (needsCustomer && (!customerName.trim() || !customerPhone.trim())) {
+                              setSplitError('Registered customer (name and phone) is required for Credit or Cheque.');
+                              return;
+                            }
+                            if (needsCustomer) {
+                              setIncludeCustomer(true);
+                            }
+                            if (needsCheque) {
+                              setChequeNumber(chequeNumberDraft.trim());
+                              setChequeBank(chequeBankDraft.trim());
+                              setChequeDate(chequeDateDraft);
                             }
                             setCashTendered('');
-                            setTenders([
-                              { method: 'cash', amount: cashNum.toFixed(2) },
-                              { method: 'card', amount: cardNum.toFixed(2) },
-                            ]);
+                            setTenders(
+                              splitRows.map((r) => ({
+                                method: r.method,
+                                amount: Number(r.amount).toFixed(2),
+                              }))
+                            );
                             setShowSplitModal(false);
                           }}
                           className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90"
@@ -3238,7 +3437,8 @@ export function RetailPointOfSale({
                       </div>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {tenders.length > 1 && (
                   <p
@@ -3520,15 +3720,17 @@ export function RetailPointOfSale({
                   setShowPaymentModal(false);
                   const half = (discount.total / 2).toFixed(2);
                   const rest = (discount.total - Number(half)).toFixed(2);
-                  setSplitCashAmount(half);
-                  setSplitCardAmount(rest);
+                  setSplitRows([
+                    { method: 'cash', amount: half },
+                    { method: 'card', amount: rest },
+                  ]);
                   setSplitError(null);
                   setShowSplitModal(true);
                 }}
                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               >
                 <Layers className="h-4 w-4 shrink-0" />
-                <span className="truncate">Split (Cash + Card)</span>
+                <span className="truncate">Split Payment</span>
               </button>
             </div>
 
