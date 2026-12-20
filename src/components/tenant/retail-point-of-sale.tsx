@@ -3307,11 +3307,11 @@ export function RetailPointOfSale({
                           <X className="h-4 w-4" />
                         </button>
                       </div>
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
                         <span className="text-slate-600">
                           Total due: <span className="font-bold text-slate-900">{formatter.format(discount.total)}</span>
                         </span>
-                        <span className={`font-semibold ${Math.abs(splitRemaining) <= 0.01 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                        <span className={`font-bold ${Math.abs(splitRemaining) <= 0.01 ? 'text-brand-blue' : 'text-slate-700'}`}>
                           Remaining: {formatter.format(splitRemaining)}
                         </span>
                       </div>
