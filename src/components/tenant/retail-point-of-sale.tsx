@@ -518,6 +518,65 @@ export function RetailPointOfSale({
   ]);
   const [splitError, setSplitError] = React.useState<string | null>(null);
 
+  const [showXReportModal, setShowXReportModal] = React.useState(false);
+  const [xReportLoading, setXReportLoading] = React.useState(false);
+  const [xReportSales, setXReportSales] = React.useState<
+    Array<{
+      id: string;
+      receipt_number: string;
+      total: number;
+      payment_method: string;
+      tenders: Array<{ method: string; amount: number }>;
+    }>
+  >([]);
+  const [xReportSelectedMethods, setXReportSelectedMethods] = React.useState<string[]>([]);
+
+  const openXReportModal = async () => {
+    setShowXReportModal(true);
+    setXReportLoading(true);
+    try {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('retail_sales')
+        .select('id, receipt_number, total, payment_method, retail_sale_tenders(payment_method, amount)')
+        .eq('organization_id', organizationId)
+        .gte('created_at', startOfDay.toISOString())
+        .order('created_at', { ascending: false });
+
+      const mapped = (data || []).map((row: any) => {
+        const rawTenders = Array.isArray(row.retail_sale_tenders) ? row.retail_sale_tenders : [];
+        const tenders =
+          rawTenders.length > 0
+            ? rawTenders.map((t: any) => ({
+                method: String(t.payment_method || row.payment_method || 'cash'),
+                amount: Number(t.amount || 0),
+              }))
+            : [{ method: String(row.payment_method || 'cash'), amount: Number(row.total || 0) }];
+        return {
+          id: row.id,
+          receipt_number: row.receipt_number,
+          total: Number(row.total || 0),
+          payment_method: String(row.payment_method || 'cash'),
+          tenders,
+        };
+      });
+      setXReportSales(mapped);
+      const methods = Array.from(
+        new Set(
+          mapped.flatMap((s) => s.tenders.map((t: { method: string; amount: number }) => t.method))
+        )
+      );
+      setXReportSelectedMethods(methods);
+    } catch {
+      setXReportSales([]);
+      setXReportSelectedMethods([]);
+    } finally {
+      setXReportLoading(false);
+    }
+  };
+
   const [includeCustomer, setIncludeCustomer] = React.useState(false);
   const [showCustomerModal, setShowCustomerModal] = React.useState(false);
   const [showPaymentModal, setShowPaymentModal] = React.useState(false);
@@ -2220,6 +2279,22 @@ export function RetailPointOfSale({
               </div>
             </div>
 
+            {/* Shift Summary (X-Report) Button */}
+            <button
+              type="button"
+              onClick={() => void openXReportModal()}
+              className="w-full flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer shadow-xs"
+            >
+              <div className="flex items-center gap-2.5">
+                <TrendingUp className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-bold text-slate-900 leading-tight">Shift Summary (X-Report)</div>
+                  <div className="text-[10px] text-slate-500">Today&apos;s bills by payment method</div>
+                </div>
+              </div>
+              <span className="text-[11px] font-semibold text-brand-blue">View →</span>
+            </button>
+
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
             {showMetroKeyboard && (
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
@@ -3602,6 +3677,133 @@ export function RetailPointOfSale({
           </form>
         </div>
       </section>
+
+      {showXReportModal && (() => {
+        const availableMethods = Array.from(
+          new Set(xReportSales.flatMap((s) => s.tenders.map((t) => t.method)))
+        );
+        const allSelected =
+          availableMethods.length > 0 &&
+          availableMethods.every((m) => xReportSelectedMethods.includes(m));
+        const filteredBills = xReportSales
+          .map((s) => {
+            const matchedAmount = s.tenders
+              .filter((t) => xReportSelectedMethods.includes(t.method))
+              .reduce((sum, t) => sum + t.amount, 0);
+            return { id: s.id, receipt_number: s.receipt_number, amount: matchedAmount };
+          })
+          .filter((b) => b.amount > 0);
+        const filteredTotal = filteredBills.reduce((sum, b) => sum + b.amount, 0);
+        const labelForMethod = (m: string) =>
+          tenderMethods.find((tm) => tm.id === m)?.label ||
+          (m === 'bank_transfer' ? 'Account Transfer' : m.charAt(0).toUpperCase() + m.slice(1));
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl bg-white p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Shift Summary (X-Report)</h3>
+                  <p className="text-[11px] text-slate-500">Today&apos;s bills by payment method</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowXReportModal(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {xReportLoading ? (
+                <p className="py-8 text-center text-xs text-slate-500">Loading today&apos;s bills...</p>
+              ) : availableMethods.length === 0 ? (
+                <p className="py-8 text-center text-xs text-slate-500">No sales recorded today yet.</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    <label
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                        allSelected
+                          ? 'border-sky-500 bg-sky-50 text-sky-900'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={() =>
+                          setXReportSelectedMethods(allSelected ? [] : availableMethods)
+                        }
+                        className="accent-sky-600"
+                      />
+                      All
+                    </label>
+                    {availableMethods.map((method) => {
+                      const checked = xReportSelectedMethods.includes(method);
+                      return (
+                        <label
+                          key={method}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                            checked
+                              ? 'border-sky-500 bg-sky-50 text-sky-900'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setXReportSelectedMethods((prev) =>
+                                prev.includes(method)
+                                  ? prev.filter((m) => m !== method)
+                                  : [...prev, method]
+                              )
+                            }
+                            className="accent-sky-600"
+                          />
+                          {labelForMethod(method)}
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                    {filteredBills.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-slate-500">
+                        Select a payment method above.
+                      </p>
+                    ) : (
+                      filteredBills.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex items-center justify-between px-3.5 py-2 text-xs"
+                        >
+                          <span className="font-mono font-semibold text-slate-800">
+                            {b.receipt_number}
+                          </span>
+                          <span className="font-mono font-bold text-slate-900 tabular-nums">
+                            {formatter.format(b.amount)}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+                    <span className="font-semibold text-slate-600">
+                      {filteredBills.length} {filteredBills.length === 1 ? 'bill' : 'bills'}
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-900 font-mono">
+                      {formatter.format(filteredTotal)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <BillPreviewModal
         loading={previewLoading}
