@@ -2133,54 +2133,17 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Row 3: Checkout Zone (Closest to Current Bill) */}
+              {/* Row 3: Staff Expense (Coming Soon) */}
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default opacity-75"
               >
-                <CreditCard className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">Change Payment</div>
-                  <div className="text-[10px] text-slate-400">Cash / Card</div>
+                  <div className="text-sm font-semibold text-slate-700">Staff Expense</div>
+                  <div className="text-[11px] text-slate-400">Coming soon</div>
                 </div>
               </div>
-
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
-              >
-                <Banknote className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Cash Given</div>
-                  <div className="text-[11px] text-slate-400">Customer tendered cash</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStaffExpenseMsg(null);
-                  setStaffExpenseQuery('');
-                  setStaffExpenseStaffName('');
-                  setStaffExpenseNote('');
-                  setStaffExpenseCategory('staff_tea_meals');
-                  if (cartLines.length > 0) {
-                    setStaffExpenseItems(cartLines.map((l) => ({ product: l.product, quantity: l.quantity })));
-                    setStaffExpenseFromCart(true);
-                  } else {
-                    setStaffExpenseItems([]);
-                    setStaffExpenseFromCart(false);
-                  }
-                  setStaffExpenseOpen(true);
-                }}
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white hover:border-amber-300 hover:bg-amber-50/40 p-3.5 min-h-[96px] transition cursor-pointer"
-              >
-                <Coffee className="w-5 h-5 text-amber-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Staff Expense</div>
-                  <div className="text-[11px] text-slate-400">Tea break &amp; staff items</div>
-                </div>
-              </button>
 
               {/* Row 4: Quick Cashier Utilities (display-only) */}
               <div
