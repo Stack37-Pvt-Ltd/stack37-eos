@@ -2113,20 +2113,20 @@ export function RetailPointOfSale({
                 className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] select-none cursor-default ${
                   activeShift
                     ? 'border-rose-300 bg-rose-50/90 text-rose-900'
-                    : 'border-emerald-300 bg-emerald-50/90 text-emerald-900'
+                    : 'border-sky-300 bg-sky-50/90 text-sky-950'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div
                     className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
+                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-sky-100 text-brand-blue'
                     }`}
                   >
                     {activeShift ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
                   </div>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      activeShift ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
+                      activeShift ? 'bg-rose-600 text-white' : 'bg-brand-blue text-white'
                     }`}
                   >
                     {activeShift ? 'Close Register' : 'Open Register'}
@@ -2136,7 +2136,7 @@ export function RetailPointOfSale({
                   <div className="text-sm font-bold tracking-tight">
                     {activeShift ? 'End Shift' : 'Start Shift'}
                   </div>
-                  <div className={`text-[11px] truncate ${activeShift ? 'text-rose-700/80' : 'text-emerald-700/80'}`}>
+                  <div className={`text-[11px] truncate ${activeShift ? 'text-rose-700/80' : 'text-sky-700/80'}`}>
                     {activeShift
                       ? `Active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                       : 'Open register with cash float'}
@@ -2150,19 +2150,19 @@ export function RetailPointOfSale({
                 title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
                 className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
                   usbPrinterLabel
-                    ? 'border-emerald-300 bg-emerald-50/90 hover:bg-emerald-100/80'
+                    ? 'border-sky-300 bg-sky-50/90 hover:bg-sky-100/80'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                 }`}
               >
                 <Printer
-                  className={`w-5 h-5 ${usbPrinterLabel ? 'text-emerald-700' : 'text-sky-600'}`}
+                  className={`w-5 h-5 ${usbPrinterLabel ? 'text-brand-blue' : 'text-slate-800'}`}
                   strokeWidth={1.6}
                 />
                 <div>
-                  <div className={`text-sm font-semibold ${usbPrinterLabel ? 'text-emerald-900' : 'text-slate-900'}`}>
+                  <div className={`text-sm font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
                     {usbPrinterLabel ? 'USB Printer Ready' : 'Printer Connect'}
                   </div>
-                  <div className={`text-[11px] truncate ${usbPrinterLabel ? 'text-emerald-700' : 'text-slate-500'}`}>
+                  <div className={`text-[11px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
                     {usbStatusHint || usbPrinterLabel || 'Tap to pair USB printer'}
                   </div>
                 </div>
