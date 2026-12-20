@@ -2392,8 +2392,8 @@ export function RetailPointOfSale({
                 )}
 
                 {keyboardTab === '123' && (
-                  <div className="grid grid-cols-6 gap-2">
-                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '-'].map((k) => (
+                  <div className="grid grid-cols-7 gap-2">
+                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', 'S', 'K', 'U'].map((k) => (
                       <button
                         key={k}
                         type="button"
