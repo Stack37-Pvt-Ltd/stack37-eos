@@ -668,15 +668,20 @@ export function RetailPointOfSale({
       try {
         const raw = window.localStorage.getItem(`customers_sync:${organizationId}`);
         let list: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }> = [];
+        let loyaltyByPhone: Record<string, number> = {};
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) list = parsed;
         }
-        if (list.length === 0) {
-          const cached = await idbGet<{
-            customers?: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>;
-          }>(`customers:${organizationId}`);
-          if (cached?.customers) list = cached.customers;
+        const cached = await idbGet<{
+          customers?: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>;
+          creditSummary?: { loyaltyPointsByPhone?: Record<string, number> };
+        }>(`customers:${organizationId}`);
+        if (list.length === 0 && cached?.customers) {
+          list = cached.customers;
+        }
+        if (cached?.creditSummary?.loyaltyPointsByPhone) {
+          loyaltyByPhone = cached.creditSummary.loyaltyPointsByPhone;
         }
         if (!active) return;
 
@@ -684,9 +689,12 @@ export function RetailPointOfSale({
         const byName = new Map<string, { id: string; name: string; phone: string | null; lastPurchaseAt?: string | null; loyaltyPoints?: number | null }>();
         for (const c of list) {
           if (!c?.name) continue;
+          const pts = (c.phone && loyaltyByPhone[c.phone] != null)
+            ? Number(loyaltyByPhone[c.phone])
+            : ((c as any).loyaltyPoints ?? (c as any).loyalty_points ?? null);
           byName.set(c.name.trim().toLowerCase(), {
             ...c,
-            loyaltyPoints: (c as any).loyaltyPoints ?? (c as any).loyalty_points ?? null,
+            loyaltyPoints: pts,
           });
         }
         for (const bill of recentBills) {
@@ -696,20 +704,24 @@ export function RetailPointOfSale({
           const existing = byName.get(key);
           const billTime = bill.created_at ? Date.parse(bill.created_at) : 0;
           const existingTime = existing?.lastPurchaseAt ? Date.parse(existing.lastPurchaseAt) : 0;
+          const phone = bill.customer_phone ?? existing?.phone ?? null;
+          const pts = (phone && loyaltyByPhone[phone] != null)
+            ? Number(loyaltyByPhone[phone])
+            : (bill.customer_loyalty_points ?? existing?.loyaltyPoints ?? null);
           if (!existing) {
             byName.set(key, {
               id: `bill-${bill.id}`,
               name: rawName,
-              phone: bill.customer_phone || null,
+              phone,
               lastPurchaseAt: bill.created_at,
-              loyaltyPoints: bill.customer_loyalty_points ?? null,
+              loyaltyPoints: pts,
             });
           } else if (billTime >= existingTime) {
             byName.set(key, {
               ...existing,
-              phone: bill.customer_phone ?? existing.phone ?? null,
+              phone,
               lastPurchaseAt: bill.created_at,
-              loyaltyPoints: bill.customer_loyalty_points ?? existing.loyaltyPoints ?? null,
+              loyaltyPoints: pts,
             });
           }
         }
