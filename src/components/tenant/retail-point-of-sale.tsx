@@ -2146,9 +2146,35 @@ export function RetailPointOfSale({
 
               <button
                 type="button"
+                onClick={() => void openXReportModal()}
+                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[108px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <TrendingUp className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <span className="text-[11px] font-semibold text-brand-blue">View →</span>
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 leading-tight">Shift Summary (X-Report)</div>
+                  <div className="text-[11px] text-slate-500">Today&apos;s bills by payment</div>
+                </div>
+              </button>
+
+              <div
+                aria-disabled="true"
+                className="col-span-1 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
+              >
+                <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-700">Lock Shift</div>
+                  <div className="text-[10px] text-slate-400">Coming soon</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
                 onClick={() => void handleConnectPrinterClick()}
                 title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
+                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
                   usbPrinterLabel
                     ? 'border-sky-300 bg-sky-50/90 hover:bg-sky-100/80'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
@@ -2159,14 +2185,16 @@ export function RetailPointOfSale({
                   strokeWidth={1.6}
                 />
                 <div>
-                  <div className={`text-sm font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
-                    {usbPrinterLabel ? 'USB Printer Ready' : 'Printer Connect'}
+                  <div className={`text-xs font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
+                    {usbPrinterLabel ? 'Printer Ready' : 'Printer'}
                   </div>
-                  <div className={`text-[11px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
-                    {usbStatusHint || usbPrinterLabel || 'Tap to pair USB printer'}
+                  <div className={`text-[10px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
+                    {usbStatusHint || usbPrinterLabel || 'Tap to pair'}
                   </div>
                 </div>
               </button>
+
+              {/* Row 2: Cashier Tools */}
 
               <div
                 aria-disabled="true"
