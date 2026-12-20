@@ -2250,7 +2250,7 @@ export function RetailPointOfSale({
               <button
                 type="button"
                 onClick={() => setShowMetroKeyboard((v) => !v)}
-                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[88px] text-left cursor-pointer transition ${
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[88px] text-left cursor-pointer transition ${
                   showMetroKeyboard
                     ? 'border-sky-400 bg-sky-50/90'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
@@ -2263,7 +2263,7 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              <div className="col-span-1 relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+              <div className="col-span-2 relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
                 <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
                   <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
                   <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
@@ -2528,7 +2528,7 @@ export function RetailPointOfSale({
                             ? ` · ${new Date(c.lastPurchaseAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
                             : ''}
                           {c.loyaltyPoints != null ? (
-                            <span className="ml-1.5 font-semibold text-amber-600">
+                            <span className="ml-1.5 font-semibold text-sky-600">
                               · {Number(c.loyaltyPoints).toLocaleString()} pts
                             </span>
                           ) : null}
@@ -3685,11 +3685,11 @@ export function RetailPointOfSale({
                   return (
                     <div
                       key={held.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
                         <span className="font-mono font-bold text-slate-900">{held.label}</span>
-                        <span className="ml-2 font-mono font-semibold text-amber-800">
+                        <span className="ml-2 font-mono font-semibold text-brand-blue">
                           {formatter.format(heldAmount)}
                         </span>
                       </div>
@@ -3699,7 +3699,7 @@ export function RetailPointOfSale({
                           recallHeldCart(held.id);
                           setShowHeldBillsModal(false);
                         }}
-                        className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                        className="shrink-0 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 transition-colors cursor-pointer"
                       >
                         Recall [F9]
                       </button>
@@ -3802,7 +3802,7 @@ export function RetailPointOfSale({
                     })}
                   </div>
 
-                  <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                  <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
                     {filteredBills.length === 0 ? (
                       <p className="py-6 text-center text-xs text-slate-500">
                         Select a payment method above.
@@ -4074,7 +4074,7 @@ export function RetailPointOfSale({
             )}
 
             {(paymentModalMethod === 'credit' || paymentModalMethod === 'cheque') && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-slate-800">
                     Registered Customer (Required for {paymentModalMethod === 'cheque' ? 'Cheque' : 'Credit'}) *
