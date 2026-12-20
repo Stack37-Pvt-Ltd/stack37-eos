@@ -746,7 +746,25 @@ export function RetailPointOfSale({
           const tB = b.lastPurchaseAt ? Date.parse(b.lastPurchaseAt) : 0;
           return tB - tA;
         });
-        setRecentCustomersList(sorted.slice(0, 5));
+        const top5 = sorted.slice(0, 5);
+        setRecentCustomersList(top5);
+
+        // Fetch real-time loyalty points (tiny RPC, ~200-500 bytes)
+        try {
+          const supabase = createClient();
+          const { data: loyaltyMap } = await supabase.rpc('get_cross_system_loyalty_points', {
+            p_organization_id: organizationId,
+          });
+          if (!active || !loyaltyMap || typeof loyaltyMap !== 'object') return;
+          const liveMap = loyaltyMap as Record<string, unknown>;
+          setRecentCustomersList((prev) =>
+            prev.map((c) =>
+              c.phone && liveMap[c.phone] != null
+                ? { ...c, loyaltyPoints: Number(liveMap[c.phone] || 0) }
+                : c
+            )
+          );
+        } catch {}
       } catch {}
     };
     void loadCachedCustomers();
