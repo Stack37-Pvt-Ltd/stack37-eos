@@ -519,6 +519,7 @@ export function RetailPointOfSale({
   const [splitError, setSplitError] = React.useState<string | null>(null);
 
   const [showXReportModal, setShowXReportModal] = React.useState(false);
+  const [showHeldBillsModal, setShowHeldBillsModal] = React.useState(false);
   const [xReportLoading, setXReportLoading] = React.useState(false);
   const [xReportSales, setXReportSales] = React.useState<
     Array<{
@@ -2177,16 +2178,28 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+              <button
+                type="button"
+                onClick={() => setShowHeldBillsModal(true)}
+                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
+                  heldCarts.length > 0
+                    ? 'border-amber-300 bg-amber-50/70 hover:bg-amber-50'
+                    : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-sky-50/40'
+                }`}
               >
-                <FileText className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div className="flex items-center justify-between w-full">
+                  <FileText className={`w-5 h-5 ${heldCarts.length > 0 ? 'text-amber-600' : 'text-slate-500'}`} strokeWidth={1.6} />
+                  {heldCarts.length > 0 && (
+                    <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {heldCarts.length}
+                    </span>
+                  )}
+                </div>
                 <div>
                   <div className="text-xs font-semibold text-slate-800">View Hold Bills</div>
                   <div className="text-[10px] text-slate-400">Resume [F9]</div>
                 </div>
-              </div>
+              </button>
 
               {/* Row 2: Till & Security Controls */}
               <div
@@ -3643,40 +3656,57 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {/* Held Bills Quick Recall */}
-            {heldCarts.length > 0 && (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                  Held Bills ({heldCarts.length})
-                </p>
-                <div className="space-y-1 max-h-28 overflow-y-auto">
-                  {heldCarts.map((held) => {
-                    const itemCount = Object.values(held.basket).reduce((sum, q) => sum + q, 0);
-                    return (
-                      <div
-                        key={held.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 border border-amber-200/80 text-xs"
-                      >
-                        <span className="font-semibold text-slate-800 truncate">
-                          {held.label} · {itemCount} item{itemCount === 1 ? '' : 's'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => recallHeldCart(held.id)}
-                          className="shrink-0 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 transition-colors"
-                        >
-                          Recall [F9]
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
           </form>
         </div>
       </section>
+
+      {showHeldBillsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                Held Bills ({heldCarts.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowHeldBillsModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {heldCarts.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">No held bills right now.</p>
+            ) : (
+              <div className="space-y-2 max-h-72 overflow-y-auto">
+                {heldCarts.map((held) => {
+                  const itemCount = Object.values(held.basket).reduce((sum, q) => sum + q, 0);
+                  return (
+                    <div
+                      key={held.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5 text-xs"
+                    >
+                      <span className="font-semibold text-slate-800 truncate">
+                        {held.label} · {itemCount} item{itemCount === 1 ? '' : 's'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          recallHeldCart(held.id);
+                          setShowHeldBillsModal(false);
+                        }}
+                        className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                      >
+                        Recall [F9]
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {showXReportModal && (() => {
         const availableMethods = Array.from(
