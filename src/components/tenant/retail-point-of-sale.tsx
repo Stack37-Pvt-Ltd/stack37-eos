@@ -2172,7 +2172,7 @@ export function RetailPointOfSale({
                 aria-disabled="true"
                 className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
-                <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <Tag className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-800">Price Check</div>
                   <div className="text-[10px] text-slate-400">Scan price &amp; stock</div>
@@ -2184,14 +2184,14 @@ export function RetailPointOfSale({
                 onClick={() => setShowHeldBillsModal(true)}
                 className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[108px] transition cursor-pointer ${
                   heldCarts.length > 0
-                    ? 'border-amber-300 bg-amber-50/70 hover:bg-amber-50'
+                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
                     : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-sky-50/40'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <FileText className={`w-5 h-5 ${heldCarts.length > 0 ? 'text-amber-600' : 'text-slate-500'}`} strokeWidth={1.6} />
+                  <FileText className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                   {heldCarts.length > 0 && (
-                    <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white">
                       {heldCarts.length}
                     </span>
                   )}
@@ -2207,7 +2207,7 @@ export function RetailPointOfSale({
                 aria-disabled="true"
                 className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
-                <RotateCcw className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <RotateCcw className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-800">Refunds</div>
                   <div className="text-[10px] text-slate-400">Return &amp; credit</div>
@@ -2218,7 +2218,7 @@ export function RetailPointOfSale({
                 aria-disabled="true"
                 className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
-                <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <ArrowUpFromLine className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-800">Cash Drop</div>
                   <div className="text-[10px] text-slate-400">Safe drop &amp; paid out</div>
@@ -2256,7 +2256,7 @@ export function RetailPointOfSale({
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                 }`}
               >
-                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
                   <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
@@ -2278,7 +2278,7 @@ export function RetailPointOfSale({
                     <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
                   </div>
                 </div>
-                <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                 <div>
                   <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
                   <div className="text-[10px] text-slate-500">Hotkeys</div>
@@ -2291,7 +2291,7 @@ export function RetailPointOfSale({
                 className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <TrendingUp className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                  <TrendingUp className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
                   <span className="text-[11px] font-semibold text-brand-blue">View →</span>
                 </div>
                 <div>
@@ -2625,9 +2625,9 @@ export function RetailPointOfSale({
                 type="button"
                 onClick={holdCurrentCart}
                 disabled={!cartLines.length || busy}
-                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 px-3.5 py-2.5 text-left transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-2.5 text-left transition cursor-pointer disabled:border-slate-200/80 disabled:bg-white/80 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
               >
-                <ShoppingBag className={`h-4 w-4 shrink-0 ${cartLines.length ? 'text-amber-600' : 'text-slate-400'}`} />
+                <ShoppingBag className={`h-4 w-4 shrink-0 ${cartLines.length ? 'text-slate-800' : 'text-slate-400'}`} />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold text-slate-800 leading-tight">Hold Bill</div>
                   <div className="text-[11px] text-slate-500 leading-snug">Pause [F8]</div>
