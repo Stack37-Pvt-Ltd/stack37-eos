@@ -675,13 +675,26 @@ export function RetailPointOfSale({
         }
         const cached = await idbGet<{
           customers?: Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null }>;
-          creditSummary?: { loyaltyPointsByPhone?: Record<string, number> };
         }>(`customers:${organizationId}`);
         if (list.length === 0 && cached?.customers) {
           list = cached.customers;
         }
-        if (cached?.creditSummary?.loyaltyPointsByPhone) {
-          loyaltyByPhone = cached.creditSummary.loyaltyPointsByPhone;
+        try {
+          const creditRaw = window.localStorage.getItem(`customers_credit_sync:${organizationId}`);
+          if (creditRaw) {
+            const parsedCredit = JSON.parse(creditRaw);
+            if (parsedCredit?.loyaltyPointsByPhone) {
+              loyaltyByPhone = parsedCredit.loyaltyPointsByPhone;
+            }
+          }
+        } catch {}
+        if (Object.keys(loyaltyByPhone).length === 0) {
+          const creditCached = await idbGet<{ loyaltyPointsByPhone?: Record<string, number> }>(
+            `customers_credit:${organizationId}`
+          );
+          if (creditCached?.loyaltyPointsByPhone) {
+            loyaltyByPhone = creditCached.loyaltyPointsByPhone;
+          }
         }
         if (!active) return;
 
