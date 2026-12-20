@@ -271,7 +271,7 @@ export function RetailPointOfSale({
           .select('id, receipt_number, created_at, total, payment_method, customers(name, phone)')
           .eq('organization_id', organizationId)
           .order('created_at', { ascending: false })
-          .limit(5);
+          .limit(20);
         if (!active) return;
         const mapped = (data || []).map((row: any) => ({
           id: row.id,
