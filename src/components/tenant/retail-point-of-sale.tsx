@@ -2255,30 +2255,19 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
+                className="col-span-1 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
               >
                 <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-700">Staff Expense</div>
-                  <div className="text-[11px] text-slate-400">Coming soon</div>
+                  <div className="text-xs font-semibold text-slate-700">Staff Expense</div>
+                  <div className="text-[10px] text-slate-400">Coming soon</div>
                 </div>
               </div>
 
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
-              >
-                <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-700">Lock Shift</div>
-                  <div className="text-[11px] text-slate-400">Cashier PIN only · Coming soon</div>
-                </div>
-              </div>
-              {/* Row 3: Keyboard, Shortcuts & Shift Summary */}
               <button
                 type="button"
                 onClick={() => setShowMetroKeyboard((v) => !v)}
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[88px] text-left cursor-pointer transition ${
+                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
                   showMetroKeyboard
                     ? 'border-sky-400 bg-sky-50/90'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
@@ -2288,43 +2277,6 @@ export function RetailPointOfSale({
                 <div>
                   <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
                   <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
-                </div>
-              </button>
-
-              <div className="col-span-2 relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
-                <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
-                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
-                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
-                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
-                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
-                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
-                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
-                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
-                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
-                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
-                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
-                  </div>
-                </div>
-                <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
-                  <div className="text-[10px] text-slate-500">Hotkeys</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void openXReportModal()}
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[88px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <TrendingUp className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                  <span className="text-[11px] font-semibold text-brand-blue">View →</span>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 leading-tight">Shift Summary (X-Report)</div>
-                  <div className="text-[10px] text-slate-500">Today&apos;s bills by payment</div>
                 </div>
               </button>
             </div>
