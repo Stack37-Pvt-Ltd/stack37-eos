@@ -2393,15 +2393,15 @@ export function RetailPointOfSale({
 
                 {keyboardTab === '123' && (
                   <div className="grid grid-cols-6 gap-2">
-                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', 'SKU-'].map((k) => (
+                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', ' ', 'SKU-'].map((k) => (
                       <button
-                        key={k}
+                        key={k === ' ' ? 'SPACE' : k}
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
                         className="h-20 rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
-                        {k}
+                        {k === ' ' ? 'Space' : k === 'SKU-' ? 'SKU' : k}
                       </button>
                     ))}
                   </div>
