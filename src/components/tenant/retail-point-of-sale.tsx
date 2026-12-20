@@ -2111,17 +2111,26 @@ export function RetailPointOfSale({
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 <div
                   aria-disabled="true"
-                  className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[116px] select-none cursor-default shadow-sm ${
+                  className={`flex flex-col justify-between rounded-xl border-2 p-3.5 min-h-[116px] select-none cursor-default shadow-sm ${
                     activeShift
-                      ? 'border-rose-600 bg-rose-600 text-white'
-                      : 'border-brand-blue bg-brand-blue text-white'
+                      ? 'border-rose-400 bg-rose-50 text-rose-950'
+                      : 'border-brand-blue/50 bg-sky-50 text-slate-900'
                   }`}
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg text-white ${
+                      activeShift ? 'bg-rose-600' : 'bg-brand-blue'
+                    }`}
+                  >
                     {activeShift ? <Square className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
                   </div>
-                  <div className="text-sm font-extrabold tracking-tight">
-                    {activeShift ? 'End Shift' : 'Start Shift'}
+                  <div>
+                    <div className="text-sm font-bold tracking-tight">
+                      {activeShift ? 'End Shift' : 'Start Shift'}
+                    </div>
+                    <div className={`text-[10px] font-semibold ${activeShift ? 'text-rose-600' : 'text-brand-blue'}`}>
+                      {activeShift ? 'Close register' : 'Tap to open'}
+                    </div>
                   </div>
                 </div>
 
