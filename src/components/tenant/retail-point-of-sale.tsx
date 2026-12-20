@@ -3680,15 +3680,21 @@ export function RetailPointOfSale({
             ) : (
               <div className="space-y-2 max-h-72 overflow-y-auto">
                 {heldCarts.map((held) => {
-                  const itemCount = Object.values(held.basket).reduce((sum, q) => sum + q, 0);
+                  const heldAmount = Object.entries(held.basket).reduce((sum, [pid, q]) => {
+                    const prod = allProducts.find((p) => p.id === pid);
+                    return sum + (prod ? Number(prod.selling_price || 0) * Number(q || 0) : 0);
+                  }, 0);
                   return (
                     <div
                       key={held.id}
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5 text-xs"
                     >
-                      <span className="font-semibold text-slate-800 truncate">
-                        {held.label} · {itemCount} item{itemCount === 1 ? '' : 's'}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="font-mono font-bold text-slate-900">{held.label}</span>
+                        <span className="ml-2 font-mono font-semibold text-amber-800">
+                          {formatter.format(heldAmount)}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
