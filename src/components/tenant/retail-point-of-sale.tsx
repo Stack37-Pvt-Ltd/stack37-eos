@@ -2105,180 +2105,184 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {/* Metro Action Tiles (Priority-Ordered Layout) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2.5 pt-1">
-              {/* Row 1: Primary Shift Box + Everyday Cashier Tools */}
-              <div
-                aria-disabled="true"
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] select-none cursor-default ${
-                  activeShift
-                    ? 'border-rose-300 bg-rose-50/90 text-rose-900'
-                    : 'border-sky-300 bg-sky-50/90 text-sky-950'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-sky-100 text-brand-blue'
-                    }`}
-                  >
-                    {activeShift ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+            {/* Metro Action Tiles (5-button Row 1 + 6-button Row 2) */}
+            <div className="space-y-2.5 pt-1">
+              {/* Row 1: 5 equal-sized primary controls */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div
+                  aria-disabled="true"
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[116px] select-none cursor-default shadow-sm ${
+                    activeShift
+                      ? 'border-rose-600 bg-rose-600 text-white'
+                      : 'border-brand-blue bg-brand-blue text-white'
+                  }`}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
+                    {activeShift ? <Square className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      activeShift ? 'bg-rose-600 text-white' : 'bg-brand-blue text-white'
-                    }`}
-                  >
-                    {activeShift ? 'Close Register' : 'Open Register'}
-                  </span>
-                </div>
-                <div>
-                  <div className="text-sm font-bold tracking-tight">
+                  <div className="text-sm font-extrabold tracking-tight">
                     {activeShift ? 'End Shift' : 'Start Shift'}
                   </div>
-                  <div className={`text-[11px] truncate ${activeShift ? 'text-rose-700/80' : 'text-sky-700/80'}`}>
-                    {activeShift
-                      ? `Active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                      : 'Open register with cash float'}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void openXReportModal()}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[116px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <TrendingUp className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                    <span className="text-[11px] font-semibold text-brand-blue">View →</span>
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 leading-tight">Shift Summary</div>
+                    <div className="text-[10px] text-slate-500">X-Report</div>
+                  </div>
+                </button>
+
+                <div
+                  aria-disabled="true"
+                  className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[116px] select-none cursor-default opacity-75"
+                >
+                  <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700">Lock Shift</div>
+                    <div className="text-[10px] text-slate-400">Coming soon</div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleConnectPrinterClick()}
+                  title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[116px] text-left cursor-pointer transition ${
+                    usbPrinterLabel
+                      ? 'border-sky-300 bg-sky-50/90 hover:bg-sky-100/80'
+                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                  }`}
+                >
+                  <Printer
+                    className={`w-5 h-5 ${usbPrinterLabel ? 'text-brand-blue' : 'text-slate-800'}`}
+                    strokeWidth={1.6}
+                  />
+                  <div>
+                    <div className={`text-xs font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
+                      {usbPrinterLabel ? 'Printer Ready' : 'Printer'}
+                    </div>
+                    <div className={`text-[10px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
+                      {usbStatusHint || usbPrinterLabel || 'Tap to pair'}
+                    </div>
+                  </div>
+                </button>
+
+                <div
+                  aria-disabled="true"
+                  className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[116px] select-none cursor-default"
+                >
+                  <Tag className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Price Check</div>
+                    <div className="text-[10px] text-slate-400">Scan price &amp; stock</div>
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void openXReportModal()}
-                className="col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[108px] text-left hover:border-sky-300 hover:bg-sky-50/40 transition cursor-pointer"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <TrendingUp className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                  <span className="text-[11px] font-semibold text-brand-blue">View →</span>
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900 leading-tight">Shift Summary (X-Report)</div>
-                  <div className="text-[11px] text-slate-500">Today&apos;s bills by payment</div>
-                </div>
-              </button>
-
-              <div
-                aria-disabled="true"
-                className="col-span-1 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
-              >
-                <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-700">Lock Shift</div>
-                  <div className="text-[10px] text-slate-400">Coming soon</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void handleConnectPrinterClick()}
-                title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
-                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
-                  usbPrinterLabel
-                    ? 'border-sky-300 bg-sky-50/90 hover:bg-sky-100/80'
-                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
-                }`}
-              >
-                <Printer
-                  className={`w-5 h-5 ${usbPrinterLabel ? 'text-brand-blue' : 'text-slate-800'}`}
-                  strokeWidth={1.6}
-                />
-                <div>
-                  <div className={`text-xs font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
-                    {usbPrinterLabel ? 'Printer Ready' : 'Printer'}
+              {/* Row 2: 6 equal-sized cashier tools */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowHeldBillsModal(true)}
+                  className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[108px] transition cursor-pointer ${
+                    heldCarts.length > 0
+                      ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
+                      : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-sky-50/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <FileText className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                    {heldCarts.length > 0 && (
+                      <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white">
+                        {heldCarts.length}
+                      </span>
+                    )}
                   </div>
-                  <div className={`text-[10px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
-                    {usbStatusHint || usbPrinterLabel || 'Tap to pair'}
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">View Hold Bills</div>
+                    <div className="text-[10px] text-slate-400">Resume [F9]</div>
+                  </div>
+                </button>
+
+                <div
+                  aria-disabled="true"
+                  className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
+                >
+                  <RotateCcw className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Refunds</div>
+                    <div className="text-[10px] text-slate-400">Return &amp; credit</div>
                   </div>
                 </div>
-              </button>
 
-              {/* Row 2: Cashier Tools */}
+                <div
+                  aria-disabled="true"
+                  className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
+                >
+                  <ArrowUpFromLine className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Cash Drop</div>
+                    <div className="text-[10px] text-slate-400">Safe drop &amp; paid out</div>
+                  </div>
+                </div>
 
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
-              >
-                <Tag className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Price Check</div>
-                  <div className="text-[10px] text-slate-400">Scan price &amp; stock</div>
+                <div
+                  aria-disabled="true"
+                  className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
+                >
+                  <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700">Staff Expense</div>
+                    <div className="text-[10px] text-slate-400">Coming soon</div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMetroKeyboard((v) => !v)}
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
+                    showMetroKeyboard
+                      ? 'border-sky-400 bg-sky-50/90'
+                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
+                  }`}
+                >
+                  <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
+                    <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
+                  </div>
+                </button>
+
+                <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 min-h-[108px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+                  <div className="hidden group-hover:block absolute bottom-full right-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
+                    <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
+                    <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
+                      <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
+                      <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
+                      <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
+                      <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
+                      <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
+                      <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
+                      <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
+                      <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
+                      <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+                    </div>
+                  </div>
+                  <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
+                    <div className="text-[10px] text-slate-500">Hotkeys</div>
+                  </div>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowHeldBillsModal(true)}
-                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[108px] transition cursor-pointer ${
-                  heldCarts.length > 0
-                    ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-50'
-                    : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-sky-50/40'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <FileText className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                  {heldCarts.length > 0 && (
-                    <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-bold text-white">
-                      {heldCarts.length}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">View Hold Bills</div>
-                  <div className="text-[10px] text-slate-400">Resume [F9]</div>
-                </div>
-              </button>
-
-              {/* Row 2: Till & Security Controls */}
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
-              >
-                <RotateCcw className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Refunds</div>
-                  <div className="text-[10px] text-slate-400">Return &amp; credit</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
-              >
-                <ArrowUpFromLine className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Cash Drop</div>
-                  <div className="text-[10px] text-slate-400">Safe drop &amp; paid out</div>
-                </div>
-              </div>
-
-              <div
-                aria-disabled="true"
-                className="col-span-1 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
-              >
-                <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-700">Staff Expense</div>
-                  <div className="text-[10px] text-slate-400">Coming soon</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowMetroKeyboard((v) => !v)}
-                className={`col-span-1 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
-                  showMetroKeyboard
-                    ? 'border-sky-400 bg-sky-50/90'
-                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
-                }`}
-              >
-                <Keyboard className="w-5 h-5 text-slate-800" strokeWidth={1.6} />
-                <div>
-                  <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
-                  <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
-                </div>
-              </button>
             </div>
             </div>
 
