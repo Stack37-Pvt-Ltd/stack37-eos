@@ -34,6 +34,7 @@ import {
   Square,
   ArrowUpFromLine,
   Tag,
+  Lock,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { idbGet } from '../../lib/cache/idb-cache';
@@ -2043,45 +2044,41 @@ export function RetailPointOfSale({
               </div>
             )}
 
-            {/* Metro Action Tiles (Windows Phone Mixed-Size Layout) */}
+            {/* Metro Action Tiles (Priority-Ordered Layout) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2.5 pt-1">
-              {/* Row 1: Utilities & Recent Bills */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowMetroKeyboard((v) => !v)}
-                  className={`flex flex-col justify-between rounded-xl border p-2.5 min-h-[96px] text-left cursor-pointer transition ${
-                    showMetroKeyboard
-                      ? 'border-sky-400 bg-sky-50/90'
-                      : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
-                  }`}
-                >
-                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
-                    <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
+              {/* Row 1: Primary Shift Box + Everyday Cashier Tools */}
+              <div
+                aria-disabled="true"
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] select-none cursor-default ${
+                  activeShift
+                    ? 'border-rose-300 bg-rose-50/90 text-rose-900'
+                    : 'border-emerald-300 bg-emerald-50/90 text-emerald-900'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
+                    }`}
+                  >
+                    {activeShift ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
                   </div>
-                </button>
-
-                <div className="relative group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-2.5 min-h-[96px] hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
-                  <div className="hidden group-hover:block absolute top-full left-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
-                    <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
-                    <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
-                      <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
-                      <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
-                      <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
-                      <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
-                      <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
-                      <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
-                      <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
-                      <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
-                      <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
-                    </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                      activeShift ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {activeShift ? 'Close Register' : 'Open Register'}
+                  </span>
+                </div>
+                <div>
+                  <div className="text-sm font-bold tracking-tight">
+                    {activeShift ? 'End Shift' : 'Start Shift'}
                   </div>
-                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
-                    <div className="text-[10px] text-slate-500">Hotkeys</div>
+                  <div className={`text-[11px] truncate ${activeShift ? 'text-rose-700/80' : 'text-emerald-700/80'}`}>
+                    {activeShift
+                      ? `Active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : 'Open register with cash float'}
                   </div>
                 </div>
               </div>
@@ -2110,15 +2107,14 @@ export function RetailPointOfSale({
                 </div>
               </button>
 
-              {/* Row 2: Cart & Customer Actions */}
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
               >
-                <RotateCcw className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
-                  <div className="text-xs font-semibold text-slate-800">Refunds</div>
-                  <div className="text-[10px] text-slate-400">Return &amp; credit</div>
+                  <div className="text-xs font-semibold text-slate-800">Price Check</div>
+                  <div className="text-[10px] text-slate-400">Scan price &amp; stock</div>
                 </div>
               </div>
 
@@ -2133,10 +2129,32 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Row 3: Staff Expense (Coming Soon) */}
+              {/* Row 2: Till & Security Controls */}
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default opacity-75"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+              >
+                <RotateCcw className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">Refunds</div>
+                  <div className="text-[10px] text-slate-400">Return &amp; credit</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+              >
+                <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <div>
+                  <div className="text-xs font-semibold text-slate-800">Cash Drop</div>
+                  <div className="text-[10px] text-slate-400">Safe drop &amp; paid out</div>
+                </div>
+              </div>
+
+              <div
+                aria-disabled="true"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default opacity-75"
               >
                 <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
@@ -2145,66 +2163,61 @@ export function RetailPointOfSale({
                 </div>
               </div>
 
-              {/* Row 4: Quick Cashier Utilities (display-only) */}
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default opacity-75"
               >
-                <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
+                <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Cash Drop</div>
-                  <div className="text-[11px] text-slate-400">Safe drop &amp; paid out</div>
+                  <div className="text-sm font-semibold text-slate-700">Lock Shift</div>
+                  <div className="text-[11px] text-slate-400">Cashier PIN only · Coming soon</div>
                 </div>
               </div>
+            </div>
 
-              <div
-                aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
-              >
-                <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
-                <div>
-                  <div className="text-sm font-semibold text-slate-800">Price Check</div>
-                  <div className="text-[11px] text-slate-400">Scan price &amp; stock</div>
-                </div>
-              </div>
-
-              {/* Large Front-and-Center Shift Start / End Tile (display-only) */}
-              <div
-                aria-disabled="true"
-                className={`col-span-2 sm:col-span-4 xl:col-span-6 flex items-center justify-between rounded-2xl border px-5 py-4 min-h-[80px] select-none cursor-default ${
-                  activeShift
-                    ? 'border-rose-200 bg-rose-50/80 text-rose-900'
-                    : 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
+            {/* Bottom Utility Bar: Keyboard & Shortcuts */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowMetroKeyboard((v) => !v)}
+                className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-left cursor-pointer transition ${
+                  showMetroKeyboard
+                    ? 'border-sky-400 bg-sky-50/90'
+                    : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
-                  <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                      activeShift ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
-                    }`}
-                  >
-                    {activeShift ? <Square className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
-                  </div>
-                  <div className="text-left">
-                    <div className="text-base font-bold tracking-tight">
-                      {activeShift ? 'End Shift' : 'Start Shift'}
-                    </div>
-                    <div className={`text-xs ${activeShift ? 'text-rose-700/80' : 'text-emerald-700/80'}`}>
-                      {activeShift
-                        ? `Shift active since ${new Date(activeShift.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Blind cash count`
-                        : 'Open register with starting cash float'}
-                    </div>
+                <div className="flex items-center gap-2.5">
+                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Keyboard</div>
+                    <div className="text-[10px] text-slate-500">{showMetroKeyboard ? 'Hide' : 'Open'}</div>
                   </div>
                 </div>
-                <span
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                    activeShift ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
-                  }`}
-                >
-                  {activeShift ? 'Close Register' : 'Open Register'}
-                </span>
-              </div>
+              </button>
 
+              <div className="relative group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 hover:border-sky-300 hover:bg-sky-50/40 transition cursor-default">
+                <div className="hidden group-hover:block absolute bottom-full left-0 mb-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-3 shadow-xl text-xs space-y-1.5">
+                  <p className="font-bold text-brand-navy border-b border-slate-100 pb-1">POS Shortcuts</p>
+                  <div className="grid grid-cols-[64px_1fr] gap-y-1 text-[11px]">
+                    <span className="font-mono font-semibold text-brand-blue">F1</span><span className="text-slate-700">Scan / Search</span>
+                    <span className="font-mono font-semibold text-brand-blue">F2</span><span className="text-slate-700">Customer</span>
+                    <span className="font-mono font-semibold text-brand-blue">F4</span><span className="text-slate-700">Void Last Item</span>
+                    <span className="font-mono font-semibold text-brand-blue">F8</span><span className="text-slate-700">Hold Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F9</span><span className="text-slate-700">Recall Cart</span>
+                    <span className="font-mono font-semibold text-brand-blue">F10</span><span className="text-slate-700">Deposit Return</span>
+                    <span className="font-mono font-semibold text-brand-blue">F11</span><span className="text-slate-700">Card Payment</span>
+                    <span className="font-mono font-semibold text-brand-blue">F12</span><span className="text-slate-700">QR / PickMe</span>
+                    <span className="font-mono font-semibold text-brand-blue">Space</span><span className="text-slate-700">Pay &amp; Print</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Keyboard className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">Shortcuts</div>
+                    <div className="text-[10px] text-slate-500">Hotkeys</div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Embedded Large 3-Mode On-Screen Keyboard */}
@@ -2274,7 +2287,7 @@ export function RetailPointOfSale({
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => handleMetroKeyPress(k)}
-                            className={`h-12 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
+                            className={`h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
                               k === ' ' ? 'flex-1 min-w-[110px]' : 'flex-1 min-w-[36px]'
                             }`}
                           >
@@ -2294,7 +2307,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-16 rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
@@ -2314,7 +2327,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-12 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
