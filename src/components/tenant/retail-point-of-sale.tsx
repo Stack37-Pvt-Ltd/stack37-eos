@@ -1674,7 +1674,8 @@ export function RetailPointOfSale({
         )}
         <div className="grid gap-3 lg:[zoom:0.85] lg:grid-cols-[1fr_440px_320px] xl:grid-cols-[1fr_520px_360px] lg:h-[calc((100dvh-28px)/0.85)] lg:overflow-hidden">
           {/* Left Column: Fast Barcode Scanner, Search, Categories, & Catalog */}
-          <div className="min-w-0 min-h-0 flex flex-col space-y-2.5 lg:order-1">
+          <div className="min-w-0 min-h-0 flex flex-col justify-between gap-2.5 overflow-y-auto pr-0.5 lg:order-1">
+            <div className="flex flex-col gap-2.5 shrink-0">
             {/* High-speed Barcode Scanner & Search Box (hidden while adding a new product or customer) */}
             {!unmatchedBarcode && !showCustomerModal && (
             <div className="relative rounded-xl border-2 border-brand-blue bg-white p-3 shadow-xs">
@@ -2109,7 +2110,7 @@ export function RetailPointOfSale({
               {/* Row 1: Primary Shift Box + Everyday Cashier Tools */}
               <div
                 aria-disabled="true"
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] select-none cursor-default ${
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] select-none cursor-default ${
                   activeShift
                     ? 'border-rose-300 bg-rose-50/90 text-rose-900'
                     : 'border-emerald-300 bg-emerald-50/90 text-emerald-900'
@@ -2147,7 +2148,7 @@ export function RetailPointOfSale({
                 type="button"
                 onClick={() => void handleConnectPrinterClick()}
                 title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
-                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[96px] text-left cursor-pointer transition ${
+                className={`col-span-2 flex flex-col justify-between rounded-xl border p-3.5 min-h-[108px] text-left cursor-pointer transition ${
                   usbPrinterLabel
                     ? 'border-emerald-300 bg-emerald-50/90 hover:bg-emerald-100/80'
                     : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
@@ -2169,7 +2170,7 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[96px] select-none cursor-default"
+                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
                 <Tag className="w-5 h-5 text-sky-600" strokeWidth={1.6} />
                 <div>
@@ -2181,7 +2182,7 @@ export function RetailPointOfSale({
               <button
                 type="button"
                 onClick={() => setShowHeldBillsModal(true)}
-                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[96px] transition cursor-pointer ${
+                className={`flex flex-col justify-between text-left rounded-xl border p-3.5 min-h-[108px] transition cursor-pointer ${
                   heldCarts.length > 0
                     ? 'border-amber-300 bg-amber-50/70 hover:bg-amber-50'
                     : 'border-slate-200/80 bg-white/80 hover:border-sky-300 hover:bg-sky-50/40'
@@ -2204,7 +2205,7 @@ export function RetailPointOfSale({
               {/* Row 2: Till & Security Controls */}
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
                 <RotateCcw className="w-5 h-5 text-slate-500" strokeWidth={1.6} />
                 <div>
@@ -2215,7 +2216,7 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default"
+                className="flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default"
               >
                 <ArrowUpFromLine className="w-5 h-5 text-slate-600" strokeWidth={1.6} />
                 <div>
@@ -2226,7 +2227,7 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default opacity-75"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
               >
                 <Coffee className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
@@ -2237,7 +2238,7 @@ export function RetailPointOfSale({
 
               <div
                 aria-disabled="true"
-                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[88px] select-none cursor-default opacity-75"
+                className="col-span-2 flex flex-col justify-between text-left rounded-xl border border-slate-200/80 bg-white/80 p-3.5 min-h-[108px] select-none cursor-default opacity-75"
               >
                 <Lock className="w-5 h-5 text-slate-400" strokeWidth={1.6} />
                 <div>
@@ -2246,7 +2247,10 @@ export function RetailPointOfSale({
                 </div>
               </div>
             </div>
+            </div>
 
+            {/* Bottom Zone: Utilities + Shift Summary + Keyboard */}
+            <div className="flex flex-col gap-2.5 shrink-0">
             {/* Bottom Utility Bar: Keyboard & Shortcuts */}
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -2375,7 +2379,7 @@ export function RetailPointOfSale({
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => handleMetroKeyPress(k)}
-                            className={`h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
+                            className={`h-16 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer ${
                               k === ' ' ? 'flex-1 min-w-[110px]' : 'flex-1 min-w-[36px]'
                             }`}
                           >
@@ -2395,7 +2399,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-16 rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-20 rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
@@ -2415,7 +2419,7 @@ export function RetailPointOfSale({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleMetroKeyPress(k)}
-                        className="h-14 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
+                        className="h-16 rounded-lg border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-300 active:bg-sky-100 cursor-pointer"
                       >
                         {k}
                       </button>
@@ -2424,6 +2428,7 @@ export function RetailPointOfSale({
                 )}
               </div>
             )}
+            </div>
 
           </div>
 
