@@ -988,22 +988,38 @@ export function RetailPointOfSale({
     ) / 100;
 
   const discount = calculateDiscountedTotal(subtotal, Number(discountPercent), 50);
+  const storeCreditApplied = Math.max(
+    0,
+    Math.min(Number(storeCreditAppliedInput) || 0, availableStoreCredit, discount.total)
+  );
+  const loyaltyPointsRedeemed = Math.max(
+    0,
+    Math.min(
+      Math.floor(Number(loyaltyPointsRedeemedInput) || 0),
+      attachedCustomerLoyaltyPoints ?? 0,
+      Math.floor(discount.total - storeCreditApplied)
+    )
+  );
+  const netTotalDue = Math.max(
+    0,
+    Math.round((discount.total - storeCreditApplied - loyaltyPointsRedeemed) * 100) / 100
+  );
 
   const tenderRows =
     tenders.length === 1
-      ? [{ ...tenders[0], amount: discount.total.toFixed(2) }]
+      ? [{ ...tenders[0], amount: netTotalDue.toFixed(2) }]
       : tenders;
 
   const tenderedTotal = sumTenderAmounts(tenderRows);
-  const remaining = Math.round((discount.total - tenderedTotal) * 100) / 100;
+  const remaining = Math.round((netTotalDue - tenderedTotal) * 100) / 100;
 
   // Cash change calculation
   const cashChangeDue = React.useMemo(() => {
     if (tenders.length !== 1 || tenders[0].method !== 'cash') return null;
     const tenderedVal = Number.parseFloat(cashTendered);
-    if (!Number.isFinite(tenderedVal) || tenderedVal < discount.total) return null;
-    return Math.round((tenderedVal - discount.total) * 100) / 100;
-  }, [tenders, cashTendered, discount.total]);
+    if (!Number.isFinite(tenderedVal) || tenderedVal < netTotalDue) return null;
+    return Math.round((tenderedVal - netTotalDue) * 100) / 100;
+  }, [tenders, cashTendered, netTotalDue]);
 
   const providerSettlements = tenderRows.flatMap((tender) => {
     if (tender.method !== 'uber' && tender.method !== 'pickme') return [];
@@ -1537,14 +1553,14 @@ export function RetailPointOfSale({
       setError('Credit orders require a registered customer. Click "+ Add Customer" to select or register one.');
       return;
     }
-    if (tenders.length === 1 && tenders[0].method === 'cash' && discount.total > 0) {
+    if (tenders.length === 1 && tenders[0].method === 'cash' && netTotalDue > 0) {
       const cashVal = Number.parseFloat(cashTendered);
       if (!cashTendered.trim() || !Number.isFinite(cashVal)) {
         setCashRequiredModal('Please enter or select the cash amount received from the customer before completing this sale.');
         return;
       }
-      if (cashVal < discount.total) {
-        setCashRequiredModal(`Cash received (${formatter.format(cashVal)}) is less than the total due (${formatter.format(discount.total)}).`);
+      if (cashVal < netTotalDue) {
+        setCashRequiredModal(`Cash received (${formatter.format(cashVal)}) is less than the total due (${formatter.format(netTotalDue)}).`);
         return;
       }
     }
@@ -2711,7 +2727,7 @@ export function RetailPointOfSale({
                       type="number"
                       min={discount.total}
                       step="0.01"
-                      placeholder={discount.total.toFixed(2)}
+                      placeholder=""
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
                       className="w-32 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-right font-mono text-sm font-semibold text-slate-700 outline-none focus:border-brand-blue"
