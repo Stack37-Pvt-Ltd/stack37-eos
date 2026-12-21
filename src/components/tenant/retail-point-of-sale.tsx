@@ -1613,6 +1613,9 @@ export function RetailPointOfSale({
       basketRef.current = {};
       setBasket({});
       setDiscountPercent('0');
+      setStoreCreditAppliedInput('0');
+      setLoyaltyPointsRedeemedInput('0');
+      setAttachedCustomerLoyaltyPoints(null);
       setCashTendered('');
       setIncludeCustomer(false);
       setCustomerName('');

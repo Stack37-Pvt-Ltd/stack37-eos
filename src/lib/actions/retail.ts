@@ -130,6 +130,8 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     p_cheque_number: chequeNumber || null,
     p_cheque_bank: chequeBank || null,
     p_cheque_date: chequeDate || null,
+    p_loyalty_points_redeemed: parsed.data.loyaltyPointsRedeemed ?? 0,
+    p_store_credit_used: parsed.data.storeCreditUsed ?? 0,
   });
   if (error || !data) {
     return {
