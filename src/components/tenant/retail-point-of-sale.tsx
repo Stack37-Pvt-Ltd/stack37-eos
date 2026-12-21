@@ -608,6 +608,7 @@ export function RetailPointOfSale({
   React.useEffect(() => {
     if (
       !showCustomerModal &&
+      !(showLoyaltyModal && !includeCustomer) &&
       !(showPaymentModal && (paymentModalMethod === 'credit' || paymentModalMethod === 'cheque')) &&
       !(showSplitModal && splitRows.some((r) => r.method === 'credit' || r.method === 'cheque'))
     ) return;
@@ -2609,7 +2610,6 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
               <button
                 type="button"
-                disabled={Object.keys(basket).length === 0}
                 onClick={() => {
                   setNewCustomerError(null);
                   setShowCustomerModal(true);
@@ -2640,7 +2640,6 @@ export function RetailPointOfSale({
               </button>
               <button
                 type="button"
-                disabled={Object.keys(basket).length === 0}
                 onClick={() => {
                   setPendingDiscountPct(Number(discountPercent) || 0);
                   setManagerPinError(null);
@@ -2678,7 +2677,6 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
               <button
                 type="button"
-                disabled={Object.keys(basket).length === 0}
                 onClick={() => {
                   setShowLoyaltyModal(true);
                   if (includeCustomer && customerPhone.trim()) {
@@ -3804,6 +3802,44 @@ export function RetailPointOfSale({
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              {!includeCustomer && (
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <input
+                      type="search"
+                      autoFocus
+                      placeholder="Search customer by phone or name..."
+                      value={customerSearchQuery}
+                      onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                      className="min-h-9 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  {customerSearchQuery.trim().length > 0 && customerSearchResults.length > 0 && (
+                    <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                      {customerSearchResults.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setCustomerName(c.name);
+                            setCustomerPhone(c.phone || '');
+                            setIncludeCustomer(true);
+                            setCustomerSearchQuery('');
+                          }}
+                          className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-sky-50 cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-900">
+                            {c.name} {c.phone ? `(${c.phone})` : ''}
+                          </span>
+                          <span className="text-[11px] font-semibold text-brand-blue">Select ✓</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
