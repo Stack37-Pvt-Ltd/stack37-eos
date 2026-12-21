@@ -572,9 +572,27 @@ export function RetailLiveWorkspace({
                   setStickerMfd('');
                   setStickerExp('');
                   const bs = getBillSettings(organizationId);
-                  setStickerAddress(bs.storeAddress || '');
-                  setStickerPhone(bs.storePhone || '');
-                  setStickerLogo(bs.logoDataUrl || '');
+                  const orgLower = (organizationName || '').toLowerCase();
+                  const isBellaItalia = orgLower.includes('bella italia');
+                  const isUkSuper = orgLower.includes('uk super');
+                  setStickerAddress(
+                    bs.storeAddress ||
+                      (isBellaItalia ? 'No 47 Pagoda Road, Nugegoda' : isUkSuper ? '272 Kotte Rd, Nugegoda' : '')
+                  );
+                  setStickerPhone(
+                    bs.storePhone ||
+                      (isBellaItalia ? '074 255 1725' : isUkSuper ? '078 381 7872 / 077 166 6661' : '')
+                  );
+                  setStickerLogo(
+                    bs.logoDataUrl ||
+                      (typeof window !== 'undefined'
+                        ? isBellaItalia
+                          ? `${window.location.origin}/bella-italia-bw.png`
+                          : isUkSuper
+                          ? `${window.location.origin}/logos/uk-super-receipt.png`
+                          : ''
+                        : '')
+                  );
                   setStickerModalOpen(true);
                 }}
                 className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-brand-blue hover:bg-sky-100 transition cursor-pointer"
