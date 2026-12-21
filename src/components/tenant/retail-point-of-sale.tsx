@@ -520,6 +520,8 @@ export function RetailPointOfSale({
 
   const [showXReportModal, setShowXReportModal] = React.useState(false);
   const [showHeldBillsModal, setShowHeldBillsModal] = React.useState(false);
+  const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
+  const [autoApplyLoyaltyCredit, setAutoApplyLoyaltyCredit] = React.useState(false);
   const [xReportLoading, setXReportLoading] = React.useState(false);
   const [xReportSales, setXReportSales] = React.useState<
     Array<{
@@ -2607,13 +2609,19 @@ export function RetailPointOfSale({
 
             {/* Secondary Quick Action Row: Loyalty / Store Credits & Hold Bill */}
             <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
-              <div className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-left opacity-75">
-                <Landmark className="h-4 w-4 shrink-0 text-slate-400" />
+              <button
+                type="button"
+                onClick={() => setShowLoyaltyModal(true)}
+                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-2.5 text-left transition cursor-pointer shadow-sm"
+              >
+                <Landmark className="h-4 w-4 shrink-0 text-slate-800" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-slate-700 leading-tight">Loyalty / Store Credits</div>
-                  <div className="text-[10px] text-slate-400 leading-snug">Coming soon</div>
+                  <div className="text-xs font-bold text-slate-800 leading-tight">Loyalty / Store Credits</div>
+                  <div className="text-[10px] text-slate-500 leading-snug">
+                    {autoApplyLoyaltyCredit ? 'Auto-apply ON' : 'Tap to manage'}
+                  </div>
                 </div>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={holdCurrentCart}
@@ -3650,6 +3658,83 @@ export function RetailPointOfSale({
           </form>
         </div>
       </section>
+
+      {showLoyaltyModal && (() => {
+        const attachedCustomer = recentCustomersList.find(
+          (c) => (customerPhone && c.phone === customerPhone) || (customerName && c.name === customerName)
+        );
+        const pts = attachedCustomer?.loyaltyPoints ?? 0;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Loyalty &amp; Store Credits</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {includeCustomer && customerName ? `${customerName} (${customerPhone || 'No phone'})` : 'No customer attached'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLoyaltyModal(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500">Store Credits</p>
+                  <p className="text-base font-extrabold text-slate-900 font-mono">LKR 0.00</p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500">Loyalty Points</p>
+                  <p className="text-base font-extrabold text-brand-blue font-mono">{Number(pts).toLocaleString()} pts</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoApplyLoyaltyCredit}
+                onClick={() => setAutoApplyLoyaltyCredit((v) => !v)}
+                className={`w-full flex items-center justify-between rounded-xl border px-4 py-3 text-left transition cursor-pointer ${
+                  autoApplyLoyaltyCredit
+                    ? 'border-sky-300 bg-sky-50 text-sky-950'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <div className="text-xs font-bold">Auto-Apply</div>
+                  <div className="text-[11px] text-slate-500">Automatically apply available credits &amp; points</div>
+                </div>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    autoApplyLoyaltyCredit ? 'bg-brand-blue' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      autoApplyLoyaltyCredit ? 'translate-x-4' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowLoyaltyModal(false)}
+                  className="rounded-lg bg-brand-blue px-4 py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {showHeldBillsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
