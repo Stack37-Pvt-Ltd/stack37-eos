@@ -136,6 +136,12 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     const pctLabel = pct > 0 ? ` (${pct}%)` : '';
     pushLine(padLR(`Discount${pctLabel}`, `-${payload.currency} ${payload.discountAmount.toFixed(2)}`));
   }
+  if ((payload.storeCreditUsed ?? 0) > 0) {
+    pushLine(padLR('Store Credit', `-${payload.currency} ${(payload.storeCreditUsed ?? 0).toFixed(2)}`));
+  }
+  if ((payload.loyaltyPointsRedeemed ?? 0) > 0) {
+    pushLine(padLR(`Loyalty (${payload.loyaltyPointsRedeemed} pts)`, `-${payload.currency} ${(payload.loyaltyPointsRedeemed ?? 0).toFixed(2)}`));
+  }
   pushBytes(ESC, 0x45, 0x01);
   pushBytes(GS, 0x21, 0x01); // Double height for TOTAL
   pushLine(padLR('TOTAL', `${payload.currency} ${payload.total.toFixed(2)}`));
@@ -866,6 +872,16 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
             const pctLabel = pct > 0 ? ` (${pct}%)` : '';
             return `<tr><td>Discount${pctLabel}</td><td style="text-align:right;">-${esc(payload.currency)} ${payload.discountAmount.toFixed(2)}</td></tr>`;
           })()
+        : ''
+    }
+    ${
+      (payload.storeCreditUsed ?? 0) > 0
+        ? `<tr><td>Store Credit</td><td style="text-align:right;">-${esc(payload.currency)} ${(payload.storeCreditUsed ?? 0).toFixed(2)}</td></tr>`
+        : ''
+    }
+    ${
+      (payload.loyaltyPointsRedeemed ?? 0) > 0
+        ? `<tr><td>Loyalty (${payload.loyaltyPointsRedeemed} pts)</td><td style="text-align:right;">-${esc(payload.currency)} ${(payload.loyaltyPointsRedeemed ?? 0).toFixed(2)}</td></tr>`
         : ''
     }
     <tr style="font-size:15px;font-weight:700;color:#0f172a;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>

@@ -3830,7 +3830,11 @@ export function RetailPointOfSale({
                       step="1"
                       disabled={autoApplyLoyaltyCredit || Number(pts) <= 0}
                       value={loyaltyPointsRedeemedInput}
-                      onChange={(e) => setLoyaltyPointsRedeemedInput(e.target.value)}
+                      onChange={(e) => {
+                        const raw = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                        const maxAllowed = Math.min(Number(pts), Math.floor(discount.total));
+                        setLoyaltyPointsRedeemedInput(e.target.value === '' ? '' : String(Math.min(raw, maxAllowed)));
+                      }}
                       className="min-h-8 w-full rounded-lg border border-sky-300 bg-white px-2 text-xs font-mono outline-none focus:border-brand-blue disabled:bg-slate-100"
                     />
                     <button
