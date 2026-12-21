@@ -125,7 +125,7 @@ const tenderMethods: Array<{ id: RetailTenderMethod; label: string }> = [
   { id: 'cheque', label: 'Cheque' },
 ];
 
-const QUICK_DISCOUNTS = [0, 5, 10, 15, 20];
+const QUICK_DISCOUNTS = [0, 5, 7.5, 10];
 const DEFAULT_CASHIER_DISCOUNT_LIMIT = 10;
 
 function formatReceiptTime(value: string) {
@@ -669,7 +669,11 @@ export function RetailPointOfSale({
   function applyDiscountFromModal(pct: number) {
     if (pct > DEFAULT_CASHIER_DISCOUNT_LIMIT) {
       const slugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/w\/([^/]+)/) : null;
-      const expectedPin = getCustomerDisplaySettings(slugMatch?.[1] || organizationId).pin || '1234';
+      const expectedPin = getCustomerDisplaySettings(slugMatch?.[1] || organizationId).pin;
+      if (!expectedPin) {
+        setManagerPinError('No Manager PIN configured in Settings.');
+        return;
+      }
       if (managerPinInput.trim() !== expectedPin) {
         setManagerPinError(`Valid Manager PIN is required for discounts above ${DEFAULT_CASHIER_DISCOUNT_LIMIT}%.`);
         return;
@@ -3096,7 +3100,7 @@ export function RetailPointOfSale({
                         type="range"
                         min={0}
                         max={50}
-                        step={1}
+                        step={0.5}
                         value={pendingDiscountPct}
                         onChange={(e) => {
                           setPendingDiscountPct(Number(e.target.value));
@@ -3104,6 +3108,9 @@ export function RetailPointOfSale({
                         }}
                         className="w-full accent-brand-blue cursor-pointer"
                       />
+                      <p className="text-[11px] text-slate-500">
+                        Slide right to apply discounts above 10% (Manager PIN required).
+                      </p>
                       <div className="flex justify-between gap-1.5">
                         {QUICK_DISCOUNTS.map((pct) => (
                           <button
