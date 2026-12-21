@@ -2640,12 +2640,13 @@ export function RetailPointOfSale({
               </button>
               <button
                 type="button"
+                disabled={Object.keys(basket).length === 0}
                 onClick={() => {
                   setPendingDiscountPct(Number(discountPercent) || 0);
                   setManagerPinError(null);
                   setShowDiscount(true);
                 }}
-                className={`w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                className={`w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                   Number(discountPercent) > 0
                     ? 'border-sky-500 bg-sky-50 text-sky-950 shadow-sm'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm'
@@ -2677,6 +2678,7 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
               <button
                 type="button"
+                disabled={Object.keys(basket).length === 0}
                 onClick={() => {
                   setShowLoyaltyModal(true);
                   if (includeCustomer && customerPhone.trim()) {
@@ -2697,7 +2699,7 @@ export function RetailPointOfSale({
                     setAttachedCustomerLoyaltyPoints(null);
                   }
                 }}
-                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-2.5 text-left transition cursor-pointer shadow-sm"
+                className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-2.5 text-left transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 shadow-sm"
               >
                 <Landmark className="h-4 w-4 shrink-0 text-slate-800" />
                 <div className="min-w-0 flex-1">
