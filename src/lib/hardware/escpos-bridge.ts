@@ -29,6 +29,8 @@ export type EscPosReceiptPayload = {
   lines: Array<{ name: string; quantity: number; unitPrice: number; lineTotal: number }>;
   subtotal: number;
   discountAmount: number;
+  loyaltyPointsRedeemed?: number;
+  storeCreditUsed?: number;
   total: number;
   customerName?: string | null;
   customerPhone?: string | null;

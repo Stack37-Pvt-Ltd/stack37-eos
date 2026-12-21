@@ -69,6 +69,8 @@ export type CanonicalSaleInput = {
   lines: Array<{ name: string; quantity: number; unitPrice: number; lineTotal: number }>;
   subtotal: number;
   discountAmount: number;
+  loyaltyPointsRedeemed?: number;
+  storeCreditUsed?: number;
   total: number;
   customerName?: string | null;
   customerPhone?: string | null;
@@ -123,6 +125,8 @@ export function buildSaleReceiptPayload(input: CanonicalSaleInput): EscPosReceip
     lines: input.lines,
     subtotal: Number(input.subtotal || 0),
     discountAmount: Number(input.discountAmount || 0),
+    loyaltyPointsRedeemed: Number(input.loyaltyPointsRedeemed || 0),
+    storeCreditUsed: Number(input.storeCreditUsed || 0),
     total: Number(input.total || 0),
     customerName: resolvedCustomerName,
     customerPhone: input.customerPhone || undefined,
