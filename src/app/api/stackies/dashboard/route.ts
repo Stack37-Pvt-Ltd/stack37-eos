@@ -37,7 +37,7 @@ export async function GET() {
   const { data: salesRows } = await supabase
     .from('retail_sales')
     .select(
-      'id, receipt_number, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, subtotal, discount_amount, loyalty_points_redeemed, store_credit_used, tax_total, total, cash_tendered, change_due, payment_method, status, created_at, organization_id, organizations(id, name, slug, currency), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
     )
     .in('customer_id', customerIds)
     .neq('status', 'voided')
@@ -106,6 +106,8 @@ export async function GET() {
       }),
       subtotal: Number(sale.subtotal ?? total),
       discountAmount: Number(sale.discount_amount ?? 0),
+      loyaltyPointsRedeemed: Number(sale.loyalty_points_redeemed ?? 0),
+      storeCreditUsed: Number(sale.store_credit_used ?? 0),
       taxTotal: Number(sale.tax_total ?? 0),
       total,
       cashTendered: sale.cash_tendered != null ? Number(sale.cash_tendered) : null,
