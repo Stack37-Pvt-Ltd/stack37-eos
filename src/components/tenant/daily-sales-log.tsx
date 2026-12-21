@@ -29,6 +29,8 @@ export type DailySaleEntry = {
   payment_method: string;
   subtotal: number;
   discount_total?: number;
+  loyalty_points_redeemed?: number;
+  store_credit_used?: number;
   tax_total: number;
   total: number;
   cash_tendered?: number | null;
@@ -349,6 +351,8 @@ export function DailySalesLog({
           })),
           subtotal: Number(sale.subtotal || 0),
           discountAmount: Number(sale.discount_total || 0),
+          loyaltyPointsRedeemed: Number(sale.loyalty_points_redeemed || 0),
+          storeCreditUsed: Number(sale.store_credit_used || 0),
           total: Number(sale.total || 0),
           customerName: sale.customer_label,
           customerPhone: sale.customer_phone || undefined,

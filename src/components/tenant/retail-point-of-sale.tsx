@@ -181,6 +181,8 @@ export function RetailPointOfSale({
     payment_method: string;
     subtotal: number;
     discount_amount: number;
+    loyalty_points_redeemed?: number;
+    store_credit_used?: number;
     total: number;
     cash_tendered: number;
     change_due: number;
@@ -202,7 +204,7 @@ export function RetailPointOfSale({
       const { data } = await supabase
         .from('retail_sales')
         .select(
-          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, loyalty_points_redeemed, store_credit_used, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
         )
         .eq('id', saleId)
         .single();
@@ -232,6 +234,8 @@ export function RetailPointOfSale({
           payment_method: row.payment_method || 'cash',
           subtotal: Number(row.subtotal || 0),
           discount_amount: Number(row.discount_amount || 0),
+          loyalty_points_redeemed: Number(row.loyalty_points_redeemed || 0),
+          store_credit_used: Number(row.store_credit_used || 0),
           total: Number(row.total || 0),
           cash_tendered: Number(row.cash_tendered ?? row.total ?? 0),
           change_due: Number(row.change_due || 0),
@@ -1361,7 +1365,7 @@ export function RetailPointOfSale({
       const { data } = await supabase
         .from('retail_sales')
         .select(
-          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+          'id, receipt_number, created_at, payment_method, provider_invoice_number, cheque_number, cheque_bank, cheque_date, subtotal, discount_amount, loyalty_points_redeemed, store_credit_used, total, cash_tendered, change_due, customer_id, customers(name, phone), retail_sale_items(product_name, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
         )
         .eq('id', lastId)
         .single();
@@ -1389,6 +1393,8 @@ export function RetailPointOfSale({
           lines,
           subtotal: Number(row.subtotal || 0),
           discountAmount: Number(row.discount_amount || 0),
+          loyaltyPointsRedeemed: Number(row.loyalty_points_redeemed || 0),
+          storeCreditUsed: Number(row.store_credit_used || 0),
           total: Number(row.total || 0),
           customerName: customerObj?.name || null,
           customerPhone: customerObj?.phone || null,
@@ -4194,6 +4200,8 @@ export function RetailPointOfSale({
                 currency,
                 subtotal: previewBill.subtotal,
                 discountAmount: previewBill.discount_amount,
+                loyaltyPointsRedeemed: previewBill.loyalty_points_redeemed || 0,
+                storeCreditUsed: previewBill.store_credit_used || 0,
                 total: previewBill.total,
                 cashTendered: previewBill.cash_tendered,
                 changeDue: previewBill.change_due,
@@ -4232,6 +4240,8 @@ export function RetailPointOfSale({
                     })),
                     subtotal: previewBill.subtotal,
                     discountAmount: previewBill.discount_amount,
+                    loyaltyPointsRedeemed: previewBill.loyalty_points_redeemed || 0,
+                    storeCreditUsed: previewBill.store_credit_used || 0,
                     total: previewBill.total,
                     customerName: previewBill.customer_name,
                     customerPhone: previewBill.customer_phone || null,

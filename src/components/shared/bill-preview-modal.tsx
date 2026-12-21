@@ -11,6 +11,8 @@ export type BillPreviewData = {
   currency: string;
   subtotal: number;
   discountAmount: number;
+  loyaltyPointsRedeemed?: number;
+  storeCreditUsed?: number;
   total: number;
   cashTendered?: number | null;
   changeDue?: number | null;
@@ -96,6 +98,22 @@ export function BillPreviewModal({
                   <span>Discount</span>
                   <span>
                     -{bill.currency} {bill.discountAmount.toFixed(2)}
+                  </span>
+                </div>
+              )}
+              {(bill.loyaltyPointsRedeemed ?? 0) > 0 && (
+                <div className="flex justify-between text-sky-700">
+                  <span>Loyalty ({bill.loyaltyPointsRedeemed} pts)</span>
+                  <span>
+                    -{bill.currency} {Number(bill.loyaltyPointsRedeemed).toFixed(2)}
+                  </span>
+                </div>
+              )}
+              {(bill.storeCreditUsed ?? 0) > 0 && (
+                <div className="flex justify-between text-sky-700">
+                  <span>Store Credit</span>
+                  <span>
+                    -{bill.currency} {Number(bill.storeCreditUsed).toFixed(2)}
                   </span>
                 </div>
               )}

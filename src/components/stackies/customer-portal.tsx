@@ -51,6 +51,8 @@ type EBill = {
   date: string;
   subtotal: number;
   discountAmount: number;
+  loyaltyPointsRedeemed?: number;
+  storeCreditUsed?: number;
   taxTotal: number;
   total: number;
   cashTendered?: number | null;
@@ -643,6 +645,18 @@ export function CustomerPortal({ shopSlug }: { shopSlug?: string }) {
                   if (selectedBill.discountAmount > 0) {
                     doc.text('Discount', 6, y);
                     doc.text(`-${selectedBill.currency} ${selectedBill.discountAmount.toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 4.5;
+                  }
+
+                  if ((selectedBill.loyaltyPointsRedeemed ?? 0) > 0) {
+                    doc.text(`Loyalty (${selectedBill.loyaltyPointsRedeemed} pts)`, 6, y);
+                    doc.text(`-${selectedBill.currency} ${Number(selectedBill.loyaltyPointsRedeemed).toFixed(2)}`, 74, y, { align: 'right' });
+                    y += 4.5;
+                  }
+
+                  if ((selectedBill.storeCreditUsed ?? 0) > 0) {
+                    doc.text('Store Credit', 6, y);
+                    doc.text(`-${selectedBill.currency} ${Number(selectedBill.storeCreditUsed).toFixed(2)}`, 74, y, { align: 'right' });
                     y += 4.5;
                   }
 
