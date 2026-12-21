@@ -523,6 +523,7 @@ export function RetailPointOfSale({
   const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
   const [autoApplyLoyaltyCredit, setAutoApplyLoyaltyCredit] = React.useState(false);
   const [attachedCustomerLoyaltyPoints, setAttachedCustomerLoyaltyPoints] = React.useState<number | null>(null);
+  const [attachedCustomerIsNew, setAttachedCustomerIsNew] = React.useState(false);
   const [availableStoreCredit] = React.useState(0);
   const [storeCreditAppliedInput, setStoreCreditAppliedInput] = React.useState('0');
   const [loyaltyPointsRedeemedInput, setLoyaltyPointsRedeemedInput] = React.useState('0');
@@ -988,6 +989,36 @@ export function RetailPointOfSale({
     ) / 100;
 
   const discount = calculateDiscountedTotal(subtotal, Number(discountPercent), 50);
+
+  React.useEffect(() => {
+    if (!includeCustomer || !customerPhone.trim()) {
+      setAttachedCustomerLoyaltyPoints(null);
+      setAttachedCustomerIsNew(false);
+      return;
+    }
+    let active = true;
+    const phone = customerPhone.trim();
+    const supabase = createClient();
+    void (async () => {
+      try {
+        const { data: loyaltyMap } = await supabase.rpc('get_cross_system_loyalty_points', {
+          p_organization_id: organizationId,
+        });
+        if (!active || !loyaltyMap || typeof loyaltyMap !== 'object') return;
+        const raw = (loyaltyMap as Record<string, unknown>)[phone];
+        if (raw == null) {
+          setAttachedCustomerLoyaltyPoints(0);
+          setAttachedCustomerIsNew(true);
+        } else {
+          setAttachedCustomerLoyaltyPoints(Number(raw));
+          setAttachedCustomerIsNew(false);
+        }
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, [includeCustomer, customerPhone, organizationId]);
   const storeCreditApplied = Math.max(
     0,
     Math.min(Number(storeCreditAppliedInput) || 0, availableStoreCredit, discount.total)
@@ -2661,8 +2692,14 @@ export function RetailPointOfSale({
                 <Landmark className="h-4 w-4 shrink-0 text-slate-800" />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-slate-800 leading-tight">Loyalty / Store Credits</div>
-                  <div className="text-[10px] text-slate-500 leading-snug">
-                    {autoApplyLoyaltyCredit ? 'Auto-apply ON' : 'Tap to manage'}
+                  <div className={`text-[11px] leading-snug ${includeCustomer && customerPhone.trim() ? 'font-bold text-brand-blue' : 'text-slate-500'}`}>
+                    {includeCustomer && customerPhone.trim()
+                      ? attachedCustomerIsNew
+                        ? 'New'
+                        : `${(attachedCustomerLoyaltyPoints ?? 0).toLocaleString()} pts`
+                      : autoApplyLoyaltyCredit
+                        ? 'Auto-apply ON'
+                        : 'Tap to manage'}
                   </div>
                 </div>
               </button>
