@@ -309,6 +309,13 @@ export function RetailLiveWorkspace({
   const [deactivateTarget, setDeactivateTarget] = React.useState<Product | null>(null);
   const [stocktakeOpen, setStocktakeOpen] = React.useState(false);
   const [priceHistoryOpen, setPriceHistoryOpen] = React.useState(false);
+  const [stickerModalOpen, setStickerModalOpen] = React.useState(false);
+  const [stickerQuery, setStickerQuery] = React.useState('');
+  const [stickerProduct, setStickerProduct] = React.useState<Product | null>(null);
+  const [stickerQty, setStickerQty] = React.useState('1');
+  const [stickerMfd, setStickerMfd] = React.useState('');
+  const [stickerExp, setStickerExp] = React.useState('');
+  const [stickerAddress, setStickerAddress] = React.useState('');
 
   // Inventory Table Search & Category Filter
   const [inventorySearch, setInventorySearch] = React.useState('');
@@ -556,6 +563,20 @@ export function RetailLiveWorkspace({
               <button
                 type="button"
                 onClick={() => {
+                  setStickerQuery('');
+                  setStickerProduct(null);
+                  setStickerQty('1');
+                  setStickerMfd('');
+                  setStickerExp('');
+                  setStickerModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-brand-blue hover:bg-sky-100 transition cursor-pointer"
+              >
+                Print Stickers
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setAddStockTarget(null);
                   setAddStockOpen(true);
                 }}
@@ -785,6 +806,176 @@ export function RetailLiveWorkspace({
           </div>
         </section>
       )}
+
+      {stickerModalOpen && (() => {
+        const q = stickerQuery.trim().toLowerCase();
+        const matches = q
+          ? products
+              .filter(
+                (p) =>
+                  p.name.toLowerCase().includes(q) ||
+                  (p.barcode || '').toLowerCase().includes(q) ||
+                  (p.sku || '').toLowerCase().includes(q)
+              )
+              .slice(0, 8)
+          : [];
+        const count = Math.max(1, Math.min(200, Math.floor(Number(stickerQty) || 1)));
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Print Product Stickers</h3>
+                  <p className="text-[11px] text-slate-500">Includes shop name, product, MRP, MFD/EXP &amp; address</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStickerModalOpen(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Product *</label>
+                  {stickerProduct ? (
+                    <div className="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-3 py-2">
+                      <div>
+                        <div className="font-bold text-slate-900">{stickerProduct.name}</div>
+                        <div className="text-[11px] text-brand-blue font-semibold">
+                          MRP: {currency} {Number(stickerProduct.selling_price || 0).toFixed(2)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStickerProduct(null)}
+                        className="text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <input
+                        type="search"
+                        autoFocus
+                        placeholder="Search product name..."
+                        value={stickerQuery}
+                        onChange={(e) => setStickerQuery(e.target.value)}
+                        className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs outline-none focus:border-brand-blue"
+                      />
+                      {matches.length > 0 && (
+                        <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+                          {matches.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                setStickerProduct(p);
+                                setStickerExp((p as any).expiry_date || '');
+                              }}
+                              className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-slate-50 cursor-pointer"
+                            >
+                              <span className="font-semibold text-slate-900 truncate">{p.name}</span>
+                              <span className="ml-2 shrink-0 font-mono text-slate-600">
+                                {currency} {Number(p.selling_price || 0).toFixed(2)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Stickers</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={stickerQty}
+                      onChange={(e) => setStickerQty(e.target.value)}
+                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2.5 text-xs font-mono outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">MFD</label>
+                    <input
+                      type="date"
+                      value={stickerMfd}
+                      onChange={(e) => setStickerMfd(e.target.value)}
+                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">EXP</label>
+                    <input
+                      type="date"
+                      value={stickerExp}
+                      onChange={(e) => setStickerExp(e.target.value)}
+                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Address (Marketed by {organizationName})</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 272 Kotte Rd, Nugegoda"
+                    value={stickerAddress}
+                    onChange={(e) => setStickerAddress(e.target.value)}
+                    className="min-h-9 w-full rounded-lg border border-slate-300 px-3 text-xs outline-none focus:border-brand-blue"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setStickerModalOpen(false)}
+                  className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!stickerProduct}
+                  onClick={() => {
+                    if (!stickerProduct) return;
+                    const w = window.open('', '_blank', 'width=420,height=600');
+                    if (!w) return;
+                    const labelHtml = `
+                      <div style="width:50mm;height:30mm;padding:2.5mm;box-sizing:border-box;border:1px dashed #ccc;display:flex;flex-direction:column;justify-content:space-between;font-family:sans-serif;page-break-after:always;">
+                        <div style="font-size:11px;font-weight:800;line-height:1.15;overflow:hidden;max-height:26px;">${stickerProduct.name}</div>
+                        <div style="font-size:12px;font-weight:900;">MRP: ${currency} ${Number(stickerProduct.selling_price || 0).toFixed(2)}</div>
+                        <div style="font-size:9px;color:#222;display:flex;gap:6px;">
+                          ${stickerMfd ? `<span>MFD: ${stickerMfd}</span>` : ''}
+                          ${stickerExp ? `<span>EXP: ${stickerExp}</span>` : ''}
+                        </div>
+                        <div style="font-size:8px;color:#333;border-top:1px solid #ddd;padding-top:1.5mm;line-height:1.2;">
+                          <strong>Marketed by: ${organizationName}</strong>
+                          ${stickerAddress ? `<br/>${stickerAddress}` : ''}
+                        </div>
+                      </div>`;
+                    w.document.write(`<html><body style="margin:0;padding:4px;">${labelHtml.repeat(count)}</body></html>`);
+                    w.document.close();
+                    w.focus();
+                    w.print();
+                  }}
+                  className="rounded-lg bg-brand-blue px-4 py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-40 cursor-pointer"
+                >
+                  Print {count} {count === 1 ? 'Sticker' : 'Stickers'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* MODAL 1: Add Stock */}
       {addStockOpen && branchId && (
