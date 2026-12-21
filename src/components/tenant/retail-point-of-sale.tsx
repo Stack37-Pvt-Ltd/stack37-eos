@@ -1590,6 +1590,8 @@ export function RetailPointOfSale({
         chequeBank: chequeBank.trim() || null,
         chequeDate: chequeDate.trim() || null,
         customer: includeCustomer ? { name: customerName, phone: customerPhone } : null,
+        loyaltyPointsRedeemed,
+        storeCreditUsed: storeCreditApplied,
         tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
         lines: cartLines.map(({ product, quantity }) => ({ productId: product.id, quantity })),
       });

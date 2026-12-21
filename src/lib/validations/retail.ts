@@ -13,6 +13,8 @@ export const CompleteRetailCheckoutSchema = z.object({
   managerApproved: z.boolean().optional(),
   cashTendered: z.number().finite().min(0).max(100000000).nullable().optional(),
   changeDue: z.number().finite().min(0).max(100000000).nullable().optional(),
+  loyaltyPointsRedeemed: z.number().int().min(0).max(1000000).optional(),
+  storeCreditUsed: z.number().finite().min(0).max(100000000).optional(),
   providerInvoiceNumber: z.string().trim().max(80).nullable().optional(),
   chequeNumber: z.string().trim().max(60).nullable().optional(),
   chequeBank: z.string().trim().max(120).nullable().optional(),
