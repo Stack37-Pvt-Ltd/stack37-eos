@@ -534,6 +534,8 @@ export function RetailPointOfSale({
       receipt_number: string;
       total: number;
       payment_method: string;
+      status?: string | null;
+      payment_edited_at?: string | null;
       tenders: Array<{ method: string; amount: number }>;
     }>
   >([]);
@@ -548,7 +550,7 @@ export function RetailPointOfSale({
       const supabase = createClient();
       const { data } = await supabase
         .from('retail_sales')
-        .select('id, receipt_number, total, payment_method, retail_sale_tenders(payment_method, amount)')
+        .select('id, receipt_number, total, payment_method, status, payment_edited_at, retail_sale_tenders(payment_method, amount)')
         .eq('organization_id', organizationId)
         .gte('created_at', startOfDay.toISOString())
         .order('created_at', { ascending: false });
@@ -567,6 +569,8 @@ export function RetailPointOfSale({
           receipt_number: row.receipt_number,
           total: Number(row.total || 0),
           payment_method: String(row.payment_method || 'cash'),
+          status: row.status || null,
+          payment_edited_at: row.payment_edited_at || null,
           tenders,
         };
       });
@@ -3959,10 +3963,17 @@ export function RetailPointOfSale({
             const matchedAmount = s.tenders
               .filter((t) => xReportSelectedMethods.includes(t.method))
               .reduce((sum, t) => sum + t.amount, 0);
-            return { id: s.id, receipt_number: s.receipt_number, amount: matchedAmount };
+            return {
+              id: s.id,
+              receipt_number: s.receipt_number,
+              amount: matchedAmount,
+              status: s.status || null,
+              payment_edited_at: s.payment_edited_at || null,
+            };
           })
           .filter((b) => b.amount > 0);
-        const filteredTotal = filteredBills.reduce((sum, b) => sum + b.amount, 0);
+        const activeFilteredBills = filteredBills.filter((b) => b.status !== 'voided');
+        const filteredTotal = activeFilteredBills.reduce((sum, b) => sum + b.amount, 0);
         const labelForMethod = (m: string) =>
           tenderMethods.find((tm) => tm.id === m)?.label ||
           (m === 'bank_transfer' ? 'Account Transfer' : m.charAt(0).toUpperCase() + m.slice(1));
@@ -4043,29 +4054,67 @@ export function RetailPointOfSale({
                         Select a payment method above.
                       </p>
                     ) : (
-                      filteredBills.map((b) => (
-                        <div
-                          key={b.id}
-                          className="flex items-center justify-between px-3.5 py-2 text-xs"
-                        >
-                          <span className="font-mono font-semibold text-slate-800">
-                            {b.receipt_number}
-                          </span>
-                          <span className="font-mono font-bold text-slate-900 tabular-nums">
-                            {formatter.format(b.amount)}
-                          </span>
-                        </div>
-                      ))
+                      filteredBills.map((b) => {
+                        const isVoided = b.status === 'voided';
+                        const isEdited = !isVoided && Boolean(b.payment_edited_at);
+                        return (
+                          <div
+                            key={b.id}
+                            className="flex items-center justify-between px-3.5 py-2 text-xs gap-2"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={`font-mono font-semibold ${isVoided ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                                {b.receipt_number}
+                              </span>
+                              {isVoided && (
+                                <span className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                                  Voided
+                                </span>
+                              )}
+                              {isEdited && (
+                                <span className="rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-semibold text-brand-blue">
+                                  Edited
+                                </span>
+                              )}
+                            </div>
+                            <span className={`font-mono font-bold tabular-nums ${isVoided ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                              {formatter.format(b.amount)}
+                            </span>
+                          </div>
+                        );
+                      })
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
                     <span className="font-semibold text-slate-600">
-                      {filteredBills.length} {filteredBills.length === 1 ? 'bill' : 'bills'}
+                      {activeFilteredBills.length} {activeFilteredBills.length === 1 ? 'bill' : 'bills'}
                     </span>
-                    <span className="text-sm font-extrabold text-slate-900 font-mono">
-                      {formatter.format(filteredTotal)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-extrabold text-slate-900 font-mono">
+                        {formatter.format(filteredTotal)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = window.open('', '_blank', 'width=360,height=600');
+                          if (!w) return;
+                          const rowsHtml = filteredBills
+                            .map(
+                              (b) =>
+                                `<tr><td style="padding:2px 0;">${b.receipt_number}${b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : ''}</td><td style="text-align:right;padding:2px 0;">${formatter.format(b.amount)}</td></tr>`
+                            )
+                            .join('');
+                          w.document.write(`<html><body style="font-family:monospace;font-size:12px;padding:12px;"><h3 style="margin:0 0 4px;">${organizationName} - X-Report</h3><p style="margin:0 0 8px;font-size:11px;">${new Date().toLocaleString()}</p><table style="width:100%;border-collapse:collapse;">${rowsHtml}</table><hr/><div style="display:flex;justify-content:space-between;font-weight:bold;"><span>${activeFilteredBills.length} bills</span><span>${formatter.format(filteredTotal)}</span></div></body></html>`);
+                          w.document.close();
+                          w.focus();
+                          w.print();
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Print
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
