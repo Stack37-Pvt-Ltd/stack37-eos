@@ -1277,6 +1277,8 @@ export function RetailPointOfSale({
           lines: targetReceipt.lines,
           subtotal: targetReceipt.subtotal,
           discountAmount: targetReceipt.discountAmount,
+          loyaltyPointsRedeemed: (targetReceipt as any).loyaltyPointsRedeemed ?? 0,
+          storeCreditUsed: (targetReceipt as any).storeCreditUsed ?? 0,
           total: targetReceipt.total,
           customerName: targetReceipt.customer?.name || null,
           customerPhone: targetReceipt.customer?.phone || null,
