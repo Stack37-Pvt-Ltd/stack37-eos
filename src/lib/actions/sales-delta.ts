@@ -11,7 +11,7 @@ export async function getDailySalesDeltaAction(input: {
   timeZone: string;
   sinceIso?: string | null;
   branchNames?: Record<string, string>;
-}): Promise<{ sales: DailySaleEntry[]; isDelta: boolean; error?: string }> {
+}): Promise<{ sales: DailySaleEntry[]; isDelta: boolean; totalCount?: number; error?: string }> {
   try {
     const supabase = await createClient();
     const { startIso: startOfDay, endIso: endOfDay } = getLocalDayBounds(input.date, input.timeZone);
@@ -116,7 +116,22 @@ export async function getDailySalesDeltaAction(input: {
       };
     });
 
-    return { sales, isDelta };
+    let totalCount: number | undefined;
+    if (isDelta) {
+      let countQuery = supabase
+        .from('retail_sales')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', input.organizationId)
+        .gte('created_at', startOfDay)
+        .lte('created_at', endOfDay);
+      if (input.branchId && input.branchId !== 'all') {
+        countQuery = countQuery.eq('branch_id', input.branchId);
+      }
+      const { count } = await countQuery;
+      if (typeof count === 'number') totalCount = count;
+    }
+
+    return { sales, isDelta, totalCount };
   } catch (err) {
     return {
       sales: [],

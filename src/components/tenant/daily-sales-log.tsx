@@ -159,6 +159,11 @@ export function DailySalesLog({
             branchNames: branchNamesMap,
           });
           if (seq !== loadSeqRef.current) return;
+          const nextCount = res.sales.length > 0 ? new Set([...cached.map((s) => s.id), ...res.sales.map((s) => s.id)]).size : cached.length;
+          if (typeof res.totalCount === 'number' && nextCount !== res.totalCount) {
+            void loadDateSales(targetDate, targetBranch, true);
+            return;
+          }
           if (res.sales.length > 0) {
             const byId = new Map(cached.map((s) => [s.id, s]));
             for (const s of res.sales) byId.set(s.id, s);
