@@ -316,6 +316,7 @@ export function RetailLiveWorkspace({
   const [stickerQty, setStickerQty] = React.useState('1');
   const [stickerMfd, setStickerMfd] = React.useState('');
   const [stickerExp, setStickerExp] = React.useState('');
+  const [stickerSeeOnPack, setStickerSeeOnPack] = React.useState(false);
   const [stickerAddress, setStickerAddress] = React.useState('');
   const [stickerPhone, setStickerPhone] = React.useState('');
   const [stickerLogo, setStickerLogo] = React.useState('');
@@ -571,6 +572,7 @@ export function RetailLiveWorkspace({
                   setStickerQty('1');
                   setStickerMfd('');
                   setStickerExp('');
+                  setStickerSeeOnPack(false);
                   const bs = getBillSettings(organizationId);
                   const orgLower = (organizationName || '').toLowerCase();
                   const isBellaItalia = orgLower.includes('bella italia');
@@ -931,21 +933,33 @@ export function RetailLiveWorkspace({
                     <label className="block font-semibold text-slate-700 mb-1">MFD</label>
                     <input
                       type="date"
+                      disabled={stickerSeeOnPack}
                       value={stickerMfd}
                       onChange={(e) => setStickerMfd(e.target.value)}
-                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue"
+                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400"
                     />
                   </div>
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">EXP</label>
                     <input
                       type="date"
+                      disabled={stickerSeeOnPack}
                       value={stickerExp}
                       onChange={(e) => setStickerExp(e.target.value)}
-                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue"
+                      className="min-h-9 w-full rounded-lg border border-slate-300 px-2 text-xs outline-none focus:border-brand-blue disabled:bg-slate-100 disabled:text-slate-400"
                     />
                   </div>
                 </div>
+
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={stickerSeeOnPack}
+                    onChange={(e) => setStickerSeeOnPack(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-brand-blue focus:ring-brand-blue"
+                  />
+                  MFD &amp; EXP: See on packaging
+                </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
@@ -986,30 +1000,40 @@ export function RetailLiveWorkspace({
                     if (!stickerProduct) return;
                     const w = window.open('', '_blank', 'width=420,height=600');
                     if (!w) return;
-                    const mfdText = stickerMfd || 'See on packaging';
-                    const expText = stickerExp || 'See on packaging';
                     const logoHtml = stickerLogo
-                      ? `<div style="text-align:center;margin-bottom:2mm;"><img src="${stickerLogo}" alt="" style="max-height:11mm;max-width:44mm;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>`
+                      ? `<img src="${stickerLogo}" alt="" style="max-height:5.5mm;max-width:12mm;object-fit:contain;filter:grayscale(100%) contrast(150%);flex-shrink:0;" />`
                       : '';
+                    const datesHtml = stickerSeeOnPack
+                      ? `<div style="display:flex;align-items:center;gap:1.5mm;font-size:7px;line-height:1.25;">
+                           <div style="font-weight:700;"><div>MFD -</div><div>EXP -</div></div>
+                           <div style="font-weight:700;font-size:7.5px;">See on<br/>packaging</div>
+                         </div>`
+                      : `<div style="font-size:7px;line-height:1.35;font-weight:700;">
+                           <div>MFD: ${stickerMfd || '—'}</div>
+                           <div>EXP: ${stickerExp || '—'}</div>
+                         </div>`;
                     const labelHtml = `
-                      <div style="width:54mm;padding:2.5mm 3mm;box-sizing:border-box;border:1.5px solid #000;border-radius:1.5mm;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;page-break-after:always;margin-bottom:3mm;">
-                        ${logoHtml}
-                        <div style="font-size:12px;font-weight:800;line-height:1.2;text-align:center;margin-bottom:2mm;word-break:break-word;">${stickerProduct.name}</div>
-                        <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:1.5mm 0;margin-bottom:1.8mm;text-align:center;">
-                          <span style="font-size:9px;font-weight:700;letter-spacing:0.5px;">MRP</span>
-                          <span style="font-size:15px;font-weight:900;margin-left:4px;">${currency} ${Number(stickerProduct.selling_price || 0).toFixed(2)}</span>
+                      <div style="width:50mm;height:30mm;padding:1.5mm 2.5mm;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;">
+                        <div style="display:flex;align-items:center;justify-content:center;gap:1.5mm;border-bottom:1px solid #000;padding-bottom:1mm;">
+                          ${logoHtml}
+                          <div style="font-size:9.5px;font-weight:800;line-height:1.1;text-align:center;overflow:hidden;max-height:6mm;word-break:break-word;">${stickerProduct.name}</div>
                         </div>
-                        <div style="font-size:9px;line-height:1.35;margin-bottom:2mm;">
-                          <div><strong>MFD:</strong> ${mfdText}</div>
-                          <div><strong>EXP:</strong> ${expText}</div>
+                        <div style="display:flex;align-items:stretch;border-bottom:1px solid #000;flex:1;min-height:0;">
+                          <div style="flex:1.15;display:flex;align-items:center;padding-right:1.5mm;border-right:1px solid #000;">
+                            ${datesHtml}
+                          </div>
+                          <div style="flex:0.85;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-left:1.5mm;line-height:1.1;">
+                            <div style="font-size:7px;font-weight:700;">M.R.P</div>
+                            <div style="font-size:11px;font-weight:900;">${currency} ${Number(stickerProduct.selling_price || 0).toFixed(2)}</div>
+                          </div>
                         </div>
-                        <div style="font-size:8px;line-height:1.3;border-top:1px dashed #000;padding-top:1.5mm;text-align:center;">
-                          <div style="font-weight:800;">Marketed by: ${organizationName}</div>
-                          ${stickerAddress ? `<div>${stickerAddress}</div>` : ''}
-                          ${stickerPhone ? `<div>Tel: ${stickerPhone}</div>` : ''}
+                        <div style="padding-top:1mm;font-size:6.5px;line-height:1.25;">
+                          <div style="font-weight:800;font-size:7px;">Marketed By : ${organizationName}</div>
+                          ${stickerAddress ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${stickerAddress}</div>` : ''}
+                          ${stickerPhone ? `<div>Contact: ${stickerPhone}</div>` : ''}
                         </div>
                       </div>`;
-                    w.document.write(`<!DOCTYPE html><html><head><style>@page{size:58mm auto;margin:2mm;}body{margin:0;padding:2mm;background:#fff;}</style></head><body>${labelHtml.repeat(count)}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\/script></body></html>`);
+                    w.document.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${labelHtml.repeat(count)}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\/script></body></html>`);
                     w.document.close();
                   }}
                   className="rounded-lg bg-brand-blue px-4 py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-40 cursor-pointer"
