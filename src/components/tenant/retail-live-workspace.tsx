@@ -316,7 +316,7 @@ export function RetailLiveWorkspace({
   const [stickerQty, setStickerQty] = React.useState('1');
   const [stickerMfd, setStickerMfd] = React.useState('');
   const [stickerExp, setStickerExp] = React.useState('');
-  const [stickerSeeOnPack, setStickerSeeOnPack] = React.useState(false);
+  const [stickerSeeOnPack, setStickerSeeOnPack] = React.useState(true);
   const [stickerAddress, setStickerAddress] = React.useState('');
   const [stickerPhone, setStickerPhone] = React.useState('');
   const [stickerLogo, setStickerLogo] = React.useState('');
@@ -572,7 +572,7 @@ export function RetailLiveWorkspace({
                   setStickerQty('1');
                   setStickerMfd('');
                   setStickerExp('');
-                  setStickerSeeOnPack(false);
+                  setStickerSeeOnPack(true);
                   const bs = getBillSettings(organizationId);
                   const orgLower = (organizationName || '').toLowerCase();
                   const isBellaItalia = orgLower.includes('bella italia');
