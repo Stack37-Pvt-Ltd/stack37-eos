@@ -522,6 +522,7 @@ export function RetailPointOfSale({
   const [showHeldBillsModal, setShowHeldBillsModal] = React.useState(false);
   const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
   const [autoApplyLoyaltyCredit, setAutoApplyLoyaltyCredit] = React.useState(false);
+  const [attachedCustomerLoyaltyPoints, setAttachedCustomerLoyaltyPoints] = React.useState<number | null>(null);
   const [xReportLoading, setXReportLoading] = React.useState(false);
   const [xReportSales, setXReportSales] = React.useState<
     Array<{
@@ -2611,7 +2612,26 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-2 shrink-0 w-full">
               <button
                 type="button"
-                onClick={() => setShowLoyaltyModal(true)}
+                onClick={() => {
+                  setShowLoyaltyModal(true);
+                  if (includeCustomer && customerPhone.trim()) {
+                    const phone = customerPhone.trim();
+                    const supabase = createClient();
+                    void (async () => {
+                      try {
+                        const { data: loyaltyMap } = await supabase.rpc('get_cross_system_loyalty_points', {
+                          p_organization_id: organizationId,
+                        });
+                        if (loyaltyMap && typeof loyaltyMap === 'object') {
+                          const pts = (loyaltyMap as Record<string, unknown>)[phone];
+                          setAttachedCustomerLoyaltyPoints(pts != null ? Number(pts) : 0);
+                        }
+                      } catch {}
+                    })();
+                  } else {
+                    setAttachedCustomerLoyaltyPoints(null);
+                  }
+                }}
                 className="w-full flex min-h-[68px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 px-3.5 py-2.5 text-left transition cursor-pointer shadow-sm"
               >
                 <Landmark className="h-4 w-4 shrink-0 text-slate-800" />
@@ -3663,16 +3683,21 @@ export function RetailPointOfSale({
         const attachedCustomer = recentCustomersList.find(
           (c) => (customerPhone && c.phone === customerPhone) || (customerName && c.name === customerName)
         );
-        const pts = attachedCustomer?.loyaltyPoints ?? 0;
+        const pts = attachedCustomerLoyaltyPoints ?? attachedCustomer?.loyaltyPoints ?? 0;
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Loyalty &amp; Store Credits</h3>
-                  <p className="text-[11px] text-slate-500">
-                    {includeCustomer && customerName ? `${customerName} (${customerPhone || 'No phone'})` : 'No customer attached'}
-                  </p>
+            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-brand-blue">
+                    <Landmark className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-slate-900 leading-tight">Loyalty &amp; Store Credits</h3>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {includeCustomer && customerName ? `${customerName} (${customerPhone || 'No phone'})` : 'No customer attached'}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -3684,13 +3709,13 @@ export function RetailPointOfSale({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
                   <p className="text-[11px] font-semibold text-slate-500">Store Credits</p>
-                  <p className="text-base font-extrabold text-slate-900 font-mono">LKR 0.00</p>
+                  <p className="text-lg font-extrabold text-slate-900 font-mono">LKR 0.00</p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-                  <p className="text-[11px] font-semibold text-slate-500">Loyalty Points</p>
-                  <p className="text-base font-extrabold text-brand-blue font-mono">{Number(pts).toLocaleString()} pts</p>
+                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-1">
+                  <p className="text-[11px] font-semibold text-sky-700">Loyalty Points</p>
+                  <p className="text-lg font-extrabold text-brand-blue font-mono">{Number(pts).toLocaleString()} pts</p>
                 </div>
               </div>
 
