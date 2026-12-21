@@ -3804,61 +3804,69 @@ export function RetailPointOfSale({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-500">Store Credits</p>
                     <p className="text-lg font-extrabold text-slate-900 font-mono">{formatter.format(availableStoreCredit)}</p>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max={Math.min(availableStoreCredit, discount.total)}
-                      step="0.01"
-                      disabled={autoApplyLoyaltyCredit || availableStoreCredit <= 0}
-                      value={storeCreditAppliedInput}
-                      onChange={(e) => setStoreCreditAppliedInput(e.target.value)}
-                      className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-mono outline-none focus:border-brand-blue disabled:bg-slate-100"
-                    />
-                    <button
-                      type="button"
-                      disabled={autoApplyLoyaltyCredit || availableStoreCredit <= 0}
-                      onClick={() => setStoreCreditAppliedInput(String(Math.min(availableStoreCredit, discount.total)))}
-                      className="shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-brand-blue hover:bg-sky-50 disabled:opacity-40 cursor-pointer"
-                    >
-                      Max
-                    </button>
-                  </div>
+                  {availableStoreCredit > 0 ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min="0"
+                        max={Math.min(availableStoreCredit, discount.total)}
+                        step="0.01"
+                        disabled={autoApplyLoyaltyCredit}
+                        value={storeCreditAppliedInput}
+                        onChange={(e) => setStoreCreditAppliedInput(e.target.value)}
+                        className="min-h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs font-mono outline-none focus:border-brand-blue disabled:bg-slate-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={autoApplyLoyaltyCredit}
+                        onClick={() => setStoreCreditAppliedInput(String(Math.min(availableStoreCredit, discount.total)))}
+                        className="shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-brand-blue hover:bg-sky-50 disabled:opacity-40 cursor-pointer"
+                      >
+                        Max
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-400">No balance</p>
+                  )}
                 </div>
-                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2">
+                <div className="flex flex-col justify-between rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2.5">
                   <div>
-                    <p className="text-[11px] font-semibold text-sky-700">Loyalty Points (1 pt = LKR 1)</p>
+                    <p className="text-[11px] font-semibold text-sky-700">Loyalty Points</p>
                     <p className="text-lg font-extrabold text-brand-blue font-mono">{Number(pts).toLocaleString()} pts</p>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="0"
-                      max={Math.min(Number(pts), Math.floor(discount.total))}
-                      step="1"
-                      disabled={autoApplyLoyaltyCredit || Number(pts) <= 0}
-                      value={loyaltyPointsRedeemedInput}
-                      onChange={(e) => {
-                        const raw = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                        const maxAllowed = Math.min(Number(pts), Math.floor(discount.total));
-                        setLoyaltyPointsRedeemedInput(e.target.value === '' ? '' : String(Math.min(raw, maxAllowed)));
-                      }}
-                      className="min-h-8 w-full rounded-lg border border-sky-300 bg-white px-2 text-xs font-mono outline-none focus:border-brand-blue disabled:bg-slate-100"
-                    />
-                    <button
-                      type="button"
-                      disabled={autoApplyLoyaltyCredit || Number(pts) <= 0}
-                      onClick={() => setLoyaltyPointsRedeemedInput(String(Math.min(Number(pts), Math.floor(discount.total))))}
-                      className="shrink-0 rounded-lg border border-sky-300 bg-white px-2 py-1 text-[10px] font-bold text-brand-blue hover:bg-sky-100 disabled:opacity-40 cursor-pointer"
-                    >
-                      Max
-                    </button>
-                  </div>
+                  {Number(pts) > 0 ? (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min="0"
+                        max={Math.min(Number(pts), Math.floor(discount.total))}
+                        step="1"
+                        disabled={autoApplyLoyaltyCredit}
+                        value={loyaltyPointsRedeemedInput}
+                        onChange={(e) => {
+                          const raw = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                          const maxAllowed = Math.min(Number(pts), Math.floor(discount.total));
+                          setLoyaltyPointsRedeemedInput(e.target.value === '' ? '' : String(Math.min(raw, maxAllowed)));
+                        }}
+                        className="min-h-8 w-full rounded-lg border border-sky-300 bg-white px-2 text-xs font-mono outline-none focus:border-brand-blue disabled:bg-slate-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={autoApplyLoyaltyCredit}
+                        onClick={() => setLoyaltyPointsRedeemedInput(String(Math.min(Number(pts), Math.floor(discount.total))))}
+                        className="shrink-0 rounded-lg border border-sky-300 bg-white px-2 py-1 text-[10px] font-bold text-brand-blue hover:bg-sky-100 disabled:opacity-40 cursor-pointer"
+                      >
+                        Max
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-sky-600/70">1 pt = LKR 1</p>
+                  )}
                 </div>
               </div>
 
