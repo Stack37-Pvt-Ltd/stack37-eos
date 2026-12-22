@@ -16,6 +16,21 @@ export function LoginForm() {
   const nextTarget = searchParams.get('next');
   const callbackError = searchParams.get('error');
 
+  const [isKioskMode, setIsKioskMode] = React.useState(false);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === '1') {
+      window.sessionStorage.setItem('stackies:kiosk', '1');
+      setIsKioskMode(true);
+    } else if (
+      window.sessionStorage.getItem('stackies:kiosk') === '1' ||
+      (window.innerHeight === window.screen.height && window.innerWidth === window.screen.width && !document.fullscreenElement)
+    ) {
+      setIsKioskMode(true);
+    }
+  }, []);
+
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
@@ -56,7 +71,17 @@ export function LoginForm() {
   };
 
   return (
-    <Card>
+    <>
+      {isKioskMode && (
+        <button
+          type="button"
+          onClick={() => window.close()}
+          className="fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2 text-xs font-semibold text-rose-700 shadow-sm hover:bg-rose-100 transition cursor-pointer"
+        >
+          Quit
+        </button>
+      )}
+      <Card>
       <CardHeader>
         <CardTitle as="h1">Sign in</CardTitle>
         <CardDescription>
@@ -127,6 +152,8 @@ export function LoginForm() {
           </p>
         </CardFooter>
       </form>
-    </Card>
+      </Card>
+    </>
+  );
   );
 }
