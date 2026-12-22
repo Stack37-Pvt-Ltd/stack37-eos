@@ -4778,9 +4778,6 @@ export function RetailPointOfSale({
                 })}
               </div>
             )}
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
@@ -5403,9 +5400,6 @@ export function RetailPointOfSale({
                 </Button>
               </div>
             )}
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
@@ -5477,9 +5471,6 @@ export function RetailPointOfSale({
                 Save Invoice #
               </Button>
             </div>
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
@@ -5738,9 +5729,6 @@ export function RetailPointOfSale({
                 </button>
               </div>
             </div>
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
@@ -5849,9 +5837,6 @@ export function RetailPointOfSale({
                 {cashDropBusy ? 'Saving...' : 'Save Cash Drop'}
               </button>
             </div>
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
@@ -5976,9 +5961,6 @@ export function RetailPointOfSale({
                 Close
               </button>
             </div>
-                </>
-              );
-            })()}
           </div>
         </div>
       )}
