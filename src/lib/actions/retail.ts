@@ -1023,3 +1023,53 @@ export async function recordManualReturnAction(input: {
   await revalidateRetailPaths(supabase, organizationId);
   return { success: true, data: { success: true } };
 }
+
+export async function processRetailRefundAction(input: {
+  organizationId: string;
+  branchId: string;
+  saleId: string;
+  shiftId?: string | null;
+  customerId?: string | null;
+  refundMethod: 'cash' | 'store_credit';
+  restock: boolean;
+  reason?: string;
+  authorizedBy?: string | null;
+  items: Array<{ saleItemId: string; quantity: number }>;
+}): Promise<
+  RetailActionResult<{
+    refundId: string;
+    refundNumber: string;
+    refundAmount: number;
+    refundMethod: 'cash' | 'store_credit';
+    loyaltyPointsReversed: number;
+    newLoyaltyPoints: number;
+    newStoreCreditBalance: number;
+    saleStatus: string;
+  }>
+> {
+  const previewBlock = previewMutationBlocked('sale');
+  if (previewBlock) return { success: false, error: previewBlock.error };
+
+  const { supabase, error: accessError } = await verifyActiveMember(input.organizationId);
+  if (accessError) return { success: false, error: accessError };
+
+  const { data, error } = await supabase.rpc('process_retail_refund', {
+    p_organization_id: input.organizationId,
+    p_branch_id: input.branchId,
+    p_sale_id: input.saleId,
+    p_shift_id: input.shiftId ?? null,
+    p_customer_id: input.customerId ?? null,
+    p_refund_method: input.refundMethod,
+    p_restock: input.restock,
+    p_reason: input.reason?.trim() || null,
+    p_authorized_by: input.authorizedBy ?? null,
+    p_items: input.items,
+  });
+
+  if (error) {
+    return { success: false, error: error.message || 'Could not process refund.' };
+  }
+
+  await revalidateRetailPaths(supabase, input.organizationId);
+  return { success: true, data: data as any };
+}
