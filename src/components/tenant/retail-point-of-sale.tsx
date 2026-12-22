@@ -2307,10 +2307,10 @@ export function RetailPointOfSale({
                   />
                   <div>
                     <div className={`text-xs font-semibold ${usbPrinterLabel || bridgeConnected ? 'text-sky-950' : 'text-slate-900'}`}>
-                      {usbPrinterLabel || bridgeConnected ? 'Printer Ready' : 'Stackies Printers'}
+                      Stackies Printers
                     </div>
                     <div className={`text-[10px] truncate ${usbPrinterLabel || bridgeConnected ? 'text-sky-700' : 'text-slate-500'}`}>
-                      {bridgeConnected ? 'Stackies Bridge' : usbStatusHint || usbPrinterLabel || 'Setup & silent print'}
+                      {bridgeConnected ? 'Stackies Bridge' : usbPrinterLabel ? 'Silent Print Active' : 'Setup & silent print'}
                     </div>
                   </div>
                 </button>
@@ -3956,6 +3956,9 @@ export function RetailPointOfSale({
                     <div className="text-sm font-bold text-emerald-900">Ready for Work</div>
                     <p className="text-xs text-emerald-700">
                       Silent printing is active. Bills &amp; stickers print automatically with no popup.
+                    </p>
+                    <p className="text-[11px] text-emerald-800/80 bg-white/70 rounded-lg px-3 py-1.5 border border-emerald-200/70">
+                      Make sure your thermal printer is set as the <strong>Default Printer</strong> in Windows Settings.
                     </p>
                     <button
                       type="button"
