@@ -291,6 +291,12 @@ export function DailySalesLog({
   const chequeSales = sumTender(['cheque']);
   const uberSales = sumTender(['uber']);
   const pickmeSales = sumTender(['pickme']);
+  const loyaltyRedeemedTotal = sales
+    .filter((r) => r.status !== 'voided')
+    .reduce((s, r) => s + Number(r.loyalty_points_redeemed || 0), 0);
+  const storeCreditUsedTotal = sales
+    .filter((r) => r.status !== 'voided')
+    .reduce((s, r) => s + Number(r.store_credit_used || 0), 0);
   const voidedSales = React.useMemo(
     () => sales.reduce((sum, s) => (s.status === 'voided' ? sum + Number(s.total || 0) : sum), 0),
     [sales]
@@ -639,6 +645,18 @@ export function DailySalesLog({
                   <span className="font-semibold font-mono text-purple-700">
                     -{formatCurrency(todayRefundsTotal, currency)}
                   </span>
+                </div>
+              )}
+              {loyaltyRedeemedTotal > 0 && (
+                <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                  <span className="text-sky-700">Loyalty Redeemed</span>
+                  <span className="font-semibold font-mono text-sky-700">{formatCurrency(loyaltyRedeemedTotal, currency)}</span>
+                </div>
+              )}
+              {storeCreditUsedTotal > 0 && (
+                <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                  <span className="text-sky-700">Store Credit Used</span>
+                  <span className="font-semibold font-mono text-sky-700">{formatCurrency(storeCreditUsedTotal, currency)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
