@@ -144,6 +144,7 @@ export function WorkspaceShellClient({
   }
 
   const [isKioskMode, setIsKioskMode] = React.useState(false);
+  const [showExitConfirm, setShowExitConfirm] = React.useState(false);
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -257,11 +258,11 @@ export function WorkspaceShellClient({
             {isKioskMode ? (
               <button
                 type="button"
-                onClick={() => window.close()}
+                onClick={() => setShowExitConfirm(true)}
                 title="Exit Stackies"
-                className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
               >
-                <Power className="w-4 h-4" strokeWidth={1.5} />
+                <Power className="w-4 h-4" strokeWidth={1.6} />
               </button>
             ) : (
               <button
@@ -394,11 +395,11 @@ export function WorkspaceShellClient({
             {isKioskMode ? (
               <button
                 type="button"
-                onClick={() => window.close()}
+                onClick={() => setShowExitConfirm(true)}
                 title="Exit Stackies"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
               >
-                <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Power className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span className="hidden sm:inline">Exit App</span>
               </button>
             ) : (
@@ -469,6 +470,43 @@ export function WorkspaceShellClient({
         onMinimize={() => setKeyboardOpen(false)}
         onClose={() => setKeyboardOpen(false)}
       />
+      {showExitConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                <Power className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Exit Stackies?</h3>
+                <p className="text-xs text-slate-500">This will close the POS window.</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => window.close()}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
+              >
+                Exit App
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
