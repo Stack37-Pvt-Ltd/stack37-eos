@@ -500,7 +500,10 @@ export function WorkspaceShellClient({
               </button>
               <button
                 type="button"
-                onClick={() => window.close()}
+                onClick={() => {
+                  window.open('', '_self')?.close();
+                  window.close();
+                }}
                 className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
               >
                 Exit App

@@ -75,7 +75,10 @@ export function LoginForm() {
       {isKioskMode && (
         <button
           type="button"
-          onClick={() => window.close()}
+          onClick={() => {
+            window.open('', '_self')?.close();
+            window.close();
+          }}
           className="fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2 text-xs font-semibold text-rose-700 shadow-sm hover:bg-rose-100 transition cursor-pointer"
         >
           Quit
