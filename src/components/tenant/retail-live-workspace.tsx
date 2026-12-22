@@ -998,8 +998,6 @@ export function RetailLiveWorkspace({
                   disabled={!stickerProduct}
                   onClick={() => {
                     if (!stickerProduct) return;
-                    const w = window.open('', '_blank', 'width=420,height=600');
-                    if (!w) return;
                     const logoHtml = stickerLogo
                       ? `<img src="${stickerLogo}" alt="" style="max-height:5.5mm;max-width:12mm;object-fit:contain;filter:grayscale(100%) contrast(150%);flex-shrink:0;" />`
                       : '';
@@ -1033,8 +1031,27 @@ export function RetailLiveWorkspace({
                           ${stickerPhone ? `<div>Contact: ${stickerPhone}</div>` : ''}
                         </div>
                       </div>`;
-                    w.document.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${labelHtml.repeat(count)}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\/script></body></html>`);
-                    w.document.close();
+                    const iframe = document.createElement('iframe');
+                    iframe.style.position = 'fixed';
+                    iframe.style.right = '0';
+                    iframe.style.bottom = '0';
+                    iframe.style.width = '0';
+                    iframe.style.height = '0';
+                    iframe.style.border = '0';
+                    document.body.appendChild(iframe);
+                    const doc = iframe.contentWindow?.document;
+                    if (!doc || !iframe.contentWindow) {
+                      iframe.remove();
+                      return;
+                    }
+                    doc.open();
+                    doc.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${labelHtml.repeat(count)}</body></html>`);
+                    doc.close();
+                    setTimeout(() => {
+                      iframe.contentWindow?.focus();
+                      iframe.contentWindow?.print();
+                      setTimeout(() => iframe.remove(), 1500);
+                    }, 250);
                   }}
                   className="rounded-lg bg-brand-blue px-4 py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-40 cursor-pointer"
                 >
