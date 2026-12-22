@@ -2307,10 +2307,12 @@ export function RetailPointOfSale({
                   />
                   <div>
                     <div className={`text-xs font-semibold ${usbPrinterLabel || bridgeConnected ? 'text-sky-950' : 'text-slate-900'}`}>
-                      Stackies Printers
+                      {typeof window !== 'undefined' && (new URLSearchParams(window.location.search).get('kiosk') === '1' || window.sessionStorage.getItem('stackies:kiosk') === '1')
+                        ? 'Desktop Mode'
+                        : 'Download App'}
                     </div>
                     <div className={`text-[10px] truncate ${usbPrinterLabel || bridgeConnected ? 'text-sky-700' : 'text-slate-500'}`}>
-                      {bridgeConnected ? 'Stackies Bridge' : usbPrinterLabel ? 'Silent Print Active' : 'Setup & silent print'}
+                      {bridgeConnected ? 'Stackies Bridge' : usbPrinterLabel ? 'Silent Print Active' : 'Silent print & app'}
                     </div>
                   </div>
                 </button>
@@ -3952,18 +3954,31 @@ export function RetailPointOfSale({
                   window.sessionStorage.getItem('stackies:kiosk') === '1');
               if (isKioskPos) {
                 return (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center space-y-2">
-                    <div className="text-sm font-bold text-emerald-900">Ready for Work</div>
-                    <p className="text-xs text-emerald-700">
-                      Silent printing is active. Bills &amp; stickers print automatically with no popup.
-                    </p>
-                    <p className="text-[11px] text-emerald-800/80 bg-white/70 rounded-lg px-3 py-1.5 border border-emerald-200/70">
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 space-y-2.5">
+                      <div className="text-sm font-bold text-slate-900">Ready for Work</div>
+                      <div className="space-y-1.5 text-xs text-slate-700">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand-blue text-[10px] font-bold text-white">✓</span>
+                          <span>Desktop Mode Active</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand-blue text-[10px] font-bold text-white">✓</span>
+                          <span>Popup-Free Silent Billing</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand-blue text-[10px] font-bold text-white">✓</span>
+                          <span>Live Database Sync Active</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 text-center">
                       Make sure your thermal printer is set as the <strong>Default Printer</strong> in Windows Settings.
-                    </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setShowStackiesPrintersModal(false)}
-                      className="mt-1 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                      className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                     >
                       Done
                     </button>
