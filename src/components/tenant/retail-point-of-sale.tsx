@@ -571,6 +571,9 @@ export function RetailPointOfSale({
       id: string;
       receipt_number: string;
       total: number;
+      discount_amount?: number;
+      loyalty_points_redeemed?: number;
+      store_credit_used?: number;
       payment_method: string;
       status?: string | null;
       payment_edited_at?: string | null;
@@ -588,7 +591,7 @@ export function RetailPointOfSale({
       const supabase = createClient();
       const { data } = await supabase
         .from('retail_sales')
-        .select('id, receipt_number, total, payment_method, status, payment_edited_at, retail_sale_tenders(payment_method, amount)')
+        .select('id, receipt_number, total, discount_amount, loyalty_points_redeemed, store_credit_used, payment_method, status, payment_edited_at, retail_sale_tenders(payment_method, amount)')
         .eq('organization_id', organizationId)
         .gte('created_at', startOfDay.toISOString())
         .order('created_at', { ascending: false });
@@ -606,6 +609,9 @@ export function RetailPointOfSale({
           id: row.id,
           receipt_number: row.receipt_number,
           total: Number(row.total || 0),
+          discount_amount: Number(row.discount_amount || 0),
+          loyalty_points_redeemed: Number(row.loyalty_points_redeemed || 0),
+          store_credit_used: Number(row.store_credit_used || 0),
           payment_method: String(row.payment_method || 'cash'),
           status: row.status || null,
           payment_edited_at: row.payment_edited_at || null,
@@ -614,9 +620,13 @@ export function RetailPointOfSale({
       });
       setXReportSales(mapped);
       const methods = Array.from(
-        new Set(
-          mapped.flatMap((s) => s.tenders.map((t: { method: string; amount: number }) => t.method))
-        )
+        new Set([
+          ...mapped.flatMap((s) => s.tenders.map((t: { method: string; amount: number }) => t.method)),
+          ...(mapped.some((s) => (s.discount_amount || 0) > 0) ? ['discount'] : []),
+          ...(mapped.some((s) => (s.loyalty_points_redeemed || 0) > 0) ? ['loyalty'] : []),
+          ...(mapped.some((s) => (s.store_credit_used || 0) > 0) ? ['store_credit'] : []),
+          ...(mapped.some((s) => s.status === 'voided') ? ['voided'] : []),
+        ])
       );
       setXReportSelectedMethods(methods);
     } catch {
@@ -4566,30 +4576,52 @@ export function RetailPointOfSale({
 
       {showXReportModal && (() => {
         const availableMethods = Array.from(
-          new Set(xReportSales.flatMap((s) => s.tenders.map((t) => t.method)))
+          new Set([
+            ...xReportSales.flatMap((s) => s.tenders.map((t) => t.method)),
+            ...(xReportSales.some((s) => (s.discount_amount || 0) > 0) ? ['discount'] : []),
+            ...(xReportSales.some((s) => (s.loyalty_points_redeemed || 0) > 0) ? ['loyalty'] : []),
+            ...(xReportSales.some((s) => (s.store_credit_used || 0) > 0) ? ['store_credit'] : []),
+            ...(xReportSales.some((s) => s.status === 'voided') ? ['voided'] : []),
+          ])
         );
         const allSelected =
           availableMethods.length > 0 &&
           availableMethods.every((m) => xReportSelectedMethods.includes(m));
         const filteredBills = xReportSales
           .map((s) => {
-            const matchedAmount = s.tenders
+            const isVoided = s.status === 'voided';
+            const tenderMatched = s.tenders
               .filter((t) => xReportSelectedMethods.includes(t.method))
               .reduce((sum, t) => sum + t.amount, 0);
+            const extraMatched =
+              (xReportSelectedMethods.includes('discount') && (s.discount_amount || 0) > 0) ||
+              (xReportSelectedMethods.includes('loyalty') && (s.loyalty_points_redeemed || 0) > 0) ||
+              (xReportSelectedMethods.includes('store_credit') && (s.store_credit_used || 0) > 0) ||
+              (xReportSelectedMethods.includes('voided') && isVoided);
+            const amount = tenderMatched > 0 ? tenderMatched : extraMatched ? s.total : 0;
             return {
               id: s.id,
               receipt_number: s.receipt_number,
-              amount: matchedAmount,
+              amount,
               status: s.status || null,
               payment_edited_at: s.payment_edited_at || null,
             };
           })
-          .filter((b) => b.amount > 0);
+          .filter((b) => b.amount > 0 && (b.status !== 'voided' || xReportSelectedMethods.includes('voided')));
         const activeFilteredBills = filteredBills.filter((b) => b.status !== 'voided');
+        const voidedFilteredCount = filteredBills.filter((b) => b.status === 'voided').length;
         const filteredTotal = activeFilteredBills.reduce((sum, b) => sum + b.amount, 0);
         const labelForMethod = (m: string) =>
-          tenderMethods.find((tm) => tm.id === m)?.label ||
-          (m === 'bank_transfer' ? 'Account Transfer' : m.charAt(0).toUpperCase() + m.slice(1));
+          m === 'discount'
+            ? 'Discount'
+            : m === 'loyalty'
+            ? 'Loyalty'
+            : m === 'store_credit'
+            ? 'Store Credits'
+            : m === 'voided'
+            ? 'Voided'
+            : tenderMethods.find((tm) => tm.id === m)?.label ||
+              (m === 'bank_transfer' ? 'Account Transfer' : m.charAt(0).toUpperCase() + m.slice(1));
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
@@ -4700,13 +4732,19 @@ export function RetailPointOfSale({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
-                    <span className="font-semibold text-slate-600">
-                      {activeFilteredBills.length} {activeFilteredBills.length === 1 ? 'bill' : 'bills'}
-                    </span>
+                    <div className="font-semibold text-slate-600">
+                      <span>{activeFilteredBills.length} active</span>
+                      {voidedFilteredCount > 0 && (
+                        <span className="text-rose-600"> · {voidedFilteredCount} voided excluded</span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-extrabold text-slate-900 font-mono">
-                        {formatter.format(filteredTotal)}
-                      </span>
+                      <div className="text-right">
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Net Sales</div>
+                        <span className="text-sm font-extrabold text-slate-900 font-mono">
+                          {formatter.format(filteredTotal)}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
