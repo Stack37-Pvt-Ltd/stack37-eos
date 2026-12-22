@@ -4012,7 +4012,10 @@ export function RetailPointOfSale({
                     <button
                       type="button"
                       onClick={() => {
-                        const posUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
+                        const rawUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
+                        const posUrl = rawUrl.includes('kiosk=1')
+                          ? rawUrl
+                          : `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}kiosk=1`;
                         const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://stackies.stack37.com';
                         const bat = [
                           '@echo off',

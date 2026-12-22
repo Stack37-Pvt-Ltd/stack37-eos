@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Keyboard, Maximize2, Menu, Minimize2, Moon, Printer, Sun, X } from 'lucide-react';
+import { ArrowUp, ChevronsLeft, ChevronsRight, HelpCircle, Keyboard, Maximize2, Menu, Minimize2, Moon, Power, Printer, Sun, X } from 'lucide-react';
 import { connectWebUsbPrinter, getConnectedUsbPrinterLabel } from '../../lib/hardware/escpos-bridge';
 import { WorkspaceNavigation } from './workspace-navigation';
 import { VirtualPosKeyboard } from './virtual-pos-keyboard';
@@ -142,6 +142,18 @@ export function WorkspaceShellClient({
       // Ignore browser permission errors
     }
   }
+
+  const [isKioskMode, setIsKioskMode] = React.useState(false);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('kiosk') === '1') {
+      window.sessionStorage.setItem('stackies:kiosk', '1');
+      setIsKioskMode(true);
+    } else if (window.sessionStorage.getItem('stackies:kiosk') === '1') {
+      setIsKioskMode(true);
+    }
+  }, []);
 
   React.useEffect(() => {
     const saved = window.localStorage.getItem('stackies_accent') as UiAccentColor | null;
@@ -365,25 +377,37 @@ export function WorkspaceShellClient({
                 </button>
               </div>
             )}
-            <button
-              type="button"
-              data-fs-toggle="true"
-              onClick={() => void toggleFullscreen()}
-              title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span className="hidden sm:inline">Exit Full Screen</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span className="hidden sm:inline">Full Screen</span>
-                </>
-              )}
-            </button>
+            {isKioskMode ? (
+              <button
+                type="button"
+                onClick={() => window.close()}
+                title="Exit Stackies"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition cursor-pointer"
+              >
+                <Power className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Exit App</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-fs-toggle="true"
+                onClick={() => void toggleFullscreen()}
+                title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Exit Full Screen</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Full Screen</span>
+                  </>
+                )}
+              </button>
+            )}
             <a
               href="mailto:support@stack37.com"
               className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
