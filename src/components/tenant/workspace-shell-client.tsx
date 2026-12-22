@@ -150,7 +150,10 @@ export function WorkspaceShellClient({
     if (params.get('kiosk') === '1') {
       window.sessionStorage.setItem('stackies:kiosk', '1');
       setIsKioskMode(true);
-    } else if (window.sessionStorage.getItem('stackies:kiosk') === '1') {
+    } else if (
+      window.sessionStorage.getItem('stackies:kiosk') === '1' ||
+      (window.innerHeight === window.screen.height && window.innerWidth === window.screen.width && !document.fullscreenElement)
+    ) {
       setIsKioskMode(true);
     }
   }, []);

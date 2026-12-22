@@ -4017,23 +4017,13 @@ export function RetailPointOfSale({
                           ? rawUrl
                           : `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}kiosk=1`;
                         const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://stackies.stack37.com';
-                        const bat = [
-                          '@echo off',
-                          'set "APPDIR=%LOCALAPPDATA%\\StackiesApp"',
-                          'if not exist "%APPDIR%" mkdir "%APPDIR%"',
-                          'set "BROWSER=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
-                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
-                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
-                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
-                          `powershell -NoProfile -Command "try { Invoke-WebRequest -Uri '${originUrl}/icon.png' -OutFile '%APPDIR%\\stackies.png' -UseBasicParsing; $png=[System.IO.File]::ReadAllBytes('%APPDIR%\\stackies.png'); $ms=New-Object System.IO.MemoryStream; $bw=New-Object System.IO.BinaryWriter($ms); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]1); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$png.Length); $bw.Write([uint32]22); $bw.Write($png); [System.IO.File]::WriteAllBytes('%APPDIR%\\stackies-v2.ico', $ms.ToArray()) } catch {}; $ws=New-Object -COM WScript.Shell; foreach($f in @('Desktop','Startup')){$p=Join-Path ([Environment]::GetFolderPath($f)) 'Stackies.lnk'; $s=$ws.CreateShortcut($p); $s.TargetPath='%BROWSER%'; $s.Arguments='--kiosk --kiosk-printing --user-data-dir=\"%APPDIR%\" ${posUrl}'; $s.WindowStyle=3; if(Test-Path '%APPDIR%\\stackies-v2.ico'){$s.IconLocation='%APPDIR%\\stackies-v2.ico'}; $s.Save()}"`,
-                          'ie4uinit.exe -show >nul 2>&1',
-                          'exit',
-                        ].join('\r\n');
-                        const blob = new Blob([bat], { type: 'application/bat' });
+                        const psCmd = `try { $appDir=Join-Path $env:LOCALAPPDATA 'StackiesApp'; if(!(Test-Path $appDir)){New-Item -ItemType Directory -Path $appDir|Out-Null}; $b=@(\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\",\"\${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe\",\"\${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\",\"$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe\")|Where-Object{Test-Path $_}|Select-Object -First 1; if(-not $b){exit}; try{Invoke-WebRequest -Uri '${originUrl}/icon.png' -OutFile (Join-Path $appDir 'stackies.png') -UseBasicParsing; $png=[System.IO.File]::ReadAllBytes((Join-Path $appDir 'stackies.png')); $ms=New-Object System.IO.MemoryStream; $bw=New-Object System.IO.BinaryWriter($ms); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]1); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$png.Length); $bw.Write([uint32]22); $bw.Write($png); [System.IO.File]::WriteAllBytes((Join-Path $appDir 'stackies-v2.ico'), $ms.ToArray())}catch{}; $ws=New-Object -COM WScript.Shell; $ico=Join-Path $appDir 'stackies-v2.ico'; $args='--kiosk --kiosk-printing --user-data-dir=\"'+$appDir+'\" ${posUrl}'; foreach($f in @('Desktop','Startup')){$p=Join-Path ([Environment]::GetFolderPath($f)) 'Stackies.lnk'; $s=$ws.CreateShortcut($p); $s.TargetPath=$b; $s.Arguments=$args; $s.WindowStyle=3; if(Test-Path $ico){$s.IconLocation=$ico}; $s.Save()}; Start-Process -FilePath $b -ArgumentList $args } catch {}`;
+                        const vbs = `Set sh = CreateObject("WScript.Shell")\r\nsh.Run "powershell -NoProfile -WindowStyle Hidden -Command ""${psCmd.replace(/"/g, '""')}""", 0, False\r\n`;
+                        const blob = new Blob([vbs], { type: 'text/vbscript' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = 'Stackies-Setup.bat';
+                        a.download = 'Stackies-Setup.vbs';
                         a.click();
                         URL.revokeObjectURL(url);
                       }}
