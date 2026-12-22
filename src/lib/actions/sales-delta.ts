@@ -20,7 +20,7 @@ export async function getDailySalesDeltaAction(input: {
     let query = supabase
       .from('retail_sales')
       .select(
-        'id, receipt_number, status, void_reason, payment_edited_at, refunded_amount, payment_method, subtotal, discount_amount, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
+        'id, receipt_number, status, void_reason, payment_edited_at, refunded_amount, payment_method, subtotal, discount_amount, loyalty_points_redeemed, store_credit_used, tax_total, total, cash_tendered, change_due, provider_invoice_number, cheque_number, cheque_bank, cheque_date, created_at, branch_id, customer_id, customers(name, phone), retail_sale_items(product_name, sku, quantity, unit_price, line_total), retail_sale_tenders(payment_method, amount)'
       )
       .eq('organization_id', input.organizationId)
       .gte('created_at', startOfDay)
@@ -100,6 +100,8 @@ export async function getDailySalesDeltaAction(input: {
         payment_method: row.payment_method,
         subtotal: Number(row.subtotal || 0),
         discount_total: Number(row.discount_amount || 0),
+        loyalty_points_redeemed: Number((row as { loyalty_points_redeemed?: number | null }).loyalty_points_redeemed || 0),
+        store_credit_used: Number((row as { store_credit_used?: number | null }).store_credit_used || 0),
         tax_total: Number(row.tax_total || 0),
         total: Number(row.total || 0),
         cash_tendered: row.cash_tendered != null ? Number(row.cash_tendered) : null,
