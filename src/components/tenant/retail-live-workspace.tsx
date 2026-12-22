@@ -1010,8 +1010,8 @@ export function RetailLiveWorkspace({
                            <div>MFD: ${stickerMfd || '—'}</div>
                            <div>EXP: ${stickerExp || '—'}</div>
                          </div>`;
-                    const labelHtml = `
-                      <div style="width:50mm;height:30mm;padding:1.5mm 2.5mm;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;">
+                    const makeLabelHtml = (isLast: boolean) => `
+                      <div style="width:50mm;height:30mm;padding:1.5mm 2.5mm;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;display:flex;flex-direction:column;justify-content:space-between;${isLast ? '' : 'page-break-after:always;'}">
                         <div style="display:flex;align-items:center;justify-content:center;gap:1.5mm;border-bottom:1px solid #000;padding-bottom:1mm;">
                           ${logoHtml}
                           <div style="font-size:9.5px;font-weight:800;line-height:1.1;text-align:center;overflow:hidden;max-height:6mm;word-break:break-word;">${stickerProduct.name}</div>
@@ -1031,6 +1031,9 @@ export function RetailLiveWorkspace({
                           ${stickerPhone ? `<div>Contact: ${stickerPhone}</div>` : ''}
                         </div>
                       </div>`;
+                    const allLabelsHtml = Array.from({ length: count }, (_, idx) =>
+                      makeLabelHtml(idx === count - 1)
+                    ).join('');
                     const iframe = document.createElement('iframe');
                     iframe.style.position = 'fixed';
                     iframe.style.right = '0';
@@ -1045,7 +1048,7 @@ export function RetailLiveWorkspace({
                       return;
                     }
                     doc.open();
-                    doc.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${labelHtml.repeat(count)}</body></html>`);
+                    doc.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${allLabelsHtml}</body></html>`);
                     doc.close();
                     setTimeout(() => {
                       const win = iframe.contentWindow;
