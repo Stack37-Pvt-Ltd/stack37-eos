@@ -529,6 +529,7 @@ export function RetailPointOfSale({
   const [showRefundModal, setShowRefundModal] = React.useState(false);
   const [showStackiesPrintersModal, setShowStackiesPrintersModal] = React.useState(false);
   const [printerTab, setPrinterTab] = React.useState<'windows' | 'android'>('windows');
+  const [vbsDownloadState, setVbsDownloadState] = React.useState<'idle' | 'downloading' | 'done'>('idle');
   const [bridgeConnected, setBridgeConnected] = React.useState(false);
   const [bridgePrinters, setBridgePrinters] = React.useState<string[]>([]);
   const [bridgeReceiptPrinter, setBridgeReceiptPrinter] = React.useState('');
@@ -3944,26 +3945,50 @@ export function RetailPointOfSale({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setPrinterTab('windows')}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  printerTab === 'windows' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Windows
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrinterTab('android')}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  printerTab === 'android' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                Android
-              </button>
-            </div>
+            {(() => {
+              const isKioskPos =
+                typeof window !== 'undefined' &&
+                (new URLSearchParams(window.location.search).get('kiosk') === '1' ||
+                  window.sessionStorage.getItem('stackies:kiosk') === '1');
+              if (isKioskPos) {
+                return (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center space-y-2">
+                    <div className="text-sm font-bold text-emerald-900">Ready for Work</div>
+                    <p className="text-xs text-emerald-700">
+                      Silent printing is active. Bills &amp; stickers print automatically with no popup.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowStackiesPrintersModal(false)}
+                      className="mt-1 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setPrinterTab('windows')}
+                      className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        printerTab === 'windows' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      Windows
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPrinterTab('android')}
+                      className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        printerTab === 'android' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      Android
+                    </button>
+                  </div>
 
             {printerTab === 'windows' ? (
               <div className="space-y-3">
@@ -4012,6 +4037,7 @@ export function RetailPointOfSale({
                     <button
                       type="button"
                       onClick={() => {
+                        setVbsDownloadState('downloading');
                         const rawUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
                         const posUrl = rawUrl.includes('kiosk=1')
                           ? rawUrl
@@ -4035,11 +4061,22 @@ export function RetailPointOfSale({
                         a.download = 'Stackies-Setup.vbs';
                         a.click();
                         URL.revokeObjectURL(url);
+                        setTimeout(() => setVbsDownloadState('done'), 600);
                       }}
                       className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                     >
-                      Download for Windows
+                      {vbsDownloadState === 'downloading' ? 'Downloading...' : 'Download for Windows'}
                     </button>
+                    {vbsDownloadState === 'downloading' && (
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div className="h-full w-2/3 animate-pulse rounded-full bg-brand-blue" />
+                      </div>
+                    )}
+                    {vbsDownloadState === 'done' && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800">
+                        Download complete! Open <strong>Stackies-Setup.vbs</strong> from your Downloads folder.
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -4057,6 +4094,9 @@ export function RetailPointOfSale({
                 </button>
               </div>
             )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -4738,6 +4778,9 @@ export function RetailPointOfSale({
                 })}
               </div>
             )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -5360,6 +5403,9 @@ export function RetailPointOfSale({
                 </Button>
               </div>
             )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -5431,6 +5477,9 @@ export function RetailPointOfSale({
                 Save Invoice #
               </Button>
             </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -5689,6 +5738,9 @@ export function RetailPointOfSale({
                 </button>
               </div>
             </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -5797,6 +5849,9 @@ export function RetailPointOfSale({
                 {cashDropBusy ? 'Saving...' : 'Save Cash Drop'}
               </button>
             </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -5921,6 +5976,9 @@ export function RetailPointOfSale({
                 Close
               </button>
             </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
