@@ -2488,18 +2488,6 @@ export function RetailPointOfSale({
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1">
               <button
                 type="button"
-                onClick={() => setMiddlePanelTab('bills')}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  middlePanelTab === 'bills'
-                    ? 'bg-white text-sky-700 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Recent Bills</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setMiddlePanelTab('customers')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
                   middlePanelTab === 'customers'
@@ -2509,6 +2497,18 @@ export function RetailPointOfSale({
               >
                 <UserCheck className="w-3.5 h-3.5" />
                 <span>Recent Customers</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMiddlePanelTab('bills')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  middlePanelTab === 'bills'
+                    ? 'bg-white text-sky-700 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Recent Bills</span>
               </button>
             </div>
 
