@@ -251,15 +251,26 @@ export function WorkspaceShellClient({
             >
               {isDarkMode ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
             </button>
-            <button
-              type="button"
-              data-fs-toggle="true"
-              onClick={() => void toggleFullscreen()}
-              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" strokeWidth={1.5} /> : <Maximize2 className="w-4 h-4" strokeWidth={1.5} />}
-            </button>
+            {isKioskMode ? (
+              <button
+                type="button"
+                onClick={() => window.close()}
+                title="Exit Stackies"
+                className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 inline-flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <Power className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-fs-toggle="true"
+                onClick={() => void toggleFullscreen()}
+                title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+                className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" strokeWidth={1.5} /> : <Maximize2 className="w-4 h-4" strokeWidth={1.5} />}
+              </button>
+            )}
             <a
               href="mailto:support@stack37.com"
               title="Help"
