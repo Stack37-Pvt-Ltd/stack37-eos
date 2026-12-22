@@ -3966,18 +3966,7 @@ export function RetailPointOfSale({
             </div>
 
             {printerTab === 'windows' ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Stackies Windows App (Silent Print)</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      bridgeConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {bridgeConnected ? 'Bridge Connected' : 'Chrome & Edge'}
-                  </span>
-                </div>
-
+              <div className="space-y-3">
                 {bridgeConnected && bridgePrinters.length > 0 ? (
                   <div className="space-y-2 text-xs">
                     <div>
@@ -4014,10 +4003,12 @@ export function RetailPointOfSale({
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
-                      Creates the <strong>Stackies</strong> web app on your <strong>Desktop</strong> &amp; <strong>Windows Startup</strong> (using Chrome or Edge) with 100% silent printing enabled.
-                    </p>
+                  <div className="space-y-3">
+                    <ol className="space-y-1.5 text-xs text-slate-600 pl-1">
+                      <li><span className="font-bold text-slate-900">1.</span> Click <strong>Download for Windows</strong> and run the file once.</li>
+                      <li><span className="font-bold text-slate-900">2.</span> Open <strong>Stackies</strong> from your Desktop (also auto-starts on boot).</li>
+                      <li><span className="font-bold text-slate-900">3.</span> Bills &amp; stickers print <strong>silently</strong> with no popup.</li>
+                    </ol>
                     <button
                       type="button"
                       onClick={() => {
@@ -4042,26 +4033,22 @@ export function RetailPointOfSale({
                       }}
                       className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                     >
-                      Download Stackies App (Windows)
+                      Download for Windows
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Direct USB / Android OTG</span>
-                  <span className="text-[11px] text-slate-500">{usbPrinterLabel || 'Not paired'}</span>
-                </div>
-                <p className="text-[11px] text-slate-600">
-                  Connect your thermal receipt printer via USB OTG cable for silent printing on Android.
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600">
+                  Plug in your USB thermal printer (via OTG cable) and tap below to print receipts silently on Android.
                 </p>
                 <button
                   type="button"
                   onClick={() => void handleConnectPrinterClick()}
                   className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                 >
-                  {usbPrinterLabel ? 'Reconnect USB Printer' : 'Pair USB Printer'}
+                  {usbPrinterLabel ? 'Reconnect USB Printer' : 'Connect USB Printer'}
                 </button>
               </div>
             )}
