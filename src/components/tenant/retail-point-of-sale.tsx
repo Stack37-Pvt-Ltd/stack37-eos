@@ -4013,13 +4013,16 @@ export function RetailPointOfSale({
                       type="button"
                       onClick={() => {
                         const posUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
+                        const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://stackies.stack37.com';
                         const bat = [
                           '@echo off',
+                          'set "APPDIR=%LOCALAPPDATA%\\StackiesApp"',
+                          'if not exist "%APPDIR%" mkdir "%APPDIR%"',
                           'set "BROWSER=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
                           'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
                           'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
                           'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
-                          'powershell -NoProfile -Command "$ws=New-Object -COM WScript.Shell; foreach($f in @(\'Desktop\',\'Startup\')){$p=Join-Path ([Environment]::GetFolderPath($f)) \'Stackies.lnk\'; $s=$ws.CreateShortcut($p); $s.TargetPath=\'%BROWSER%\'; $s.Arguments=\'--kiosk-printing --app=' + posUrl + '\'; $s.Save()}"',
+                          `powershell -NoProfile -Command "try { Invoke-WebRequest -Uri '${originUrl}/favicon.ico' -OutFile '%APPDIR%\\stackies.ico' -UseBasicParsing } catch {}; $ws=New-Object -COM WScript.Shell; foreach($f in @('Desktop','Startup')){$p=Join-Path ([Environment]::GetFolderPath($f)) 'Stackies.lnk'; $s=$ws.CreateShortcut($p); $s.TargetPath='%BROWSER%'; $s.Arguments='--kiosk-printing --start-maximized --user-data-dir=\"%APPDIR%\" --app=${posUrl}'; $s.WindowStyle=3; if(Test-Path '%APPDIR%\\stackies.ico'){$s.IconLocation='%APPDIR%\\stackies.ico'}; $s.Save()}"`,
                           'echo Stackies app shortcut created on Desktop and Startup!',
                           'pause',
                         ].join('\r\n');
