@@ -528,6 +528,7 @@ export function RetailPointOfSale({
   const [activeSplitRowIdx, setActiveSplitRowIdx] = React.useState(0);
   const [showRefundModal, setShowRefundModal] = React.useState(false);
   const [showStackiesPrintersModal, setShowStackiesPrintersModal] = React.useState(false);
+  const [printerTab, setPrinterTab] = React.useState<'windows' | 'android'>('windows');
   const [bridgeConnected, setBridgeConnected] = React.useState(false);
   const [bridgePrinters, setBridgePrinters] = React.useState<string[]>([]);
   const [bridgeReceiptPrinter, setBridgeReceiptPrinter] = React.useState('');
@@ -3943,99 +3944,127 @@ export function RetailPointOfSale({
               </button>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">Windows Silent Print</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                    bridgeConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {bridgeConnected ? 'Bridge Connected' : '1-Click Setup'}
-                </span>
-              </div>
-
-              {bridgeConnected && bridgePrinters.length > 0 ? (
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Receipt Printer (80mm)</label>
-                    <select
-                      value={bridgeReceiptPrinter}
-                      onChange={(e) => {
-                        setBridgeReceiptPrinter(e.target.value);
-                        window.localStorage.setItem('stackies:receipt_printer', e.target.value);
-                      }}
-                      className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
-                    >
-                      <option value="">Default Windows Printer</option>
-                      {bridgePrinters.map((p) => (
-                        <option key={p} value={p}>{p}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Sticker Printer (50×30mm)</label>
-                    <select
-                      value={bridgeStickerPrinter}
-                      onChange={(e) => {
-                        setBridgeStickerPrinter(e.target.value);
-                        window.localStorage.setItem('stackies:sticker_printer', e.target.value);
-                      }}
-                      className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
-                    >
-                      <option value="">Default Windows Printer</option>
-                      {bridgePrinters.map((p) => (
-                        <option key={p} value={p}>{p}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <p className="text-[11px] text-slate-600">
-                    Download &amp; run once on Windows 10/11 to create a <strong>Stackies POS (Silent Print)</strong> shortcut that prints directly without popups.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const posUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
-                      const bat = [
-                        '@echo off',
-                        'set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
-                        'if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
-                        'powershell -NoProfile -Command "$s=(New-Object -COM WScript.Shell).CreateShortcut(\'$env:USERPROFILE\\Desktop\\Stackies POS (Silent Print).lnk\');$s.TargetPath=\'%CHROME%\';$s.Arguments=\'--kiosk-printing --app=' + posUrl + '\';$s.Save()"',
-                        'echo Created Desktop shortcut: Stackies POS (Silent Print)',
-                        'pause',
-                      ].join('\r\n');
-                      const blob = new Blob([bat], { type: 'application/bat' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'Stackies-Printers-Setup.bat';
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="w-full rounded-xl bg-brand-blue py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
-                  >
-                    Download Stackies Printers (Windows)
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">Direct USB / Android OTG</span>
-                <span className="text-[11px] text-slate-500">{usbPrinterLabel || 'Not paired'}</span>
-              </div>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
-                onClick={() => void handleConnectPrinterClick()}
-                className="w-full rounded-xl border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                onClick={() => setPrinterTab('windows')}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  printerTab === 'windows' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
               >
-                {usbPrinterLabel ? 'Reconnect USB Printer' : 'Pair USB Printer'}
+                Windows
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrinterTab('android')}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  printerTab === 'android' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Android
               </button>
             </div>
+
+            {printerTab === 'windows' ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Stackies Windows App (Silent Print)</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      bridgeConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {bridgeConnected ? 'Bridge Connected' : 'Chrome & Edge'}
+                  </span>
+                </div>
+
+                {bridgeConnected && bridgePrinters.length > 0 ? (
+                  <div className="space-y-2 text-xs">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Receipt Printer (80mm)</label>
+                      <select
+                        value={bridgeReceiptPrinter}
+                        onChange={(e) => {
+                          setBridgeReceiptPrinter(e.target.value);
+                          window.localStorage.setItem('stackies:receipt_printer', e.target.value);
+                        }}
+                        className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                      >
+                        <option value="">Default Windows Printer</option>
+                        {bridgePrinters.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Sticker Printer (50×30mm)</label>
+                      <select
+                        value={bridgeStickerPrinter}
+                        onChange={(e) => {
+                          setBridgeStickerPrinter(e.target.value);
+                          window.localStorage.setItem('stackies:sticker_printer', e.target.value);
+                        }}
+                        className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                      >
+                        <option value="">Default Windows Printer</option>
+                        {bridgePrinters.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      Creates the <strong>Stackies</strong> web app on your <strong>Desktop</strong> &amp; <strong>Windows Startup</strong> (using Chrome or Edge) with 100% silent printing enabled.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const posUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
+                        const bat = [
+                          '@echo off',
+                          'set "BROWSER=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+                          'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+                          'powershell -NoProfile -Command "$ws=New-Object -COM WScript.Shell; foreach($f in @(\'Desktop\',\'Startup\')){$p=Join-Path ([Environment]::GetFolderPath($f)) \'Stackies.lnk\'; $s=$ws.CreateShortcut($p); $s.TargetPath=\'%BROWSER%\'; $s.Arguments=\'--kiosk-printing --app=' + posUrl + '\'; $s.Save()}"',
+                          'echo Stackies app shortcut created on Desktop and Startup!',
+                          'pause',
+                        ].join('\r\n');
+                        const blob = new Blob([bat], { type: 'application/bat' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'Stackies-Setup.bat';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                    >
+                      Download Stackies App (Windows)
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Direct USB / Android OTG</span>
+                  <span className="text-[11px] text-slate-500">{usbPrinterLabel || 'Not paired'}</span>
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  Connect your thermal receipt printer via USB OTG cable for silent printing on Android.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleConnectPrinterClick()}
+                  className="w-full rounded-xl bg-brand-blue py-2.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                >
+                  {usbPrinterLabel ? 'Reconnect USB Printer' : 'Pair USB Printer'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
