@@ -4056,11 +4056,8 @@ export function RetailPointOfSale({
                       type="button"
                       onClick={() => {
                         setVbsDownloadState('downloading');
-                        const rawUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
-                        const posUrl = rawUrl.includes('kiosk=1')
-                          ? rawUrl
-                          : `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}kiosk=1`;
                         const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://stackies.stack37.com';
+                        const posUrl = `${originUrl}/?kiosk=1`;
                         const psCmd = `try { $appDir=Join-Path $env:LOCALAPPDATA 'StackiesApp'; if(!(Test-Path $appDir)){New-Item -ItemType Directory -Path $appDir|Out-Null}; $b=@("$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe","\${env:ProgramFiles(x86)}\\Google\\Chrome\\Application\\chrome.exe","\${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe","$env:ProgramFiles\\Microsoft\\Edge\\Application\\msedge.exe")|Where-Object{Test-Path $_}|Select-Object -First 1; if(-not $b){exit}; try{Invoke-WebRequest -Uri '${originUrl}/icon.png' -OutFile (Join-Path $appDir 'stackies.png') -UseBasicParsing; $png=[System.IO.File]::ReadAllBytes((Join-Path $appDir 'stackies.png')); $ms=New-Object System.IO.MemoryStream; $bw=New-Object System.IO.BinaryWriter($ms); $bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]1); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([uint16]1); $bw.Write([uint16]32); $bw.Write([uint32]$png.Length); $bw.Write([uint32]22); $bw.Write($png); [System.IO.File]::WriteAllBytes((Join-Path $appDir 'stackies-v2.ico'), $ms.ToArray())}catch{}; $ws=New-Object -COM WScript.Shell; $ico=Join-Path $appDir 'stackies-v2.ico'; $args="--kiosk --kiosk-printing --user-data-dir=\`"$appDir\`" ${posUrl}"; foreach($f in @('Desktop','Startup')){$p=Join-Path ([Environment]::GetFolderPath($f)) 'Stackies.lnk'; $s=$ws.CreateShortcut($p); $s.TargetPath=$b; $s.Arguments=$args; $s.WindowStyle=3; if(Test-Path $ico){$s.IconLocation=$ico}; $s.Save()}; Start-Process -FilePath $b -ArgumentList $args } catch {}`;
                         const utf16Bytes = new Uint8Array(psCmd.length * 2);
                         for (let i = 0; i < psCmd.length; i++) {
