@@ -1048,10 +1048,16 @@ export function RetailLiveWorkspace({
                     doc.write(`<!DOCTYPE html><html><head><style>@page{size:50mm 30mm;margin:0;}body{margin:0;padding:0;background:#fff;}</style></head><body>${labelHtml.repeat(count)}</body></html>`);
                     doc.close();
                     setTimeout(() => {
-                      iframe.contentWindow?.focus();
-                      iframe.contentWindow?.print();
-                      setTimeout(() => iframe.remove(), 1500);
-                    }, 250);
+                      const win = iframe.contentWindow;
+                      if (!win) return;
+                      const cleanup = () => {
+                        if (iframe.parentNode) iframe.remove();
+                      };
+                      win.addEventListener('afterprint', cleanup, { once: true });
+                      win.focus();
+                      win.print();
+                      setTimeout(cleanup, 60000);
+                    }, 300);
                   }}
                   className="rounded-lg bg-brand-blue px-4 py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-40 cursor-pointer"
                 >
