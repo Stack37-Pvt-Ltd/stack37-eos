@@ -3809,43 +3809,75 @@ export function RetailPointOfSale({
                 </button>
               </div>
 
-              {!includeCustomer && (
-                <div className="space-y-1.5">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                    <input
-                      type="search"
-                      autoFocus
-                      placeholder="Search customer by phone or name..."
-                      value={customerSearchQuery}
-                      onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                      className="min-h-9 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
-                    />
-                  </div>
-                  {customerSearchQuery.trim().length > 0 && customerSearchResults.length > 0 && (
-                    <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
-                      {customerSearchResults.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => {
-                            setCustomerName(c.name);
-                            setCustomerPhone(c.phone || '');
-                            setIncludeCustomer(true);
-                            setCustomerSearchQuery('');
-                          }}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-sky-50 cursor-pointer"
-                        >
-                          <span className="font-semibold text-slate-900">
-                            {c.name} {c.phone ? `(${c.phone})` : ''}
-                          </span>
-                          <span className="text-[11px] font-semibold text-brand-blue">Select ✓</span>
-                        </button>
-                      ))}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                <p className="text-[11px] font-bold text-slate-700">Registered Customer</p>
+                {includeCustomer ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200 bg-white px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{customerName}</p>
+                      {customerPhone && <p className="text-[11px] text-slate-500">{customerPhone}</p>}
                     </div>
-                  )}
-                </div>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIncludeCustomer(false);
+                        setCustomerName('');
+                        setCustomerPhone('');
+                        setCustomerSearchQuery('');
+                      }}
+                      className="shrink-0 text-[11px] font-semibold text-brand-blue hover:underline cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <input
+                        type="tel"
+                        autoFocus
+                        placeholder="Type phone number..."
+                        value={customerSearchQuery}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomerSearchQuery(val);
+                          setCustomerPhone(val);
+                        }}
+                        className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
+                      />
+                    </div>
+                    {customerSearchQuery.trim().length > 0 && (
+                      customerSearchBusy ? (
+                        <p className="text-xs text-slate-500">Searching...</p>
+                      ) : customerSearchResults.length > 0 ? (
+                        <div className="max-h-28 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">
+                          {customerSearchResults.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomerName(c.name);
+                                setCustomerPhone(c.phone || '');
+                                setIncludeCustomer(true);
+                                setCustomerSearchQuery('');
+                              }}
+                              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-sky-50 cursor-pointer"
+                            >
+                              <span className="font-semibold text-slate-900">
+                                {c.name} {c.phone ? `(${c.phone})` : ''}
+                              </span>
+                              <span className="text-[11px] font-semibold text-brand-blue">Select ✓</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">No matching customer found.</p>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
