@@ -4023,8 +4023,8 @@ export function RetailPointOfSale({
                           'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
                           'if not exist "%BROWSER%" set "BROWSER=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
                           `powershell -NoProfile -Command "try { Invoke-WebRequest -Uri '${originUrl}/favicon.ico' -OutFile '%APPDIR%\\stackies.ico' -UseBasicParsing } catch {}; $ws=New-Object -COM WScript.Shell; foreach($f in @('Desktop','Startup')){$p=Join-Path ([Environment]::GetFolderPath($f)) 'Stackies.lnk'; $s=$ws.CreateShortcut($p); $s.TargetPath='%BROWSER%'; $s.Arguments='--kiosk-printing --start-maximized --user-data-dir=\"%APPDIR%\" --app=${posUrl}'; $s.WindowStyle=3; if(Test-Path '%APPDIR%\\stackies.ico'){$s.IconLocation='%APPDIR%\\stackies.ico'}; $s.Save()}"`,
-                          'echo Stackies app shortcut created on Desktop and Startup!',
-                          'pause',
+                          'ie4uinit.exe -show >nul 2>&1',
+                          'exit',
                         ].join('\r\n');
                         const blob = new Blob([bat], { type: 'application/bat' });
                         const url = URL.createObjectURL(blob);
