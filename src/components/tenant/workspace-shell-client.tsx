@@ -255,6 +255,20 @@ export function WorkspaceShellClient({
             >
               {isDarkMode ? <Sun className="w-4 h-4" strokeWidth={1.5} /> : <Moon className="w-4 h-4" strokeWidth={1.5} />}
             </button>
+            <a
+              href="mailto:support@stack37.com"
+              title="Help"
+              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
+            >
+              <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+            </a>
+            <div
+              onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}
+              className={`${collapsed ? '[&_span]:hidden' : ''} [&_button]:h-8 [&_button]:w-8 [&_button]:p-0 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center`}
+              title="Sign out"
+            >
+              {accountActions}
+            </div>
             {isKioskMode ? (
               <button
                 type="button"
@@ -275,20 +289,6 @@ export function WorkspaceShellClient({
                 {isFullscreen ? <Minimize2 className="w-4 h-4" strokeWidth={1.5} /> : <Maximize2 className="w-4 h-4" strokeWidth={1.5} />}
               </button>
             )}
-            <a
-              href="mailto:support@stack37.com"
-              title="Help"
-              className="w-8 h-8 rounded-lg border border-sky-100 bg-white text-slate-600 hover:bg-sky-50 inline-flex items-center justify-center shrink-0"
-            >
-              <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
-            </a>
-            <div
-              onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}
-              className={collapsed ? '[&_span]:hidden' : ''}
-              title="Sign out"
-            >
-              {accountActions}
-            </div>
           </div>
 
           <div className={`flex items-center gap-2.5 px-2 py-1 ${collapsed ? 'justify-center' : ''}`}>
