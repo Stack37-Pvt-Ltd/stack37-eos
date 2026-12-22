@@ -737,7 +737,7 @@ export function RetailPointOfSale({
   const [priceCheckQuery, setPriceCheckQuery] = React.useState('');
   const [priceCheckResult, setPriceCheckResult] = React.useState<Product | null>(null);
 
-  const [middlePanelTab, setMiddlePanelTab] = React.useState<'bills' | 'customers'>('bills');
+  const [middlePanelTab, setMiddlePanelTab] = React.useState<'bills' | 'customers'>('customers');
   const [confirmClearOpen, setConfirmClearOpen] = React.useState(false);
   const [recentCustomersList, setRecentCustomersList] = React.useState<
     Array<{ id: string; name: string; phone: string | null; lastPurchaseAt?: string | null; loyaltyPoints?: number | null }>
@@ -966,18 +966,6 @@ export function RetailPointOfSale({
     const t = window.setTimeout(() => setFlashLineId(null), 900);
     return () => window.clearTimeout(t);
   }, [cartLines]);
-
-  const prevCartLenRef = React.useRef(0);
-  React.useEffect(() => {
-    const prev = prevCartLenRef.current;
-    const cur = cartLines.length;
-    if (prev === 0 && cur > 0) {
-      setMiddlePanelTab('customers');
-    } else if (prev > 0 && cur === 0) {
-      setMiddlePanelTab('bills');
-    }
-    prevCartLenRef.current = cur;
-  }, [cartLines.length]);
 
   React.useEffect(() => {
     if (!showCustomerModal || includeCustomer) return;
@@ -2593,7 +2581,19 @@ export function RetailPointOfSale({
                         <div className="text-xs text-slate-500 truncate">
                           {c.phone || 'No phone'}
                           {c.lastPurchaseAt
-                            ? ` · ${new Date(c.lastPurchaseAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+                            ? (() => {
+                                const d = new Date(c.lastPurchaseAt);
+                                const now = new Date();
+                                const isToday =
+                                  d.getFullYear() === now.getFullYear() &&
+                                  d.getMonth() === now.getMonth() &&
+                                  d.getDate() === now.getDate();
+                                return ` · ${
+                                  isToday
+                                    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                    : d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+                                }`;
+                              })()
                             : ''}
                           {c.loyaltyPoints != null ? (
                             <span className="ml-1.5 font-semibold text-sky-600">
