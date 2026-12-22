@@ -155,5 +155,4 @@ export function LoginForm() {
       </Card>
     </>
   );
-  );
 }
