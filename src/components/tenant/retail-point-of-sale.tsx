@@ -527,6 +527,11 @@ export function RetailPointOfSale({
   const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
   const [activeSplitRowIdx, setActiveSplitRowIdx] = React.useState(0);
   const [showRefundModal, setShowRefundModal] = React.useState(false);
+  const [showStackiesPrintersModal, setShowStackiesPrintersModal] = React.useState(false);
+  const [bridgeConnected, setBridgeConnected] = React.useState(false);
+  const [bridgePrinters, setBridgePrinters] = React.useState<string[]>([]);
+  const [bridgeReceiptPrinter, setBridgeReceiptPrinter] = React.useState('');
+  const [bridgeStickerPrinter, setBridgeStickerPrinter] = React.useState('');
   const [refundStep, setRefundStep] = React.useState<'pin' | 'refund'>('pin');
   const [refundPin, setRefundPin] = React.useState('');
   const [refundPinError, setRefundPinError] = React.useState<string | null>(null);
@@ -2269,24 +2274,41 @@ export function RetailPointOfSale({
 
                 <button
                   type="button"
-                  onClick={() => void handleConnectPrinterClick()}
-                  title={usbStatusHint || usbPrinterLabel || 'Connect USB Thermal Printer'}
+                  onClick={() => {
+                    setShowStackiesPrintersModal(true);
+                    if (typeof window !== 'undefined') {
+                      setBridgeReceiptPrinter(window.localStorage.getItem('stackies:receipt_printer') || '');
+                      setBridgeStickerPrinter(window.localStorage.getItem('stackies:sticker_printer') || '');
+                    }
+                    fetch('http://127.0.0.1:19100/printers')
+                      .then((r) => (r.ok ? r.json() : null))
+                      .then((data) => {
+                        if (Array.isArray(data?.printers)) {
+                          setBridgeConnected(true);
+                          setBridgePrinters(data.printers);
+                        } else {
+                          setBridgeConnected(false);
+                        }
+                      })
+                      .catch(() => setBridgeConnected(false));
+                  }}
+                  title={usbStatusHint || usbPrinterLabel || 'Stackies Printers'}
                   className={`flex flex-col justify-between rounded-xl border p-3.5 min-h-[116px] text-left cursor-pointer transition ${
-                    usbPrinterLabel
+                    usbPrinterLabel || bridgeConnected
                       ? 'border-sky-300 bg-sky-50/90 hover:bg-sky-100/80'
                       : 'border-slate-200 bg-white hover:bg-sky-50/60 hover:border-sky-300'
                   }`}
                 >
                   <Printer
-                    className={`w-5 h-5 ${usbPrinterLabel ? 'text-brand-blue' : 'text-slate-800'}`}
+                    className={`w-5 h-5 ${usbPrinterLabel || bridgeConnected ? 'text-brand-blue' : 'text-slate-800'}`}
                     strokeWidth={1.6}
                   />
                   <div>
-                    <div className={`text-xs font-semibold ${usbPrinterLabel ? 'text-sky-950' : 'text-slate-900'}`}>
-                      {usbPrinterLabel ? 'Printer Ready' : 'Printer'}
+                    <div className={`text-xs font-semibold ${usbPrinterLabel || bridgeConnected ? 'text-sky-950' : 'text-slate-900'}`}>
+                      {usbPrinterLabel || bridgeConnected ? 'Printer Ready' : 'Stackies Printers'}
                     </div>
-                    <div className={`text-[10px] truncate ${usbPrinterLabel ? 'text-sky-700' : 'text-slate-500'}`}>
-                      {usbStatusHint || usbPrinterLabel || 'Tap to pair'}
+                    <div className={`text-[10px] truncate ${usbPrinterLabel || bridgeConnected ? 'text-sky-700' : 'text-slate-500'}`}>
+                      {bridgeConnected ? 'Stackies Bridge' : usbStatusHint || usbPrinterLabel || 'Setup & silent print'}
                     </div>
                   </div>
                 </button>
@@ -3892,6 +3914,131 @@ export function RetailPointOfSale({
           </form>
         </div>
       </section>
+
+      {showStackiesPrintersModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setShowStackiesPrintersModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                  <Printer className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Stackies Printers</h3>
+                  <p className="text-[11px] text-slate-500">Silent printing for receipts &amp; 50×30mm stickers</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStackiesPrintersModal(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">Windows Silent Print</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    bridgeConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {bridgeConnected ? 'Bridge Connected' : '1-Click Setup'}
+                </span>
+              </div>
+
+              {bridgeConnected && bridgePrinters.length > 0 ? (
+                <div className="space-y-2 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Receipt Printer (80mm)</label>
+                    <select
+                      value={bridgeReceiptPrinter}
+                      onChange={(e) => {
+                        setBridgeReceiptPrinter(e.target.value);
+                        window.localStorage.setItem('stackies:receipt_printer', e.target.value);
+                      }}
+                      className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    >
+                      <option value="">Default Windows Printer</option>
+                      {bridgePrinters.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Sticker Printer (50×30mm)</label>
+                    <select
+                      value={bridgeStickerPrinter}
+                      onChange={(e) => {
+                        setBridgeStickerPrinter(e.target.value);
+                        window.localStorage.setItem('stackies:sticker_printer', e.target.value);
+                      }}
+                      className="min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-brand-blue"
+                    >
+                      <option value="">Default Windows Printer</option>
+                      {bridgePrinters.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-[11px] text-slate-600">
+                    Download &amp; run once on Windows 10/11 to create a <strong>Stackies POS (Silent Print)</strong> shortcut that prints directly without popups.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const posUrl = typeof window !== 'undefined' ? window.location.href : 'https://stackies.stack37.com';
+                      const bat = [
+                        '@echo off',
+                        'set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+                        'if not exist "%CHROME%" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+                        'powershell -NoProfile -Command "$s=(New-Object -COM WScript.Shell).CreateShortcut(\'$env:USERPROFILE\\Desktop\\Stackies POS (Silent Print).lnk\');$s.TargetPath=\'%CHROME%\';$s.Arguments=\'--kiosk-printing --app=' + posUrl + '\';$s.Save()"',
+                        'echo Created Desktop shortcut: Stackies POS (Silent Print)',
+                        'pause',
+                      ].join('\r\n');
+                      const blob = new Blob([bat], { type: 'application/bat' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'Stackies-Printers-Setup.bat';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="w-full rounded-xl bg-brand-blue py-2 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                  >
+                    Download Stackies Printers (Windows)
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">Direct USB / Android OTG</span>
+                <span className="text-[11px] text-slate-500">{usbPrinterLabel || 'Not paired'}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleConnectPrinterClick()}
+                className="w-full rounded-xl border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {usbPrinterLabel ? 'Reconnect USB Printer' : 'Pair USB Printer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showRefundModal && (() => {
         const discountRatio =
