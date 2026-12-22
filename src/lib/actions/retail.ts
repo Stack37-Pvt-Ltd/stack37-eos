@@ -140,7 +140,6 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     };
   }
 
-  await revalidateRetailPaths(supabase, organizationId);
   return { success: true, data: data as RetailActionResult['data'] & {
     saleId: string; receiptNumber: string; itemCount: number; subtotal: number; discountPercent: number; discountAmount: number; taxTotal: number;
     total: number; paymentMethod: 'cash' | 'external_card' | 'uber' | 'pickme' | 'mixed';
@@ -1070,6 +1069,5 @@ export async function processRetailRefundAction(input: {
     return { success: false, error: error.message || 'Could not process refund.' };
   }
 
-  await revalidateRetailPaths(supabase, input.organizationId);
   return { success: true, data: data as any };
 }
