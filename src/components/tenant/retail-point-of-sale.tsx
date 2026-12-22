@@ -525,6 +525,7 @@ export function RetailPointOfSale({
   const [showXReportModal, setShowXReportModal] = React.useState(false);
   const [showHeldBillsModal, setShowHeldBillsModal] = React.useState(false);
   const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
+  const [activeSplitRowIdx, setActiveSplitRowIdx] = React.useState(0);
   const [autoApplyLoyaltyCredit, setAutoApplyLoyaltyCredit] = React.useState(false);
   const [attachedCustomerLoyaltyPoints, setAttachedCustomerLoyaltyPoints] = React.useState<number | null>(null);
   const [attachedCustomerIsNew, setAttachedCustomerIsNew] = React.useState(false);
@@ -3153,6 +3154,23 @@ export function RetailPointOfSale({
                           {managerPinError && (
                             <p className="text-xs text-rose-600">{managerPinError}</p>
                           )}
+                          <div className="grid grid-cols-3 gap-1.5 pt-1">
+                            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key) => (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => {
+                                  setManagerPinError(null);
+                                  if (key === 'C') setManagerPinInput('');
+                                  else if (key === '⌫') setManagerPinInput((prev) => prev.slice(0, -1));
+                                  else setManagerPinInput((prev) => prev + key);
+                                }}
+                                className="h-9 rounded-lg border border-amber-200 bg-white text-xs font-bold text-slate-800 hover:bg-amber-100/60 active:scale-95 transition cursor-pointer"
+                              >
+                                {key}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -3466,6 +3484,7 @@ export function RetailPointOfSale({
                               step="0.01"
                               placeholder="0.00"
                               value={row.amount}
+                              onFocus={() => setActiveSplitRowIdx(idx)}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setSplitRows((prev) => {
@@ -3629,6 +3648,43 @@ export function RetailPointOfSale({
                       )}
 
                       {splitError && <p className="text-xs text-rose-600">{splitError}</p>}
+
+                      <div className="grid grid-cols-4 gap-1.5 pt-1">
+                        {['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '.', '0', '00'].map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => {
+                              const targetIdx = Math.min(activeSplitRowIdx, splitRows.length - 1);
+                              const curVal = splitRows[targetIdx]?.amount || '';
+                              let nextVal = curVal;
+                              if (key === 'C') nextVal = '';
+                              else if (key === '⌫') nextVal = curVal.slice(0, -1);
+                              else if (key === '.') {
+                                if (!curVal.includes('.')) nextVal = (curVal || '0') + '.';
+                              } else {
+                                nextVal = curVal + key;
+                              }
+                              setSplitRows((prev) => {
+                                const updated = prev.map((r, i) => (i === targetIdx ? { ...r, amount: nextVal } : r));
+                                if (updated.length === 2 && targetIdx === 0) {
+                                  const n = Number(nextVal);
+                                  if (Number.isFinite(n) && n >= 0 && n <= discount.total) {
+                                    updated[1] = { ...updated[1], amount: (discount.total - n).toFixed(2) };
+                                  }
+                                }
+                                return updated;
+                              });
+                              setSplitError(null);
+                            }}
+                            className={`h-9 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-200 active:scale-95 transition cursor-pointer ${
+                              key === '0' ? 'col-span-2' : ''
+                            }`}
+                          >
+                            {key}
+                          </button>
+                        ))}
+                      </div>
 
                       <div className="flex justify-end gap-2 pt-1">
                         <button
@@ -3846,6 +3902,25 @@ export function RetailPointOfSale({
                         }}
                         className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
                       />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            let next = customerSearchQuery;
+                            if (key === 'C') next = '';
+                            else if (key === '⌫') next = next.slice(0, -1);
+                            else next = next + key;
+                            setCustomerSearchQuery(next);
+                            setCustomerPhone(next);
+                          }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-200 active:scale-95 transition cursor-pointer"
+                        >
+                          {key}
+                        </button>
+                      ))}
                     </div>
                     {customerSearchQuery.trim().length > 0 && (
                       customerSearchBusy ? (
@@ -4498,6 +4573,25 @@ export function RetailPointOfSale({
                         }}
                         className="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none focus:border-brand-blue"
                       />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            let next = customerSearchQuery;
+                            if (key === 'C') next = '';
+                            else if (key === '⌫') next = next.slice(0, -1);
+                            else next = next + key;
+                            setCustomerSearchQuery(next);
+                            setCustomerPhone(next);
+                          }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 hover:bg-sky-50 hover:border-sky-200 active:scale-95 transition cursor-pointer"
+                        >
+                          {key}
+                        </button>
+                      ))}
                     </div>
 
                     {customerSearchQuery.trim().length > 0 && (
