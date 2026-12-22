@@ -392,15 +392,27 @@ export function WorkspaceShellClient({
                 </button>
               </div>
             )}
+            <a
+              href="mailto:support@stack37.com"
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB] whitespace-nowrap"
+            >
+              <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Help</span>
+            </a>
+            <div
+              onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}
+              className="[&_button]:h-8 [&_button]:whitespace-nowrap [&_button]:px-2.5"
+            >
+              {accountActions}
+            </div>
             {isKioskMode ? (
               <button
                 type="button"
                 onClick={() => setShowExitConfirm(true)}
                 title="Exit Stackies"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-rose-200 bg-rose-50/70 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+                className="inline-flex items-center justify-center h-8 w-8 rounded-[6px] border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 transition cursor-pointer shrink-0"
               >
                 <Power className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span className="hidden sm:inline">Exit App</span>
               </button>
             ) : (
               <button
@@ -408,7 +420,7 @@ export function WorkspaceShellClient({
                 data-fs-toggle="true"
                 onClick={() => void toggleFullscreen()}
                 title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB] whitespace-nowrap"
               >
                 {isFullscreen ? (
                   <>
@@ -423,16 +435,6 @@ export function WorkspaceShellClient({
                 )}
               </button>
             )}
-            <a
-              href="mailto:support@stack37.com"
-              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] border border-[#E5E7EB] text-xs font-medium text-slate-600 hover:bg-[#F9FAFB]"
-            >
-              <HelpCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Help</span>
-            </a>
-            <div onClick={() => window.sessionStorage.removeItem('stackies_fs_done')}>
-              {accountActions}
-            </div>
           </div>
         </header>
 
