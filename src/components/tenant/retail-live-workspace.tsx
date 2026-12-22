@@ -1055,6 +1055,7 @@ export function RetailLiveWorkspace({
                       if (!win) return;
                       const cleanup = () => {
                         if (iframe.parentNode) iframe.remove();
+                        window.focus();
                       };
                       win.addEventListener('afterprint', cleanup, { once: true });
                       win.focus();
