@@ -187,6 +187,16 @@ export function RetailPointOfSale({
         }
       }
       setBasket(nextBasket);
+      if (res.sale.customer_name) setCustomerName(res.sale.customer_name);
+      if (res.sale.customer_phone) setCustomerPhone(res.sale.customer_phone);
+      if (res.sale.tenders && res.sale.tenders.length > 0) {
+        setTenders(
+          res.sale.tenders.map((t) => ({
+            method: t.payment_method as any,
+            amount: String(t.amount),
+          }))
+        );
+      }
       setEditingSale({ id: res.sale.id, receiptNumber: res.sale.receipt_number });
     });
     return () => {
