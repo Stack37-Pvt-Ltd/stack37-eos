@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AlertTriangle, BarChart3, Clock, CreditCard, DollarSign, Download, Package, TrendingUp, Users } from 'lucide-react';
 import { getReportsFingerprintAction, getRetailReportAction, type RetailReportData } from '../../lib/actions/reports';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 
 type PresetKey =
   | '15m'
@@ -173,6 +174,10 @@ export function RetailReportsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId]);
 
+  useOrgRealtimeSync(organizationId, branchId, () => {
+    void loadPreset(preset, customFrom, customTo);
+  });
+
   async function loadPreset(nextPreset: PresetKey, fromVal = customFrom, toVal = customTo) {
     const seq = ++fetchSeqRef.current;
     setPreset(nextPreset);
@@ -193,7 +198,7 @@ export function RetailReportsView({
       setReport(enriched);
       const liveFp = await getReportsFingerprintAction(organizationId);
       if (seq !== fetchSeqRef.current) return;
-      const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
+      const fpStr = `${liveFp.count}:${liveFp.completedCount}:${liveFp.latestCreatedAt || ''}:${liveFp.latestVoidedAt || ''}`;
       if (liveFp.count >= 0 && cached.fp === fpStr) {
         setLoading(false);
         return; // Zero egress: nothing changed on server
@@ -212,7 +217,7 @@ export function RetailReportsView({
         if (seq === fetchSeqRef.current) {
           setReport(enriched);
         }
-        const fpStr = `${liveFp.count}:${liveFp.latestCreatedAt || ''}`;
+        const fpStr = `${liveFp.count}:${liveFp.completedCount}:${liveFp.latestCreatedAt || ''}:${liveFp.latestVoidedAt || ''}`;
         await idbSet(cacheKey, { fp: fpStr, data: enriched });
         await idbSet(fpKey, fpStr);
       }

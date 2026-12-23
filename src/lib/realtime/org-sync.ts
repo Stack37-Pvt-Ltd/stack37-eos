@@ -49,7 +49,11 @@ export async function broadcastOrgSync(organizationId: string, event: OrgSyncEve
  * Subscribes to the organization's Supabase Realtime Broadcast channel and
  * upserts only the changed rows into Dexie.js.
  */
-export function useOrgRealtimeSync(organizationId: string, branchId?: string | null) {
+export function useOrgRealtimeSync(
+  organizationId: string,
+  branchId?: string | null,
+  onSaleChanged?: () => void
+) {
   React.useEffect(() => {
     if (!organizationId || typeof window === 'undefined' || !stackiesDb) return;
     const supabase = createClient();
@@ -116,6 +120,7 @@ export function useOrgRealtimeSync(organizationId: string, branchId?: string | n
           customer_name: cust?.name || null,
           created_at: data.created_at,
         });
+        onSaleChanged?.();
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {

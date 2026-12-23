@@ -36,14 +36,19 @@ export type RetailReportData = {
 
 export async function getReportsFingerprintAction(
   organizationId: string
-): Promise<{ count: number; latestCreatedAt: string | null }> {
+): Promise<{ count: number; completedCount: number; latestCreatedAt: string | null; latestVoidedAt: string | null }> {
   try {
     const supabase = await createClient();
-    const [{ count }, { data: latest }] = await Promise.all([
+    const [{ count }, { count: completedCount }, { data: latest }, { data: latestVoided }] = await Promise.all([
       supabase
         .from('retail_sales')
         .select('id', { count: 'exact', head: true })
         .eq('organization_id', organizationId),
+      supabase
+        .from('retail_sales')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', organizationId)
+        .eq('status', 'completed'),
       supabase
         .from('retail_sales')
         .select('created_at')
@@ -51,13 +56,23 @@ export async function getReportsFingerprintAction(
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from('retail_sales')
+        .select('voided_at')
+        .eq('organization_id', organizationId)
+        .not('voided_at', 'is', null)
+        .order('voided_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
     return {
       count: count ?? 0,
+      completedCount: completedCount ?? 0,
       latestCreatedAt: (latest as { created_at?: string } | null)?.created_at ?? null,
+      latestVoidedAt: (latestVoided as { voided_at?: string } | null)?.voided_at ?? null,
     };
   } catch {
-    return { count: -1, latestCreatedAt: null };
+    return { count: -1, completedCount: -1, latestCreatedAt: null, latestVoidedAt: null };
   }
 }
 

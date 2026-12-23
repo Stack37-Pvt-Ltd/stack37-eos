@@ -14,7 +14,7 @@ import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe }
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 import { getDailySalesDeltaAction } from '../../lib/actions/sales-delta';
-import { broadcastOrgSync } from '../../lib/realtime/org-sync';
+import { broadcastOrgSync, useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 import { RefreshCw } from 'lucide-react';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
@@ -222,6 +222,10 @@ export function DailySalesLog({
   React.useEffect(() => {
     void loadDateSales(initialDate, initialBranchId, false);
   }, [initialDate, initialBranchId, loadDateSales]);
+
+  useOrgRealtimeSync(organizationId || '', selectedBranchId, () => {
+    void loadDateSales(selectedDate, selectedBranchId, true);
+  });
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);
