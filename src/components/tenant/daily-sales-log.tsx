@@ -13,6 +13,7 @@ import {
 import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe } from '../../lib/hardware/escpos-bridge';
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { stackiesDb } from '../../lib/db/dexie';
 import { getDailySalesDeltaAction } from '../../lib/actions/sales-delta';
 import { broadcastOrgSync, useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 import { RefreshCw } from 'lucide-react';
@@ -1102,6 +1103,9 @@ export function DailySalesLog({
                   if (organizationId) {
                     void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: voidTarget.id });
                     if (res.productIds && res.productIds.length > 0) {
+                      if (stackiesDb) {
+                        void stackiesDb.inventory_balances.where('product_id').anyOf(res.productIds).delete();
+                      }
                       void broadcastOrgSync(organizationId, { type: 'stock:updated', productIds: res.productIds });
                     }
                     if (res.customerId) {

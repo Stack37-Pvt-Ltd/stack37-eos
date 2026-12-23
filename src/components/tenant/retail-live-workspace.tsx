@@ -104,6 +104,7 @@ export function RetailLiveWorkspace({
   hideTabSwitcher?: boolean;
 }) {
   const router = useRouter();
+  const mountedAtRef = React.useRef(Date.now());
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
   useOrgRealtimeSync(organizationId, branchId);
   const liveBalances = useLiveQuery(
@@ -117,7 +118,13 @@ export function RetailLiveWorkspace({
   React.useEffect(() => {
     if (!liveBalances || liveBalances.length === 0) return;
     const qtyById = new Map<string, number>();
-    for (const b of liveBalances) qtyById.set(b.product_id, b.quantity);
+    for (const b of liveBalances) {
+      const updatedMs = Date.parse(b.updated_at || '');
+      if (!Number.isNaN(updatedMs) && updatedMs >= mountedAtRef.current - 2000) {
+        qtyById.set(b.product_id, b.quantity);
+      }
+    }
+    if (qtyById.size === 0) return;
     setProducts((prev) =>
       prev.map((p) => (qtyById.has(p.id) ? { ...p, stock_quantity: qtyById.get(p.id)! } : p))
     );
