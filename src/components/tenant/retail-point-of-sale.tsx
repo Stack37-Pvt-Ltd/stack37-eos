@@ -4975,24 +4975,23 @@ export function RetailPointOfSale({
                       if (s.editedInvoices.length > 0) {
                         summaryLines.push({ name: `Edited: ${s.editedInvoices.join(', ')}`, quantity: 1, unitPrice: 0, lineTotal: 0 });
                       }
-                      void printThermalReceiptIframe(
-                        buildSaleReceiptPayload({
-                          organizationId,
-                          storeName: organizationName,
-                          branchName,
-                          currency,
-                          receiptNumber: `CLOSE-SHIFT (${s.date})`,
-                          createdAt: new Date().toISOString(),
-                          lines: summaryLines,
-                          subtotal: s.totalSales,
-                          discountAmount: 0,
-                          total: s.totalSales,
-                          paymentMethod: 'cash',
-                          tenders: [{ method: 'cash', amount: s.totalSales }],
-                          paperWidth: 80,
-                          isReport: true,
-                        } as any)
-                      );
+                      const closePayload = buildSaleReceiptPayload({
+                        organizationId,
+                        storeName: organizationName,
+                        branchName,
+                        currency,
+                        receiptNumber: `CLOSE-SHIFT (${s.date})`,
+                        createdAt: new Date().toISOString(),
+                        lines: summaryLines,
+                        subtotal: s.totalSales,
+                        discountAmount: 0,
+                        total: s.totalSales,
+                        paymentMethod: 'cash',
+                        tenders: [{ method: 'cash', amount: s.totalSales }],
+                        paperWidth: 80,
+                      });
+                      (closePayload as any).isReport = true;
+                      void printThermalReceiptIframe(closePayload);
                       setShowCloseShiftModal(false);
                     }}
                     className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
@@ -5209,33 +5208,32 @@ export function RetailPointOfSale({
                       <button
                         type="button"
                         onClick={() => {
-                          void printThermalReceiptIframe(
-                            buildSaleReceiptPayload({
-                              organizationId,
-                              storeName: organizationName,
-                              branchName,
-                              currency,
-                              receiptNumber: `X-REPORT (${activeFilteredBills.length} active)`,
-                              createdAt: new Date().toISOString(),
-                              lines: filteredBills.map((b) => {
-                                const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
-                                const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
-                                return {
-                                  name: `${b.receipt_number} · ${b.shortMethod}${pts}${tag}`,
-                                  quantity: 1,
-                                  unitPrice: b.amount,
-                                  lineTotal: b.amount,
-                                };
-                              }),
-                              subtotal: filteredTotal,
-                              discountAmount: 0,
-                              total: filteredTotal,
-                              paymentMethod: 'cash',
-                              tenders: [{ method: 'cash', amount: filteredTotal }],
-                              paperWidth: 80,
-                              isReport: true,
-                            } as any)
-                          );
+                          const xPayload = buildSaleReceiptPayload({
+                            organizationId,
+                            storeName: organizationName,
+                            branchName,
+                            currency,
+                            receiptNumber: `X-REPORT (${activeFilteredBills.length} active)`,
+                            createdAt: new Date().toISOString(),
+                            lines: filteredBills.map((b) => {
+                              const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
+                              const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
+                              return {
+                                name: `${b.receipt_number} · ${b.shortMethod}${pts}${tag}`,
+                                quantity: 1,
+                                unitPrice: b.amount,
+                                lineTotal: b.amount,
+                              };
+                            }),
+                            subtotal: filteredTotal,
+                            discountAmount: 0,
+                            total: filteredTotal,
+                            paymentMethod: 'cash',
+                            tenders: [{ method: 'cash', amount: filteredTotal }],
+                            paperWidth: 80,
+                          });
+                          (xPayload as any).isReport = true;
+                          void printThermalReceiptIframe(xPayload);
                         }}
                         className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                       >
