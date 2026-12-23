@@ -363,3 +363,288 @@ export async function refundSaleItemsWithManagerPinAction(input: {
   }
   return { ok: true };
 }
+
+export type EditableSalePayload = {
+  id: string;
+  receipt_number: string;
+  branch_id: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  discount_amount: number;
+  loyalty_points_redeemed: number;
+  store_credit_used: number;
+  payment_method: string;
+  items: Array<{
+    product_id: string;
+    product_name: string;
+    sku: string | null;
+    quantity: number;
+    unit_price: number;
+    cost_price: number;
+  }>;
+  tenders: Array<{
+    payment_method: string;
+    amount: number;
+  }>;
+};
+
+export async function getSaleForEditAction(
+  organizationId: string,
+  saleId: string
+): Promise<{ sale?: EditableSalePayload; error?: string }> {
+  const admin = getStackiesAdminClient();
+  const { data, error } = await admin
+    .from('retail_sales')
+    .select(
+      'id, receipt_number, branch_id, customer_id, status, discount_amount, loyalty_points_redeemed, store_credit_used, payment_method, customers(name, phone), retail_sale_items(product_id, product_name, sku, quantity, unit_price, cost_price), retail_sale_tenders(payment_method, amount)'
+    )
+    .eq('organization_id', organizationId)
+    .eq('id', saleId)
+    .maybeSingle();
+
+  if (error || !data) return { error: error?.message || 'Sale not found.' };
+  if (data.status === 'voided') return { error: 'Cannot edit a voided invoice.' };
+
+  const cust = Array.isArray((data as any).customers) ? (data as any).customers[0] : (data as any).customers;
+  return {
+    sale: {
+      id: data.id,
+      receipt_number: data.receipt_number,
+      branch_id: data.branch_id ?? null,
+      customer_id: data.customer_id ?? null,
+      customer_name: cust?.name ?? null,
+      customer_phone: cust?.phone ?? null,
+      discount_amount: Number(data.discount_amount || 0),
+      loyalty_points_redeemed: Number(data.loyalty_points_redeemed || 0),
+      store_credit_used: Number(data.store_credit_used || 0),
+      payment_method: data.payment_method || 'cash',
+      items: Array.isArray((data as any).retail_sale_items)
+        ? (data as any).retail_sale_items.map((it: any) => ({
+            product_id: it.product_id,
+            product_name: it.product_name,
+            sku: it.sku ?? null,
+            quantity: Number(it.quantity || 0),
+            unit_price: Number(it.unit_price || 0),
+            cost_price: Number(it.cost_price || 0),
+          }))
+        : [],
+      tenders: Array.isArray((data as any).retail_sale_tenders)
+        ? (data as any).retail_sale_tenders.map((t: any) => ({
+            payment_method: t.payment_method,
+            amount: Number(t.amount || 0),
+          }))
+        : [],
+    },
+  };
+}
+
+export async function updateRetailSaleAction(input: {
+  organizationId: string;
+  tenantSlug?: string;
+  saleId: string;
+  customerId: string | null;
+  subtotal: number;
+  discountAmount: number;
+  loyaltyPointsRedeemed: number;
+  storeCreditUsed: number;
+  taxTotal: number;
+  total: number;
+  paymentMethod: string;
+  items: Array<{
+    productId: string;
+    productName: string;
+    sku?: string | null;
+    quantity: number;
+    unitPrice: number;
+    costPrice?: number;
+  }>;
+  tenders: Array<{ method: string; amount: number }>;
+}): Promise<{ ok: boolean; error?: string; productIds?: string[]; customerIds?: string[] }> {
+  if (!input.items.length) return { ok: false, error: 'Order must have at least one item.' };
+  if (!input.tenders.length) return { ok: false, error: 'At least one payment method is required.' };
+
+  const admin = getStackiesAdminClient();
+  const { data: origSale, error: origErr } = await admin
+    .from('retail_sales')
+    .select('id, organization_id, branch_id, status, customer_id, loyalty_points_redeemed, store_credit_used')
+    .eq('id', input.saleId)
+    .eq('organization_id', input.organizationId)
+    .single();
+
+  if (origErr || !origSale) return { ok: false, error: 'Original sale not found.' };
+  if (origSale.status === 'voided') return { ok: false, error: 'Cannot edit a voided invoice.' };
+
+  const { data: origItems } = await admin
+    .from('retail_sale_items')
+    .select('product_id, quantity')
+    .eq('sale_id', origSale.id);
+
+  // 1. Reconcile inventory delta (oldQty - newQty: positive = restock, negative = deduct)
+  const oldQtyByProd = new Map<string, number>();
+  for (const it of origItems || []) {
+    if (it.product_id) {
+      oldQtyByProd.set(it.product_id, (oldQtyByProd.get(it.product_id) || 0) + Number(it.quantity || 0));
+    }
+  }
+  const newQtyByProd = new Map<string, number>();
+  for (const it of input.items) {
+    if (it.productId) {
+      newQtyByProd.set(it.productId, (newQtyByProd.get(it.productId) || 0) + Number(it.quantity || 0));
+    }
+  }
+  const allProductIds = Array.from(new Set([...oldQtyByProd.keys(), ...newQtyByProd.keys()]));
+
+  if (origSale.branch_id) {
+    for (const productId of allProductIds) {
+      const delta = (oldQtyByProd.get(productId) || 0) - (newQtyByProd.get(productId) || 0);
+      if (delta === 0) continue;
+
+      const { data: bal } = await admin
+        .from('inventory_balances')
+        .select('quantity')
+        .eq('organization_id', input.organizationId)
+        .eq('branch_id', origSale.branch_id)
+        .eq('product_id', productId)
+        .maybeSingle();
+
+      if (bal) {
+        await admin
+          .from('inventory_balances')
+          .update({ quantity: Number(bal.quantity || 0) + delta, updated_at: new Date().toISOString() })
+          .eq('organization_id', input.organizationId)
+          .eq('branch_id', origSale.branch_id)
+          .eq('product_id', productId);
+      }
+
+      const { data: branchInv } = await admin
+        .from('branch_inventory')
+        .select('quantity')
+        .eq('branch_id', origSale.branch_id)
+        .eq('product_id', productId)
+        .maybeSingle();
+
+      if (branchInv) {
+        await admin
+          .from('branch_inventory')
+          .update({ quantity: Number(branchInv.quantity || 0) + delta })
+          .eq('branch_id', origSale.branch_id)
+          .eq('product_id', productId);
+      }
+    }
+  }
+
+  // 2. Reconcile customer loyalty points & store credit
+  const oldCustId = origSale.customer_id as string | null;
+  const newCustId = input.customerId;
+  const oldPoints = Number(origSale.loyalty_points_redeemed || 0);
+  const newPoints = Number(input.loyaltyPointsRedeemed || 0);
+  const oldCredit = Number(origSale.store_credit_used || 0);
+  const newCredit = Number(input.storeCreditUsed || 0);
+
+  if (oldCustId && oldCustId === newCustId) {
+    const ptsDelta = oldPoints - newPoints;
+    const creditDelta = oldCredit - newCredit;
+    if (ptsDelta !== 0 || creditDelta !== 0) {
+      const { data: cust } = await admin
+        .from('customers')
+        .select('loyalty_points, store_credit_balance')
+        .eq('id', oldCustId)
+        .maybeSingle();
+      if (cust) {
+        await admin
+          .from('customers')
+          .update({
+            loyalty_points: Math.max(0, Number(cust.loyalty_points || 0) + ptsDelta),
+            store_credit_balance: Math.max(0, Number((cust as any).store_credit_balance || 0) + creditDelta),
+          })
+          .eq('id', oldCustId);
+      }
+    }
+  } else {
+    if (oldCustId && (oldPoints !== 0 || oldCredit !== 0)) {
+      const { data: oldCust } = await admin
+        .from('customers')
+        .select('loyalty_points, store_credit_balance')
+        .eq('id', oldCustId)
+        .maybeSingle();
+      if (oldCust) {
+        await admin
+          .from('customers')
+          .update({
+            loyalty_points: Math.max(0, Number(oldCust.loyalty_points || 0) + oldPoints),
+            store_credit_balance: Math.max(0, Number((oldCust as any).store_credit_balance || 0) + oldCredit),
+          })
+          .eq('id', oldCustId);
+      }
+    }
+    if (newCustId && (newPoints !== 0 || newCredit !== 0)) {
+      const { data: newCust } = await admin
+        .from('customers')
+        .select('loyalty_points, store_credit_balance')
+        .eq('id', newCustId)
+        .maybeSingle();
+      if (newCust) {
+        await admin
+          .from('customers')
+          .update({
+            loyalty_points: Math.max(0, Number(newCust.loyalty_points || 0) - newPoints),
+            store_credit_balance: Math.max(0, Number((newCust as any).store_credit_balance || 0) - newCredit),
+          })
+          .eq('id', newCustId);
+      }
+    }
+  }
+
+  // 3. Update retail_sales, items, and tenders
+  const { error: updErr } = await admin
+    .from('retail_sales')
+    .update({
+      customer_id: newCustId,
+      subtotal: input.subtotal,
+      discount_amount: input.discountAmount,
+      loyalty_points_redeemed: newPoints,
+      store_credit_used: newCredit,
+      tax_total: input.taxTotal,
+      total: input.total,
+      payment_method: input.paymentMethod,
+      payment_edited_at: new Date().toISOString(),
+    })
+    .eq('id', origSale.id);
+
+  if (updErr) return { ok: false, error: updErr.message };
+
+  await admin.from('retail_sale_items').delete().eq('sale_id', origSale.id);
+  await admin.from('retail_sale_items').insert(
+    input.items.map((it) => ({
+      sale_id: origSale.id,
+      product_id: it.productId,
+      product_name: it.productName,
+      sku: it.sku || null,
+      quantity: it.quantity,
+      unit_price: it.unitPrice,
+      cost_price: it.costPrice ?? 0,
+      line_total: it.quantity * it.unitPrice,
+    }))
+  );
+
+  await admin.from('retail_sale_tenders').delete().eq('sale_id', origSale.id);
+  await admin.from('retail_sale_tenders').insert(
+    input.tenders.map((t) => ({
+      sale_id: origSale.id,
+      payment_method: t.method,
+      amount: t.amount,
+    }))
+  );
+
+  if (input.tenantSlug) {
+    const slug = encodeURIComponent(input.tenantSlug);
+    revalidatePath(`/w/${slug}/sales`);
+    revalidatePath(`/w/${slug}/inventory`);
+    revalidatePath(`/w/${slug}/reports`);
+    revalidatePath(`/w/${slug}/activity`);
+  }
+
+  const customerIds = Array.from(new Set([oldCustId, newCustId].filter((id): id is string => Boolean(id))));
+  return { ok: true, productIds: allProductIds, customerIds };
+}
