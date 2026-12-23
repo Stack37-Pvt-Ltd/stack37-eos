@@ -977,6 +977,14 @@ export function RetailPointOfSale({
 
   React.useEffect(() => {
     if (branchId && !initialMetrics) {
+      void broadcastOrgSync(organizationId, {
+        type: 'stock:updated',
+        productIds: (savedReceipt.lines || []).map((l) => l.productId).filter(Boolean),
+      });
+      void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: savedReceipt.saleId });
+      if (savedReceipt.customer?.id) {
+        void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: savedReceipt.customer.id });
+      }
       void refreshMetrics();
     }
   }, [branchId, initialMetrics, refreshMetrics]);
@@ -1745,6 +1753,14 @@ export function RetailPointOfSale({
         }
         return next;
       });
+      void broadcastOrgSync(organizationId, {
+        type: 'stock:updated',
+        productIds: (savedReceipt.lines || []).map((l) => l.productId).filter(Boolean),
+      });
+      void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: savedReceipt.saleId });
+      if (savedReceipt.customer?.id) {
+        void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: savedReceipt.customer.id });
+      }
       void refreshMetrics();
     } catch (caught) {
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('stackies-after-print'));
@@ -4345,6 +4361,18 @@ export function RetailPointOfSale({
                 paperWidth: 80,
               })
             );
+            void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: refundSale.id });
+            if (refundRestock) {
+              void broadcastOrgSync(organizationId, {
+                type: 'stock:updated',
+                productIds: refundSale.items
+                  .filter((it) => (refundQtys[it.id] || 0) > 0)
+                  .map((it) => it.product_id),
+              });
+            }
+            if (refundSale.customer_id) {
+              void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: refundSale.customer_id });
+            }
             setShowRefundModal(false);
           } catch {
             setRefundError('Could not process refund.');
