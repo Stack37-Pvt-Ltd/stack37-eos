@@ -1088,7 +1088,7 @@ export function DailySalesLog({
                     const updated = prev.map((s) =>
                       s.id === voidTarget.id ? { ...s, status: 'voided', void_reason: finalReason } : s
                     );
-                    void idbSet(cacheKey, {
+                    void idbSet(`sales_log:${organizationId}:${selectedDate}:${selectedBranchId}`, {
                       sales: updated,
                       lastSyncAt: updated[0]?.created_at || '',
                       totalCount: updated.length,
