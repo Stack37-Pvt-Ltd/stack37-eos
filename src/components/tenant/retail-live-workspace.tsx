@@ -102,6 +102,34 @@ export function RetailLiveWorkspace({
 }) {
   const router = useRouter();
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  const lastStockSyncRef = React.useRef<string>(new Date().toISOString());
+
+  React.useEffect(() => {
+    if (!branchId) return;
+    const syncDeltaStock = async () => {
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('inventory_balances')
+          .select('product_id, quantity, updated_at')
+          .eq('branch_id', branchId)
+          .gt('updated_at', lastStockSyncRef.current)
+          .limit(200);
+        if (!data || data.length === 0) return;
+        lastStockSyncRef.current = new Date().toISOString();
+        const qtyById = new Map<string, number>();
+        for (const r of data as any[]) {
+          qtyById.set(String(r.product_id), Number(r.quantity || 0));
+        }
+        setProducts((prev) =>
+          prev.map((p) => (qtyById.has(p.id) ? { ...p, stock_quantity: qtyById.get(p.id)! } : p))
+        );
+      } catch {}
+    };
+    const onFocus = () => void syncDeltaStock();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [branchId]);
   const syncCatalogDelta = React.useCallback(async (baseList?: Product[]) => {
     if (!branchId) return;
     const key = `catalog:${organizationId}:${branchId}`;
