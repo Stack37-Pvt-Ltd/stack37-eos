@@ -977,14 +977,6 @@ export function RetailPointOfSale({
 
   React.useEffect(() => {
     if (branchId && !initialMetrics) {
-      void broadcastOrgSync(organizationId, {
-        type: 'stock:updated',
-        productIds: (savedReceipt.lines || []).map((l) => l.productId).filter(Boolean),
-      });
-      void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: savedReceipt.saleId });
-      if (savedReceipt.customer?.id) {
-        void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: savedReceipt.customer.id });
-      }
       void refreshMetrics();
     }
   }, [branchId, initialMetrics, refreshMetrics]);
