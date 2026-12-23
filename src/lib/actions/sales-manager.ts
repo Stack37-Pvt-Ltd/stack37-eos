@@ -374,6 +374,7 @@ export type EditableSalePayload = {
   discount_amount: number;
   loyalty_points_redeemed: number;
   store_credit_used: number;
+  cash_tendered: number | null;
   payment_method: string;
   items: Array<{
     product_id: string;
@@ -397,7 +398,7 @@ export async function getSaleForEditAction(
   const { data, error } = await admin
     .from('retail_sales')
     .select(
-      'id, receipt_number, branch_id, customer_id, status, discount_amount, loyalty_points_redeemed, store_credit_used, payment_method, customers(name, phone), retail_sale_items(product_id, product_name, sku, quantity, unit_price), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, branch_id, customer_id, status, discount_amount, loyalty_points_redeemed, store_credit_used, cash_tendered, payment_method, customers(name, phone), retail_sale_items(product_id, product_name, sku, quantity, unit_price), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organizationId)
     .eq('id', saleId)
@@ -418,6 +419,7 @@ export async function getSaleForEditAction(
       discount_amount: Number(data.discount_amount || 0),
       loyalty_points_redeemed: Number(data.loyalty_points_redeemed || 0),
       store_credit_used: Number(data.store_credit_used || 0),
+      cash_tendered: data.cash_tendered != null ? Number(data.cash_tendered) : null,
       payment_method: data.payment_method || 'cash',
       items: Array.isArray((data as any).retail_sale_items)
         ? (data as any).retail_sale_items.map((it: any) => ({

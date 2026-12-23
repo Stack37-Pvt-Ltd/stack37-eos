@@ -191,8 +191,12 @@ export function RetailPointOfSale({
         }
       }
       setBasket(nextBasket);
+      if (res.sale.customer_id) setIncludeCustomer(true);
       if (res.sale.customer_name) setCustomerName(res.sale.customer_name);
       if (res.sale.customer_phone) setCustomerPhone(res.sale.customer_phone);
+      if (res.sale.cash_tendered != null && res.sale.cash_tendered > 0) {
+        setCashTendered(String(res.sale.cash_tendered));
+      }
       if (res.sale.tenders && res.sale.tenders.length > 0) {
         setTenders(
           res.sale.tenders.map((t) => ({
@@ -3140,7 +3144,7 @@ export function RetailPointOfSale({
                 <CheckCircle2 className="w-7 h-7 text-white" strokeWidth={1.8} />
                 <div className="text-center">
                   <div className="text-base font-bold tracking-tight leading-tight">
-                    {busy ? 'Processing...' : 'Complete Sale'}
+                    {busy ? 'Processing...' : editingSale ? 'Update Sale' : 'Complete Sale'}
                   </div>
                   <div className="text-[11px] text-sky-100 mt-0.5">
                     {printPhysicalBill ? 'Pay & print [SPACE]' : 'Pay & finish [SPACE]'}
@@ -3163,7 +3167,22 @@ export function RetailPointOfSale({
               <div className="flex items-center justify-between border-b border-brand-line pb-3">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="h-5 w-5 text-brand-blue" />
-                  <h3 className="font-bold text-brand-navy">Current Bill</h3>
+                  <h3 className="font-bold text-brand-navy">
+                    {editingSale ? `Editing ${editingSale.receiptNumber}` : 'Current Bill'}
+                  </h3>
+                  {editingSale && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSale(null);
+                        setBasket({});
+                        router.back();
+                      }}
+                      className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                    >
+                      Cancel
+                    </button>
+                  )}
                   <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-brand-blue">
                     {cartLines.length} {cartLines.length === 1 ? 'item' : 'items'}
                   </span>
