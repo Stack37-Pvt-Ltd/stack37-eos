@@ -1342,6 +1342,12 @@ export function DailySalesLog({
                     setRefundError(res.error || 'Could not process refund.');
                     return;
                   }
+                  if (stackiesDb) {
+                    void stackiesDb.inventory_balances.clear();
+                  }
+                  if (organizationId) {
+                    void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: refundTarget.id });
+                  }
                   setRefundTarget(null);
                 }}
                 className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
