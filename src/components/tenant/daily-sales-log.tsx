@@ -245,6 +245,10 @@ export function DailySalesLog({
   const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
   const [voidTarget, setVoidTarget] = React.useState<DailySaleEntry | null>(null);
   const [voidReason, setVoidReason] = React.useState('Duplicate Bill');
+  const [editInvoiceTarget, setEditInvoiceTarget] = React.useState<DailySaleEntry | null>(null);
+  const [editInvoicePin, setEditInvoicePin] = React.useState('');
+  const [editInvoiceError, setEditInvoiceError] = React.useState<string | null>(null);
+  const [editInvoiceBusy, setEditInvoiceBusy] = React.useState(false);
   const [voidCustomNote, setVoidCustomNote] = React.useState('');
   const [voidPin, setVoidPin] = React.useState('');
   const [voidError, setVoidError] = React.useState<string | null>(null);
@@ -846,10 +850,9 @@ export function DailySalesLog({
                               type="button"
                               onClick={() => {
                                 setOpenMenuId(null);
-                                const slug = pathname?.split('/')[2] || '';
-                                if (slug) {
-                                  router.push(`/w/${encodeURIComponent(slug)}/retail?editSaleId=${encodeURIComponent(sale.id)}`);
-                                }
+                                setEditInvoiceTarget(sale);
+                                setEditInvoicePin('');
+                                setEditInvoiceError(null);
                               }}
                               className="block w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
@@ -1344,6 +1347,62 @@ export function DailySalesLog({
                 className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
               >
                 {refundBusy ? 'Processing...' : 'Confirm Refund'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {editInvoiceTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-slate-900">
+              Edit Invoice · {formatInvoiceNumber(editInvoiceTarget.receipt_number)}
+            </h3>
+            <p className="text-xs text-slate-500">Enter Branch Manager PIN to open this invoice in POS.</p>
+            {editInvoiceError && (
+              <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{editInvoiceError}</div>
+            )}
+            <input
+              type="password"
+              inputMode="numeric"
+              value={editInvoicePin}
+              onChange={(e) => setEditInvoicePin(e.target.value)}
+              placeholder="Branch Manager PIN"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-blue"
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditInvoiceTarget(null)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={editInvoiceBusy}
+                onClick={async () => {
+                  setEditInvoiceError(null);
+                  setEditInvoiceBusy(true);
+                  const res = await verifyManagerPinAction({
+                    organizationId: organizationId || '',
+                    pin: editInvoicePin,
+                  });
+                  setEditInvoiceBusy(false);
+                  if (!res.ok) {
+                    setEditInvoiceError(res.error || 'Invalid Branch Manager PIN.');
+                    return;
+                  }
+                  const slug = pathname?.split('/')[2] || '';
+                  const targetId = editInvoiceTarget.id;
+                  setEditInvoiceTarget(null);
+                  if (slug) {
+                    router.push(`/w/${encodeURIComponent(slug)}/retail?editSaleId=${encodeURIComponent(targetId)}`);
+                  }
+                }}
+                className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-60"
+              >
+                {editInvoiceBusy ? 'Verifying...' : 'Open in POS'}
               </button>
             </div>
           </div>
