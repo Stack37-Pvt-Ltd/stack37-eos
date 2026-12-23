@@ -537,6 +537,8 @@ export function RetailPointOfSale({
     pickmeSales: number;
     voidedSales: number;
     voidedCount: number;
+    voidedInvoices: string[];
+    editedInvoices: string[];
     loyaltyRedeemed: number;
     storeCreditUsed: number;
     totalSales: number;
@@ -2252,7 +2254,7 @@ export function RetailPointOfSale({
                       const supabase = createClient();
                       const { data } = await supabase
                         .from('retail_sales')
-                        .select('id, total, status, payment_method, loyalty_points_redeemed, store_credit_used, retail_sale_tenders(payment_method, amount)')
+                        .select('id, receipt_number, total, status, payment_edited_at, payment_method, loyalty_points_redeemed, store_credit_used, retail_sale_tenders(payment_method, amount)')
                         .eq('organization_id', organizationId)
                         .gte('created_at', dayStartIso);
 
@@ -2285,6 +2287,8 @@ export function RetailPointOfSale({
                         pickmeSales: sumMethod(['pickme']),
                         voidedSales: voided.reduce((s, r) => s + Number(r.total || 0), 0),
                         voidedCount: voided.length,
+                        voidedInvoices: voided.map((r) => String(r.receipt_number || '')).filter(Boolean),
+                        editedInvoices: active.filter((r) => Boolean(r.payment_edited_at)).map((r) => String(r.receipt_number || '')).filter(Boolean),
                         loyaltyRedeemed: active.reduce((s, r) => s + Number(r.loyalty_points_redeemed || 0), 0),
                         storeCreditUsed: active.reduce((s, r) => s + Number(r.store_credit_used || 0), 0),
                         totalSales: active.reduce((s, r) => s + Number(r.total || 0), 0),
@@ -4926,18 +4930,14 @@ export function RetailPointOfSale({
                     </span>
                     <span className="font-semibold font-mono text-rose-700">{formatter.format(closeShiftSummary.voidedSales)}</span>
                   </div>
-                  {closeShiftSummary.loyaltyRedeemed > 0 && (
-                    <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
-                      <span className="text-sky-700">Loyalty Redeemed</span>
-                      <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.loyaltyRedeemed)}</span>
-                    </div>
-                  )}
-                  {closeShiftSummary.storeCreditUsed > 0 && (
-                    <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
-                      <span className="text-sky-700">Store Credit Used</span>
-                      <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.storeCreditUsed)}</span>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                    <span className="text-sky-700">Loyalty Redeemed</span>
+                    <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.loyaltyRedeemed)}</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                    <span className="text-sky-700">Store Credit Used</span>
+                    <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.storeCreditUsed)}</span>
+                  </div>
                   <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
                     <span className="text-slate-800">Total Sales</span>
                     <span className="font-mono text-brand-blue">{formatter.format(closeShiftSummary.totalSales)}</span>
@@ -4963,25 +4963,45 @@ export function RetailPointOfSale({
                       document.body.appendChild(iframe);
                       const doc = iframe.contentWindow?.document;
                       if (doc && iframe.contentWindow) {
+                        const row = (label: string, val: string, bold = false) =>
+                          `<div style="display:flex;justify-content:space-between;padding:2px 0;${bold ? 'font-weight:bold;' : ''}"><span>${label}</span><span>${val}</span></div>`;
+                        const voidedListHtml =
+                          s.voidedInvoices.length > 0
+                            ? `<div style="margin-top:6px;border-top:1px dashed #000;padding-top:4px;font-size:10px;"><div><b>Voided Invoices (${s.voidedInvoices.length}):</b></div><div>${s.voidedInvoices.join(', ')}</div></div>`
+                            : '';
+                        const editedListHtml =
+                          s.editedInvoices.length > 0
+                            ? `<div style="margin-top:4px;border-top:1px dashed #000;padding-top:4px;font-size:10px;"><div><b>Edited Invoices (${s.editedInvoices.length}):</b></div><div>${s.editedInvoices.join(', ')}</div></div>`
+                            : '';
                         doc.open();
-                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:monospace;font-size:12px;margin:0;color:#000;}</style></head><body>
+                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;color:#000;width:72mm;}</style></head><body>
                           <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
-                          <div style="text-align:center;margin-bottom:8px;">CLOSE SHIFT (${s.date})</div>
-                          <hr/>
-                          <div>Starting Balance: ${formatter.format(s.startingBalance)}</div>
-                          <div>Cash Sales: ${formatter.format(s.cashSales)}</div>
-                          <div><b>Cash in Drawer: ${formatter.format(s.startingBalance + s.cashSales)}</b></div>
-                          <div>Card Sales: ${formatter.format(s.cardSales)}</div>
-                          <div>Account Transfer: ${formatter.format(s.bankTransferSales)}</div>
-                          <div>Credit Sales: ${formatter.format(s.creditSales)}</div>
-                          <div>Cheque Sales: ${formatter.format(s.chequeSales)}</div>
-                          <div>Uber Sales: ${formatter.format(s.uberSales)}</div>
-                          <div>PickMe Sales: ${formatter.format(s.pickmeSales)}</div>
-                          <div>Voided (Excl.): ${formatter.format(s.voidedSales)}</div>
-                          ${s.loyaltyRedeemed > 0 ? `<div>Loyalty Redeemed: ${formatter.format(s.loyaltyRedeemed)}</div>` : ''}
-                          ${s.storeCreditUsed > 0 ? `<div>Store Credit Used: ${formatter.format(s.storeCreditUsed)}</div>` : ''}
-                          <hr/>
-                          <div style="font-weight:bold;font-size:13px;">Total Sales: ${formatter.format(s.totalSales)}</div>
+                          <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:2px;">CLOSE SHIFT SUMMARY</div>
+                          <div style="text-align:center;font-size:10px;margin-bottom:6px;">${s.date} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
+                            ${row('Starting Balance', formatter.format(s.startingBalance))}
+                            ${row('Cash Sales', formatter.format(s.cashSales))}
+                            ${row('Cash in Drawer', formatter.format(s.startingBalance + s.cashSales), true)}
+                          </div>
+                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
+                            ${row('Card Sales', formatter.format(s.cardSales))}
+                            ${row('Account Transfer', formatter.format(s.bankTransferSales))}
+                            ${row('Credit Sales', formatter.format(s.creditSales))}
+                            ${row('Cheque Sales', formatter.format(s.chequeSales))}
+                            ${row('Uber Sales', formatter.format(s.uberSales))}
+                            ${row('PickMe Sales', formatter.format(s.pickmeSales))}
+                          </div>
+                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
+                            ${row(`Voided (Excl. · ${s.voidedCount})`, formatter.format(s.voidedSales))}
+                            ${row('Loyalty Redeemed', formatter.format(s.loyaltyRedeemed))}
+                            ${row('Store Credit Used', formatter.format(s.storeCreditUsed))}
+                          </div>
+                          <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;margin-top:4px;font-size:13px;">
+                            ${row('TOTAL SALES', formatter.format(s.totalSales), true)}
+                          </div>
+                          ${voidedListHtml}
+                          ${editedListHtml}
+                          <div style="text-align:center;font-size:10px;margin-top:8px;">Billed with Stackies</div>
                         </body></html>`);
                         doc.close();
                         const win = iframe.contentWindow;
