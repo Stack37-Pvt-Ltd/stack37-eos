@@ -3,6 +3,7 @@ import { hasFeatureAccess } from '../../../../lib/auth/feature-access';
 import { requireTenantAccess } from '../../../../lib/auth/tenant-guard';
 import { TenantAccessDenied } from '../../../../components/tenant/access-denied';
 import { getBillActivityAction } from '../../../../lib/actions/sales-delta';
+import { getPriceHistoryAction } from '../../../../lib/actions/retail';
 import { BillActivityView } from '../../../../components/tenant/bill-activity-view';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,10 @@ export default async function ActivityPage(props: {
 
   const configuration = await getBusinessConfiguration(organization.id, membership.id);
   const currency = configuration?.organization.currency || 'LKR';
-  const { bills } = await getBillActivityAction(organization.id);
+  const [{ bills }, priceRes] = await Promise.all([
+    getBillActivityAction(organization.id),
+    getPriceHistoryAction(organization.id),
+  ]);
 
-  return <BillActivityView bills={bills} currency={currency} />;
+  return <BillActivityView bills={bills} priceHistory={priceRes.data || []} currency={currency} />;
 }

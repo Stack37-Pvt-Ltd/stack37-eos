@@ -1,14 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import { History, Receipt } from 'lucide-react';
+import { History, Receipt, Tag } from 'lucide-react';
 import type { BillActivityEntry } from '../../lib/actions/sales-delta';
+import type { PriceHistoryEntry } from '../../lib/actions/retail';
 
 export function BillActivityView({
   bills,
+  priceHistory = [],
   currency,
 }: {
   bills: BillActivityEntry[];
+  priceHistory?: PriceHistoryEntry[];
   currency: string;
 }) {
   const [filter, setFilter] = React.useState<'all' | 'voided' | 'edited'>('all');
@@ -115,6 +118,49 @@ export function BillActivityView({
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
+        <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+          <Tag className="h-4 w-4 text-slate-600" />
+          <h2 className="text-sm font-semibold text-slate-900">Price Changes</h2>
+        </div>
+
+        {priceHistory.length === 0 ? (
+          <p className="py-8 text-center text-xs text-slate-500">No price changes recorded.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th className="py-2 pr-3">Product</th>
+                  <th className="py-2 pr-3">Old Price</th>
+                  <th className="py-2 pr-3">New Price</th>
+                  <th className="py-2 text-right">Changed At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {priceHistory.map((p) => (
+                  <tr key={p.id} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 pr-3 font-medium text-slate-900">
+                      <div>{p.product_name}</div>
+                      {p.product_sku && <div className="text-[11px] text-slate-400">{p.product_sku}</div>}
+                    </td>
+                    <td className="py-2.5 pr-3 text-slate-500">
+                      {currency} {Number(p.old_selling_price || 0).toFixed(2)}
+                    </td>
+                    <td className="py-2.5 pr-3 font-semibold text-slate-900">
+                      {currency} {Number(p.new_selling_price || 0).toFixed(2)}
+                    </td>
+                    <td className="py-2.5 text-right text-slate-500">
+                      {new Date(p.created_at).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
