@@ -118,21 +118,28 @@ export function RetailLiveWorkspace({
           .eq('branch_id', branchId)
           .gt('updated_at', since)
           .limit(200);
-        window.localStorage.setItem(syncKey, new Date().toISOString());
         if (!data || data.length === 0) return;
+        let maxUpdated = since;
         const qtyById = new Map<string, number>();
         for (const r of data as any[]) {
           qtyById.set(String(r.product_id), Number(r.quantity || 0));
+          if (r.updated_at && String(r.updated_at) > maxUpdated) {
+            maxUpdated = String(r.updated_at);
+          }
         }
+        window.localStorage.setItem(syncKey, maxUpdated);
         setProducts((prev) =>
           prev.map((p) => (qtyById.has(p.id) ? { ...p, stock_quantity: qtyById.get(p.id)! } : p))
         );
       } catch {}
     };
-    void syncDeltaStock();
+    const timer = setTimeout(() => void syncDeltaStock(), 350);
     const onFocus = () => void syncDeltaStock();
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [branchId]);
   const syncCatalogDelta = React.useCallback(async (baseList?: Product[]) => {
     if (!branchId) return;
