@@ -782,7 +782,7 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
       <tr>
         <td style="padding:3px 0;vertical-align:top;">
           <div style="font-weight:700;font-size:12px;color:#000;">${esc(l.name)}</div>
-          <div style="font-size:11px;font-weight:700;color:#000;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>
+          ${(payload as any).isReport ? '' : `<div style="font-size:11px;font-weight:700;color:#000;">${l.quantity} x ${l.unitPrice.toFixed(2)}</div>`}
         </td>
         <td style="padding:3px 0;text-align:right;vertical-align:top;white-space:nowrap;font-weight:700;font-size:12px;color:#000;">
           ${l.lineTotal.toFixed(2)}
@@ -892,10 +892,10 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
     <tr><td style="font-size:12px;font-weight:400;">Balance</td><td style="text-align:right;font-size:12px;font-weight:400;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
   </table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
-  <div style="text-align:center;">
+  ${(payload as any).isReport ? '' : `<div style="text-align:center;">
     ${renderCode128Svg(invoiceNo)}
     <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;color:#000;">${esc(invoiceNo)}</div>
-  </div>
+  </div>`}
   <div style="text-align:center;font-size:12px;font-weight:700;color:#000;">Thank you for shopping with us!</div>
   <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;color:#000;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>

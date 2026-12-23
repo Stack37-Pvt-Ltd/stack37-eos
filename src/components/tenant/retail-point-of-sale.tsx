@@ -4990,7 +4990,8 @@ export function RetailPointOfSale({
                           paymentMethod: 'cash',
                           tenders: [{ method: 'cash', amount: s.totalSales }],
                           paperWidth: 80,
-                        })
+                          isReport: true,
+                        } as any)
                       );
                       setShowCloseShiftModal(false);
                     }}
@@ -5232,7 +5233,8 @@ export function RetailPointOfSale({
                               paymentMethod: 'cash',
                               tenders: [{ method: 'cash', amount: filteredTotal }],
                               paperWidth: 80,
-                            })
+                              isReport: true,
+                            } as any)
                           );
                         }}
                         className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
