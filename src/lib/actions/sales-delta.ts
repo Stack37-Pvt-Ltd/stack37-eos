@@ -142,3 +142,55 @@ export async function getDailySalesDeltaAction(input: {
     };
   }
 }
+
+export type BillActivityEntry = {
+  id: string;
+  receipt_number: string;
+  status: string | null;
+  void_reason: string | null;
+  voided_at: string | null;
+  payment_edited_at: string | null;
+  payment_method: string;
+  total: number;
+  created_at: string;
+  customer_name: string | null;
+};
+
+export async function getBillActivityAction(
+  organizationId: string
+): Promise<{ bills: BillActivityEntry[]; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('retail_sales')
+      .select(
+        'id, receipt_number, status, void_reason, voided_at, payment_edited_at, payment_method, total, created_at, customers(name)'
+      )
+      .eq('organization_id', organizationId)
+      .or('status.eq.voided,payment_edited_at.not.is.null')
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) return { bills: [], error: error.message };
+
+    const bills: BillActivityEntry[] = (data || []).map((row: any) => {
+      const cust = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+      return {
+        id: row.id,
+        receipt_number: row.receipt_number,
+        status: row.status ?? null,
+        void_reason: row.void_reason ?? null,
+        voided_at: row.voided_at ?? null,
+        payment_edited_at: row.payment_edited_at ?? null,
+        payment_method: row.payment_method || 'cash',
+        total: Number(row.total || 0),
+        created_at: row.created_at,
+        customer_name: cust?.name || null,
+      };
+    });
+
+    return { bills };
+  } catch (err: any) {
+    return { bills: [], error: err?.message || 'Failed to load bill activity' };
+  }
+}

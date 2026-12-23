@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, BookOpen, Briefcase, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, UserCheck, Users } from 'lucide-react';
+import { BarChart3, BookOpen, Briefcase, History, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, UserCheck, Users } from 'lucide-react';
 import { supportsRetailOperations } from '../../lib/industry/category-features';
 
 export function WorkspaceNavigation({
@@ -29,6 +29,7 @@ export function WorkspaceNavigation({
   const customersHref = `${basePath}/customers`;
   const inventoryHref = `${basePath}/inventory`;
   const reportsHref = `${basePath}/reports`;
+  const activityHref = `${basePath}/activity`;
   const enginesHref = `${basePath}/engines`;
   const financeHref = `${basePath}/finance`;
   const inRetail = pathname.endsWith('/retail') || pathname.includes('/retail/');
@@ -36,6 +37,7 @@ export function WorkspaceNavigation({
   const inCustomers = pathname.endsWith('/customers') || pathname.includes('/customers/');
   const inInventory = pathname.endsWith('/inventory') || pathname.includes('/inventory/');
   const inReports = pathname.endsWith('/reports') || pathname.includes('/reports/');
+  const inActivity = pathname.endsWith('/activity') || pathname.includes('/activity/');
   const inEngines = pathname.endsWith('/engines') || pathname.includes('/engines/');
   const inFinance = pathname.endsWith('/finance') || pathname.includes('/finance/');
   const inTeam = pathname === '/settings/team' || pathname.endsWith('/settings/team');
@@ -50,6 +52,7 @@ export function WorkspaceNavigation({
       ? [
           { key: 'inventory', href: inventoryHref, label: 'Inventory', icon: Package, active: inInventory },
           { key: 'reports', href: reportsHref, label: 'Reports', icon: BarChart3, active: inReports },
+          { key: 'activity', href: activityHref, label: 'Activity', icon: History, active: inActivity },
         ]
       : []),
     { key: 'team', href: teamHref, label: 'Team', icon: Users, active: inTeam },
