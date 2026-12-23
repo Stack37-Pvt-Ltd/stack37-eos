@@ -4986,9 +4986,10 @@ export function RetailPointOfSale({
                         const resolvedPhone =
                           bs.storePhone ||
                           (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
+                        const showName = !resolvedLogo || (typeof bs.showStoreNameWithLogo === 'boolean' ? bs.showStoreNameWithLogo : isBella);
                         const headerHtml = `
                           ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
-                          <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
+                          ${showName ? `<div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>` : ''}
                           ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
                           ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
                           <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">CLOSE SHIFT SUMMARY</div>
@@ -5239,6 +5240,7 @@ export function RetailPointOfSale({
                           const resolvedPhone =
                             bs.storePhone ||
                             (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
+                          const showName = !resolvedLogo || (typeof bs.showStoreNameWithLogo === 'boolean' ? bs.showStoreNameWithLogo : isBella);
                           const rowsHtml = filteredBills
                             .map((b) => {
                               const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
@@ -5260,7 +5262,7 @@ export function RetailPointOfSale({
                           doc.open();
                           doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;padding-bottom:${bs.bottomMarginMm}mm;color:#000;width:72mm;}</style></head><body>
                             ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
-                            <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
+                            ${showName ? `<div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>` : ''}
                             ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
                             ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
                             <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">SHIFT SUMMARY (X-REPORT)</div>

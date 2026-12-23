@@ -16,6 +16,7 @@ export function BillSettingsForm({
   defaultPhone?: string;
 }) {
   const [logoDataUrl, setLogoDataUrl] = React.useState('');
+  const [showStoreNameWithLogo, setShowStoreNameWithLogo] = React.useState(false);
   const [storeAddress, setStoreAddress] = React.useState('');
   const [phoneNumbers, setPhoneNumbers] = React.useState<string[]>(['']);
   const [bottomMarginMm, setBottomMarginMm] = React.useState(24);
@@ -50,6 +51,9 @@ export function BillSettingsForm({
       .filter(Boolean);
 
     setLogoDataUrl(current.logoDataUrl || fallbackLogo);
+    setShowStoreNameWithLogo(
+      typeof current.showStoreNameWithLogo === 'boolean' ? current.showStoreNameWithLogo : isBellaItalia
+    );
     setStoreAddress(current.storeAddress || fallbackAddress);
     setPhoneNumbers(parsedPhones.length > 0 ? parsedPhones : ['']);
     setBottomMarginMm(current.bottomMarginMm);
@@ -76,6 +80,7 @@ export function BillSettingsForm({
       .join(' / ');
     saveBillSettings(organizationId, {
       logoDataUrl,
+      showStoreNameWithLogo,
       storeAddress,
       storePhone: joinedPhones,
       bottomMarginMm,
@@ -135,6 +140,18 @@ export function BillSettingsForm({
                 </button>
               )}
             </div>
+            <label className="mt-2 flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showStoreNameWithLogo}
+                onChange={(e) => {
+                  setShowStoreNameWithLogo(e.target.checked);
+                  setSaved(false);
+                }}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-brand-blue"
+              />
+              Show shop name below logo
+            </label>
           </div>
         </div>
 
