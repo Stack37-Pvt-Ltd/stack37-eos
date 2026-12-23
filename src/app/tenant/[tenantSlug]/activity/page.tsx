@@ -18,8 +18,8 @@ export default async function ActivityPage(props: {
   if (!access.authorized) return null;
 
   const { organization, membership } = access.context;
-  const canViewSales = await hasFeatureAccess(organization.id, membership.id, membership.is_owner, 'sales');
-  if (!canViewSales) {
+  const canViewActivity = await hasFeatureAccess(organization.id, membership.id, membership.is_owner, 'activity');
+  if (!canViewActivity) {
     return <TenantAccessDenied tenantSlug={tenantSlug} reason="not_a_member" />;
   }
 

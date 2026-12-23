@@ -1,6 +1,6 @@
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 
-export type SidebarFeatureKey = 'pos' | 'sales' | 'customers' | 'inventory' | 'reports' | 'team';
+export type SidebarFeatureKey = 'pos' | 'sales' | 'customers' | 'inventory' | 'reports' | 'activity' | 'team';
 
 export const FEATURE_ROUTE_ORDER: ReadonlyArray<{ key: string; path: string }> = [
   { key: 'overview', path: '' },
@@ -9,6 +9,7 @@ export const FEATURE_ROUTE_ORDER: ReadonlyArray<{ key: string; path: string }> =
   { key: 'inventory', path: '/inventory' },
   { key: 'customers', path: '/customers' },
   { key: 'reports', path: '/reports' },
+  { key: 'activity', path: '/activity' },
   { key: 'finance', path: '/finance' },
   { key: 'team', path: '/settings/team' },
   { key: 'settings', path: '/settings' },
@@ -37,7 +38,7 @@ export async function getMemberFeatureAccess(
   isOwner: boolean
 ): Promise<string[]> {
   if (isOwner) {
-    return ['pos', 'sales', 'customers', 'inventory', 'reports', 'team'];
+    return ['pos', 'sales', 'customers', 'inventory', 'reports', 'activity', 'team'];
   }
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return ['pos'];

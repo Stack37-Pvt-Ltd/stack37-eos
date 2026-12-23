@@ -358,6 +358,7 @@ const FEATURE_TOGGLES = [
   { id: 'customers', label: 'Customers' },
   { id: 'inventory', label: 'Inventory' },
   { id: 'reports', label: 'Reports' },
+  { id: 'activity', label: 'Activity' },
   { id: 'team', label: 'Team' },
   { id: 'settings', label: 'Settings' },
 ];
