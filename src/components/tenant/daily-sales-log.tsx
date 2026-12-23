@@ -846,29 +846,14 @@ export function DailySalesLog({
                               type="button"
                               onClick={() => {
                                 setOpenMenuId(null);
-                                setEditPayTarget(sale);
-                                setEditPayPin('');
-                                setEditPayError(null);
-                                const initialTenders =
-                                  Array.isArray(sale.tenders) && sale.tenders.length > 0
-                                    ? sale.tenders.map((t) => ({
-                                        method: t.tender_type === 'external_card' ? 'card' : t.tender_type,
-                                        amount: String(t.amount),
-                                      }))
-                                    : [
-                                        {
-                                          method:
-                                            sale.payment_method === 'external_card'
-                                              ? 'card'
-                                              : sale.payment_method,
-                                          amount: String(sale.total),
-                                        },
-                                      ];
-                                setEditTenders(initialTenders);
+                                const slug = pathname?.split('/')[2] || '';
+                                if (slug) {
+                                  router.push(`/w/${encodeURIComponent(slug)}/retail?editSaleId=${encodeURIComponent(sale.id)}`);
+                                }
                               }}
                               className="block w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
-                              Change Payment
+                              Edit Invoice
                             </button>
                             <button
                               type="button"

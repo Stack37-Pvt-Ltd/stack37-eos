@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { lookupBarcodeDetails } from '../../lib/barcode-lookup';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { getSaleForEditAction, updateRetailSaleAction } from '../../lib/actions/sales-manager';
 import {
   Search,
   Barcode,
@@ -167,6 +168,9 @@ export function RetailPointOfSale({
   initialRecentBills?: Array<{ id: string; receipt_number: string; created_at: string; total: number; customer_name: string | null; customer_phone?: string | null; customer_loyalty_points?: number | null; payment_method?: string | null }>;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editSaleId = searchParams?.get('editSaleId') || null;
+  const [editingSale, setEditingSale] = React.useState<{ id: string; receiptNumber: string } | null>(null);
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
@@ -1686,6 +1690,43 @@ export function RetailPointOfSale({
     try {
       const tenderedInput = cashTendered ? Number(cashTendered) : discount.total;
       const changeDueInput = cashChangeDue != null ? cashChangeDue : Math.max(0, Math.round((tenderedInput - discount.total) * 100) / 100);
+      if (editingSale) {
+        const upd = await updateRetailSaleAction({
+          organizationId,
+          saleId: editingSale.id,
+          customerId: null,
+          subtotal,
+          discountAmount: discount.discountAmount,
+          loyaltyPointsRedeemed,
+          storeCreditUsed: storeCreditApplied,
+          taxTotal: 0,
+          total: discount.total,
+          paymentMethod: tenderRows.length > 1 ? 'split' : (tenderRows[0]?.method || 'cash'),
+          items: cartLines.map(({ product, quantity }) => ({
+            productId: product.id,
+            productName: product.name,
+            sku: product.sku || null,
+            quantity,
+            unitPrice: product.selling_price,
+            costPrice: product.cost_price ?? 0,
+          })),
+          tenders: tenderRows.map(({ method, amount }) => ({ method, amount: Number(amount) })),
+        });
+        if (!upd.ok) {
+          setError(upd.error || 'Could not update order.');
+          return;
+        }
+        void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: editingSale.id });
+        if (upd.productIds?.length) {
+          void broadcastOrgSync(organizationId, { type: 'stock:updated', productIds: upd.productIds });
+        }
+        for (const cid of upd.customerIds || []) {
+          void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: cid });
+        }
+        setEditingSale(null);
+        router.back();
+        return;
+      }
       const result = await recordRetailSaleAction({
         organizationId,
         branchId,
