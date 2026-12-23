@@ -1098,7 +1098,6 @@ export function DailySalesLog({
                     return;
                   }
                   setVoidTarget(null);
-                  router.refresh();
                 }}
                 className="rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
@@ -1212,7 +1211,6 @@ export function DailySalesLog({
                     return;
                   }
                   setEditPayTarget(null);
-                  router.refresh();
                 }}
                 className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 disabled:opacity-60"
               >
@@ -1330,7 +1328,6 @@ export function DailySalesLog({
                     return;
                   }
                   setRefundTarget(null);
-                  router.refresh();
                 }}
                 className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
               >
