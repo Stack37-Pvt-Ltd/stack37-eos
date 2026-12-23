@@ -57,6 +57,7 @@ import { buildEscPosBytes, connectWebUsbPrinter, getConnectedUsbPrinterLabel, ha
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { BillPreviewModal } from '../shared/bill-preview-modal';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
+import { broadcastOrgSync, useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 import { getCustomerDisplaySettings } from '../../lib/hardware/display-settings';
 import { cacheEdgeCatalog, listPendingOfflineSales } from '../../lib/offline/edge-db';
 
@@ -523,6 +524,7 @@ export function RetailPointOfSale({
   const [splitError, setSplitError] = React.useState<string | null>(null);
 
   const [showXReportModal, setShowXReportModal] = React.useState(false);
+  useOrgRealtimeSync(organizationId, branchId);
   const [showCloseShiftModal, setShowCloseShiftModal] = React.useState(false);
   const [closeShiftLoading, setCloseShiftLoading] = React.useState(false);
   const [closeShiftSummary, setCloseShiftSummary] = React.useState<{

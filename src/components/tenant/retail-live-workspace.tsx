@@ -19,6 +19,9 @@ import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { RetailPointOfSale } from './retail-point-of-sale';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { stackiesDb } from '../../lib/db/dexie';
+import { useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 import { createClient } from '../../lib/supabase/client';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 import { getInventoryCatalogAction, getInventoryCatalogDeltaAction } from '../../lib/actions/retail';
@@ -102,6 +105,23 @@ export function RetailLiveWorkspace({
 }) {
   const router = useRouter();
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  useOrgRealtimeSync(organizationId, branchId);
+  const liveBalances = useLiveQuery(
+    () =>
+      branchId && stackiesDb
+        ? stackiesDb.inventory_balances.where('branch_id').equals(branchId).toArray()
+        : [],
+    [branchId]
+  );
+
+  React.useEffect(() => {
+    if (!liveBalances || liveBalances.length === 0) return;
+    const qtyById = new Map<string, number>();
+    for (const b of liveBalances) qtyById.set(b.product_id, b.quantity);
+    setProducts((prev) =>
+      prev.map((p) => (qtyById.has(p.id) ? { ...p, stock_quantity: qtyById.get(p.id)! } : p))
+    );
+  }, [liveBalances]);
 
   React.useEffect(() => {
     if (!branchId) return;
