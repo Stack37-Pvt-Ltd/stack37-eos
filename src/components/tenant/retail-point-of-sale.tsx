@@ -171,6 +171,28 @@ export function RetailPointOfSale({
   const searchParams = useSearchParams();
   const editSaleId = searchParams?.get('editSaleId') || null;
   const [editingSale, setEditingSale] = React.useState<{ id: string; receiptNumber: string } | null>(null);
+
+  React.useEffect(() => {
+    if (!editSaleId) {
+      setEditingSale(null);
+      return;
+    }
+    let cancelled = false;
+    void getSaleForEditAction(organizationId, editSaleId).then((res) => {
+      if (cancelled || !res.sale) return;
+      const nextBasket: Record<string, number> = {};
+      for (const it of res.sale.items) {
+        if (it.product_id && it.quantity > 0) {
+          nextBasket[it.product_id] = it.quantity;
+        }
+      }
+      setBasket(nextBasket);
+      setEditingSale({ id: res.sale.id, receiptNumber: res.sale.receipt_number });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [editSaleId, organizationId]);
   const [usbPrinterLabel, setUsbPrinterLabel] = React.useState<string | null>(null);
   const [usbStatusHint, setUsbStatusHint] = React.useState<string | null>(null);
   const [showMetroKeyboard, setShowMetroKeyboard] = React.useState(false);
