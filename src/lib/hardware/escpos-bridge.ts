@@ -855,13 +855,13 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
       return `${dateStr}, ${timeStr}`;
     })()
   )}</div>
-  ${payload.customerName ? `<div style="margin-top:2px;font-size:11px;">Customer: ${esc(payload.customerName)}</div>` : ''}
+  ${!(payload as any).isReport && payload.customerName ? `<div style="margin-top:2px;font-size:11px;">Customer: ${esc(payload.customerName)}</div>` : ''}
   </div>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;">${rowsHtml}</table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   <table style="width:100%;border-collapse:collapse;font-weight:700;color:#000;">
-    <tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>
+    ${(payload as any).isReport ? '' : `<tr><td>Subtotal</td><td style="text-align:right;">${esc(payload.currency)} ${payload.subtotal.toFixed(2)}</td></tr>`}
     ${
       payload.discountAmount > 0
         ? (() => {
@@ -885,18 +885,18 @@ export async function buildThermalReceiptHtml(payload: EscPosReceiptPayload): Pr
         : ''
     }
     <tr style="font-size:15px;font-weight:700;color:#0f172a;"><td>TOTAL</td><td style="text-align:right;">${esc(payload.currency)} ${payload.total.toFixed(2)}</td></tr>
-    ${paidByRowsHtml}
+    ${(payload as any).isReport ? '' : paidByRowsHtml}
     ${payload.providerInvoiceNumber ? `<tr><td style="font-size:11px;">Provider Inv #</td><td style="text-align:right;font-size:11px;font-weight:400;">${esc(payload.providerInvoiceNumber)}</td></tr>` : ''}
     ${payload.chequeNumber ? `<tr><td style="font-size:11px;">Cheque #</td><td style="text-align:right;font-size:11px;font-weight:400;">${esc(payload.chequeNumber)}${payload.chequeBank ? ` (${esc(payload.chequeBank)})` : ''}</td></tr>` : ''}
     ${payload.chequeDate ? `<tr><td style="font-size:11px;">Cheque Date</td><td style="text-align:right;font-size:11px;">${esc(payload.chequeDate)}</td></tr>` : ''}
-    <tr><td style="font-size:12px;font-weight:400;">Balance</td><td style="text-align:right;font-size:12px;font-weight:400;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>
+    ${(payload as any).isReport ? '' : `<tr><td style="font-size:12px;font-weight:400;">Balance</td><td style="text-align:right;font-size:12px;font-weight:400;">${esc(payload.currency)} ${balanceAmount.toFixed(2)}</td></tr>`}
   </table>
   <div style="border-top:1.5px dashed #000;margin:6px 0;"></div>
   ${(payload as any).isReport ? '' : `<div style="text-align:center;">
     ${renderCode128Svg(invoiceNo)}
     <div style="font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;color:#000;">${esc(invoiceNo)}</div>
   </div>`}
-  <div style="text-align:center;font-size:12px;font-weight:700;color:#000;">Thank you for shopping with us!</div>
+  ${(payload as any).isReport ? '' : `<div style="text-align:center;font-size:12px;font-weight:700;color:#000;">Thank you for shopping with us!</div>`}
   <div style="text-align:center;font-size:10px;font-weight:700;margin-top:2px;color:#000;">Billed with Stackies</div>
   <div style="height:14mm;">&nbsp;</div>
   <div style="${bottomMarginMm >= 0 ? `height:${bottomMarginMm}mm;` : `margin-top:${bottomMarginMm}mm;height:0;overflow:hidden;`}display:flex;align-items:flex-end;justify-content:center;font-size:6px;line-height:1;color:#000;" aria-hidden="true">.</div>
