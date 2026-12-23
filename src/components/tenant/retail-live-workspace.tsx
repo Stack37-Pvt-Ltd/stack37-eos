@@ -106,6 +106,9 @@ export function RetailLiveWorkspace({
   const router = useRouter();
   const mountedAtRef = React.useRef(Date.now());
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
+  React.useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
   useOrgRealtimeSync(organizationId, branchId, undefined, {
     onStockUpdated: () => {
       if (!branchId) return;

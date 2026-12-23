@@ -1080,6 +1080,7 @@ export function DailySalesLog({
                   setVoidBusy(true);
                   const res = await voidSaleWithManagerPinAction({
                     organizationId: organizationId || '',
+                    tenantSlug: pathname?.split('/')[2] || undefined,
                     saleId: voidTarget.id,
                     pin: voidPin,
                     reason: finalReason,
@@ -1333,6 +1334,7 @@ export function DailySalesLog({
                     .filter((it) => it.qty > 0);
                   const res = await refundSaleItemsWithManagerPinAction({
                     organizationId: organizationId || '',
+                    tenantSlug: pathname?.split('/')[2] || undefined,
                     saleId: refundTarget.id,
                     pin: refundPin,
                     paymentMethod: refundMethod,
