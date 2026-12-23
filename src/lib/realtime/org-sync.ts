@@ -1,8 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createClient } from '../supabase/client';
 import { stackiesDb } from '../db/dexie';
+
+const activeChannels = new Map<string, RealtimeChannel>();
 
 export type OrgSyncEvent =
   | { type: 'stock:updated'; productIds: string[] }
@@ -15,13 +18,28 @@ export type OrgSyncEvent =
 export async function broadcastOrgSync(organizationId: string, event: OrgSyncEvent): Promise<void> {
   if (typeof window === 'undefined' || !organizationId) return;
   try {
+    const existing = activeChannels.get(organizationId);
+    if (existing) {
+      await existing.send({
+        type: 'broadcast',
+        event: event.type,
+        payload: event,
+      });
+      return;
+    }
     const supabase = createClient();
     const channel = supabase.channel(`org:${organizationId}`);
+    await new Promise<void>((resolve) => {
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') resolve();
+      });
+    });
     await channel.send({
       type: 'broadcast',
       event: event.type,
       payload: event,
     });
+    void supabase.removeChannel(channel);
   } catch {
     // Non-fatal: fallback delta sync on focus/mount will catch up
   }
@@ -99,9 +117,16 @@ export function useOrgRealtimeSync(organizationId: string, branchId?: string | n
           created_at: data.created_at,
         });
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          activeChannels.set(organizationId, channel);
+        }
+      });
 
     return () => {
+      if (activeChannels.get(organizationId) === channel) {
+        activeChannels.delete(organizationId);
+      }
       void supabase.removeChannel(channel);
     };
   }, [organizationId, branchId]);

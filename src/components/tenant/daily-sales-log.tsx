@@ -14,6 +14,7 @@ import { formatInvoiceNumber, printShiftClosingBill, printThermalReceiptIframe }
 import { buildSaleReceiptPayload } from '../../lib/hardware/receipt-builder';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
 import { getDailySalesDeltaAction } from '../../lib/actions/sales-delta';
+import { broadcastOrgSync } from '../../lib/realtime/org-sync';
 import { RefreshCw } from 'lucide-react';
 import { getBillSettings } from '../../lib/hardware/bill-settings';
 
@@ -1082,6 +1083,9 @@ export function DailySalesLog({
                   if (!res.ok) {
                     setVoidError(res.error || 'Could not void order.');
                     return;
+                  }
+                  if (organizationId) {
+                    void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: voidTarget.id });
                   }
                   setVoidTarget(null);
                 }}
