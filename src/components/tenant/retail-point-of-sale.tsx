@@ -4955,85 +4955,43 @@ export function RetailPointOfSale({
                     type="button"
                     onClick={() => {
                       const s = closeShiftSummary;
-                      const iframe = document.createElement('iframe');
-                      iframe.style.position = 'fixed';
-                      iframe.style.width = '0';
-                      iframe.style.height = '0';
-                      iframe.style.border = '0';
-                      document.body.appendChild(iframe);
-                      const doc = iframe.contentWindow?.document;
-                      if (doc && iframe.contentWindow) {
-                        const row = (label: string, val: string, bold = false) =>
-                          `<div style="display:flex;justify-content:space-between;padding:2px 0;${bold ? 'font-weight:bold;' : ''}"><span>${label}</span><span>${val}</span></div>`;
-                        const voidedListHtml =
-                          s.voidedInvoices.length > 0
-                            ? `<div style="margin-top:6px;border-top:1px dashed #000;padding-top:4px;font-size:10px;"><div><b>Voided Invoices (${s.voidedInvoices.length}):</b></div><div>${s.voidedInvoices.join(', ')}</div></div>`
-                            : '';
-                        const editedListHtml =
-                          s.editedInvoices.length > 0
-                            ? `<div style="margin-top:4px;border-top:1px dashed #000;padding-top:4px;font-size:10px;"><div><b>Edited Invoices (${s.editedInvoices.length}):</b></div><div>${s.editedInvoices.join(', ')}</div></div>`
-                            : '';
-                        const bs = getBillSettings(organizationId);
-                        const orgLower = (organizationName || '').toLowerCase();
-                        const isBella = orgLower.includes('bella italia');
-                        const isUk = orgLower.includes('uk super');
-                        const resolvedLogo =
-                          bs.logoDataUrl ||
-                          (isBella ? `${window.location.origin}/bella-italia-bw.png` : isUk ? `${window.location.origin}/logos/uk-super-receipt.png` : '');
-                        const resolvedAddr =
-                          bs.storeAddress ||
-                          (isBella ? 'No 47 Pagoda Road, Nugegoda' : isUk ? '272 Kotte Rd, Nugegoda' : '');
-                        const resolvedPhone =
-                          bs.storePhone ||
-                          (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
-                        const showName = !resolvedLogo || (typeof bs.showStoreNameWithLogo === 'boolean' ? bs.showStoreNameWithLogo : isBella);
-                        const headerHtml = `
-                          ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
-                          ${showName ? `<div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>` : ''}
-                          ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
-                          ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
-                          <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">CLOSE SHIFT SUMMARY</div>
-                          <div style="text-align:center;font-size:10px;margin-bottom:6px;">${s.date} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                        `;
-                        doc.open();
-                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;padding-bottom:${bs.bottomMarginMm}mm;color:#000;width:72mm;}</style></head><body>
-                          ${headerHtml}
-                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
-                            ${row('Starting Balance', formatter.format(s.startingBalance))}
-                            ${row('Cash Sales', formatter.format(s.cashSales))}
-                            ${row('Cash in Drawer', formatter.format(s.startingBalance + s.cashSales), true)}
-                          </div>
-                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
-                            ${row('Card Sales', formatter.format(s.cardSales))}
-                            ${row('Account Transfer', formatter.format(s.bankTransferSales))}
-                            ${row('Credit Sales', formatter.format(s.creditSales))}
-                            ${row('Cheque Sales', formatter.format(s.chequeSales))}
-                            ${row('Uber Sales', formatter.format(s.uberSales))}
-                            ${row('PickMe Sales', formatter.format(s.pickmeSales))}
-                          </div>
-                          <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
-                            ${row(`Voided (Excl. · ${s.voidedCount})`, formatter.format(s.voidedSales))}
-                            ${row('Loyalty Redeemed', formatter.format(s.loyaltyRedeemed))}
-                            ${row('Store Credit Used', formatter.format(s.storeCreditUsed))}
-                          </div>
-                          <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;margin-top:4px;font-size:13px;">
-                            ${row('TOTAL SALES', formatter.format(s.totalSales), true)}
-                          </div>
-                          ${voidedListHtml}
-                          ${editedListHtml}
-                          <div style="text-align:center;font-size:10px;margin-top:8px;">Billed with Stackies</div>
-                        </body></html>`);
-                        doc.close();
-                        const win = iframe.contentWindow;
-                        win.addEventListener('afterprint', () => {
-                          if (iframe.parentNode) iframe.remove();
-                          window.focus();
-                        }, { once: true });
-                        setTimeout(() => {
-                          win.focus();
-                          win.print();
-                        }, 200);
+                      const summaryLines = [
+                        { name: 'Starting Balance', quantity: 1, unitPrice: s.startingBalance, lineTotal: s.startingBalance },
+                        { name: 'Cash Sales', quantity: 1, unitPrice: s.cashSales, lineTotal: s.cashSales },
+                        { name: 'Cash in Drawer', quantity: 1, unitPrice: s.startingBalance + s.cashSales, lineTotal: s.startingBalance + s.cashSales },
+                        { name: 'Card Sales', quantity: 1, unitPrice: s.cardSales, lineTotal: s.cardSales },
+                        { name: 'Account Transfer', quantity: 1, unitPrice: s.bankTransferSales, lineTotal: s.bankTransferSales },
+                        { name: 'Credit Sales', quantity: 1, unitPrice: s.creditSales, lineTotal: s.creditSales },
+                        { name: 'Cheque Sales', quantity: 1, unitPrice: s.chequeSales, lineTotal: s.chequeSales },
+                        { name: 'Uber Sales', quantity: 1, unitPrice: s.uberSales, lineTotal: s.uberSales },
+                        { name: 'PickMe Sales', quantity: 1, unitPrice: s.pickmeSales, lineTotal: s.pickmeSales },
+                        { name: `Voided (Excl. · ${s.voidedCount})`, quantity: 1, unitPrice: s.voidedSales, lineTotal: s.voidedSales },
+                        { name: 'Loyalty Redeemed', quantity: 1, unitPrice: s.loyaltyRedeemed, lineTotal: s.loyaltyRedeemed },
+                        { name: 'Store Credit Used', quantity: 1, unitPrice: s.storeCreditUsed, lineTotal: s.storeCreditUsed },
+                      ];
+                      if (s.voidedInvoices.length > 0) {
+                        summaryLines.push({ name: `Voided: ${s.voidedInvoices.join(', ')}`, quantity: 1, unitPrice: 0, lineTotal: 0 });
                       }
+                      if (s.editedInvoices.length > 0) {
+                        summaryLines.push({ name: `Edited: ${s.editedInvoices.join(', ')}`, quantity: 1, unitPrice: 0, lineTotal: 0 });
+                      }
+                      void printThermalReceiptIframe(
+                        buildSaleReceiptPayload({
+                          organizationId,
+                          storeName: organizationName,
+                          branchName,
+                          currency,
+                          receiptNumber: `CLOSE-SHIFT (${s.date})`,
+                          createdAt: new Date().toISOString(),
+                          lines: summaryLines,
+                          subtotal: s.totalSales,
+                          discountAmount: 0,
+                          total: s.totalSales,
+                          paymentMethod: 'cash',
+                          tenders: [{ method: 'cash', amount: s.totalSales }],
+                          paperWidth: 80,
+                        })
+                      );
                       setShowCloseShiftModal(false);
                     }}
                     className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
@@ -5250,63 +5208,32 @@ export function RetailPointOfSale({
                       <button
                         type="button"
                         onClick={() => {
-                          const bs = getBillSettings(organizationId);
-                          const orgLower = (organizationName || '').toLowerCase();
-                          const isBella = orgLower.includes('bella italia');
-                          const isUk = orgLower.includes('uk super');
-                          const resolvedLogo =
-                            bs.logoDataUrl ||
-                            (isBella ? `${window.location.origin}/bella-italia-bw.png` : isUk ? `${window.location.origin}/logos/uk-super-receipt.png` : '');
-                          const resolvedAddr =
-                            bs.storeAddress ||
-                            (isBella ? 'No 47 Pagoda Road, Nugegoda' : isUk ? '272 Kotte Rd, Nugegoda' : '');
-                          const resolvedPhone =
-                            bs.storePhone ||
-                            (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
-                          const showName = !resolvedLogo || (typeof bs.showStoreNameWithLogo === 'boolean' ? bs.showStoreNameWithLogo : isBella);
-                          const rowsHtml = filteredBills
-                            .map((b) => {
-                              const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
-                              const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
-                              return `<div style="display:flex;justify-content:space-between;padding:2px 0;${b.status === 'voided' ? 'text-decoration:line-through;color:#666;' : ''}"><span>${b.receipt_number} · ${b.shortMethod}${pts}${tag}</span><span>${formatter.format(b.amount)}</span></div>`;
+                          void printThermalReceiptIframe(
+                            buildSaleReceiptPayload({
+                              organizationId,
+                              storeName: organizationName,
+                              branchName,
+                              currency,
+                              receiptNumber: `X-REPORT (${activeFilteredBills.length} active)`,
+                              createdAt: new Date().toISOString(),
+                              lines: filteredBills.map((b) => {
+                                const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
+                                const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
+                                return {
+                                  name: `${b.receipt_number} · ${b.shortMethod}${pts}${tag}`,
+                                  quantity: 1,
+                                  unitPrice: b.amount,
+                                  lineTotal: b.amount,
+                                };
+                              }),
+                              subtotal: filteredTotal,
+                              discountAmount: 0,
+                              total: filteredTotal,
+                              paymentMethod: 'cash',
+                              tenders: [{ method: 'cash', amount: filteredTotal }],
+                              paperWidth: 80,
                             })
-                            .join('');
-                          const iframe = document.createElement('iframe');
-                          iframe.style.position = 'fixed';
-                          iframe.style.width = '0';
-                          iframe.style.height = '0';
-                          iframe.style.border = '0';
-                          document.body.appendChild(iframe);
-                          const doc = iframe.contentWindow?.document;
-                          if (!doc || !iframe.contentWindow) {
-                            iframe.remove();
-                            return;
-                          }
-                          doc.open();
-                          doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;padding-bottom:${bs.bottomMarginMm}mm;color:#000;width:72mm;}</style></head><body>
-                            ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
-                            ${showName ? `<div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>` : ''}
-                            ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
-                            ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
-                            <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">SHIFT SUMMARY (X-REPORT)</div>
-                            <div style="text-align:center;font-size:10px;margin-bottom:6px;">${new Date().toLocaleString()}</div>
-                            <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">${rowsHtml}</div>
-                            <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;font-weight:bold;font-size:12px;display:flex;justify-content:space-between;">
-                              <span>${activeFilteredBills.length} active${voidedFilteredCount > 0 ? ` · ${voidedFilteredCount} voided` : ''}</span>
-                              <span>${formatter.format(filteredTotal)}</span>
-                            </div>
-                            <div style="text-align:center;font-size:10px;margin-top:8px;">Billed with Stackies</div>
-                          </body></html>`);
-                          doc.close();
-                          const win = iframe.contentWindow;
-                          win.addEventListener('afterprint', () => {
-                            if (iframe.parentNode) iframe.remove();
-                            window.focus();
-                          }, { once: true });
-                          setTimeout(() => {
-                            win.focus();
-                            win.print();
-                          }, 250);
+                          );
                         }}
                         className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                       >
