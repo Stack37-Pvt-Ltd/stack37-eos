@@ -1101,6 +1101,8 @@ export function DailySalesLog({
                     return updated;
                   });
                   if (organizationId) {
+                    void idbSet(`catalog:${organizationId}:${selectedBranchId}`, []);
+                    void idbSet(`catalog_sync:${organizationId}:${selectedBranchId}`, '');
                     void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: voidTarget.id });
                     if (res.productIds && res.productIds.length > 0) {
                       if (stackiesDb) {
@@ -1346,6 +1348,8 @@ export function DailySalesLog({
                     void stackiesDb.inventory_balances.clear();
                   }
                   if (organizationId) {
+                    void idbSet(`catalog:${organizationId}:${selectedBranchId}`, []);
+                    void idbSet(`catalog_sync:${organizationId}:${selectedBranchId}`, '');
                     void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: refundTarget.id });
                   }
                   setRefundTarget(null);
