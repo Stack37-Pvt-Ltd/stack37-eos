@@ -102,21 +102,24 @@ export function RetailLiveWorkspace({
 }) {
   const router = useRouter();
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
-  const lastStockSyncRef = React.useRef<string>(new Date().toISOString());
 
   React.useEffect(() => {
     if (!branchId) return;
+    const syncKey = `stack37:stock_sync:${branchId}`;
     const syncDeltaStock = async () => {
       try {
+        const since =
+          window.localStorage.getItem(syncKey) ||
+          new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
         const supabase = createClient();
         const { data } = await supabase
           .from('inventory_balances')
           .select('product_id, quantity, updated_at')
           .eq('branch_id', branchId)
-          .gt('updated_at', lastStockSyncRef.current)
+          .gt('updated_at', since)
           .limit(200);
+        window.localStorage.setItem(syncKey, new Date().toISOString());
         if (!data || data.length === 0) return;
-        lastStockSyncRef.current = new Date().toISOString();
         const qtyById = new Map<string, number>();
         for (const r of data as any[]) {
           qtyById.set(String(r.product_id), Number(r.quantity || 0));
@@ -126,6 +129,7 @@ export function RetailLiveWorkspace({
         );
       } catch {}
     };
+    void syncDeltaStock();
     const onFocus = () => void syncDeltaStock();
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
