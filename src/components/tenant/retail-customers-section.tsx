@@ -15,6 +15,7 @@ import {
   type CustomerBillEntry,
 } from '../../lib/actions/retail';
 import { idbGet, idbSet } from '../../lib/cache/idb-cache';
+import { useOrgRealtimeSync } from '../../lib/realtime/org-sync';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 
@@ -43,6 +44,14 @@ export function RetailCustomersSection({ organizationId, canRead, canManage, wri
   const [creditSummary, setCreditSummary] = React.useState<CreditSummary | null>(initialCreditSummary);
   const [payBill, setPayBill] = React.useState<CreditBillEntry | null>(null);
   const [payAmount, setPayAmount] = React.useState('');
+
+  useOrgRealtimeSync(organizationId, null, undefined, {
+    onCustomerUpdated: () => {
+      void searchRetailCustomersAction({ organizationId, query }).then((r) => {
+        if (r.data) setCustomers(r.data);
+      });
+    },
+  });
   const [payMethod, setPayMethod] = React.useState<'cash' | 'card' | 'bank_transfer' | 'cheque'>('cash');
   const [payBusy, setPayBusy] = React.useState(false);
   const [receiptPayment, setReceiptPayment] = React.useState<CreditPaymentEntry | null>(null);

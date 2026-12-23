@@ -52,7 +52,8 @@ export async function broadcastOrgSync(organizationId: string, event: OrgSyncEve
 export function useOrgRealtimeSync(
   organizationId: string,
   branchId?: string | null,
-  onSaleChanged?: () => void
+  onSaleChanged?: () => void,
+  callbacks?: { onStockUpdated?: () => void; onCustomerUpdated?: () => void }
 ) {
   React.useEffect(() => {
     if (!organizationId || typeof window === 'undefined' || !stackiesDb) return;
@@ -79,6 +80,7 @@ export function useOrgRealtimeSync(
             updated_at: String(r.updated_at || new Date().toISOString()),
           }))
         );
+        callbacks?.onStockUpdated?.();
       })
       .on('broadcast', { event: 'customer:updated' }, async ({ payload }) => {
         const customerId = payload?.customerId;
@@ -98,6 +100,7 @@ export function useOrgRealtimeSync(
           store_credit_balance: Number((data as any).store_credit_balance || 0),
           updated_at: data.updated_at || new Date().toISOString(),
         });
+        callbacks?.onCustomerUpdated?.();
       })
       .on('broadcast', { event: 'sale:changed' }, async ({ payload }) => {
         const saleId = payload?.saleId;
