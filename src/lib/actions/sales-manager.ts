@@ -107,7 +107,7 @@ export async function voidSaleWithManagerPinAction(input: {
   const admin = getStackiesAdminClient();
   const { data: sale } = await admin
     .from('retail_sales')
-    .select('id, organization_id, branch_id, status')
+    .select('id, organization_id, branch_id, status, customer_id, total, loyalty_points_redeemed, store_credit_used')
     .eq('id', input.saleId)
     .eq('organization_id', input.organizationId)
     .single();
@@ -149,6 +149,48 @@ export async function voidSaleWithManagerPinAction(input: {
         .eq('organization_id', sale.organization_id)
         .eq('branch_id', sale.branch_id)
         .eq('product_id', item.product_id);
+    }
+
+    const { data: branchInv } = await admin
+      .from('branch_inventory')
+      .select('quantity')
+      .eq('branch_id', sale.branch_id)
+      .eq('product_id', item.product_id)
+      .maybeSingle();
+
+    if (branchInv) {
+      await admin
+        .from('branch_inventory')
+        .update({
+          quantity: Number(branchInv.quantity || 0) + Number(item.quantity || 0),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('branch_id', sale.branch_id)
+        .eq('product_id', item.product_id);
+    }
+  }
+
+  // Reverse loyalty points & store credit for voided bill
+  if (sale.customer_id) {
+    const redeemed = Number((sale as any).loyalty_points_redeemed || 0);
+    const storeCreditUsed = Number((sale as any).store_credit_used || 0);
+    const earned = Math.floor(Number((sale as any).total || 0) / 100);
+    const { data: cust } = await admin
+      .from('customers')
+      .select('loyalty_points, store_credit_balance')
+      .eq('id', sale.customer_id)
+      .maybeSingle();
+    if (cust) {
+      const nextLoyalty = Math.max(0, Number(cust.loyalty_points || 0) + redeemed - earned);
+      const nextCredit = Number(cust.store_credit_balance || 0) + storeCreditUsed;
+      await admin
+        .from('customers')
+        .update({
+          loyalty_points: nextLoyalty,
+          store_credit_balance: nextCredit,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', sale.customer_id);
     }
   }
 
