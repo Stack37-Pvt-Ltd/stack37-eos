@@ -106,7 +106,17 @@ export function RetailLiveWorkspace({
   const router = useRouter();
   const mountedAtRef = React.useRef(Date.now());
   const [products, setProducts] = React.useState<Product[]>(initialProducts);
-  useOrgRealtimeSync(organizationId, branchId);
+  useOrgRealtimeSync(organizationId, branchId, undefined, {
+    onStockUpdated: () => {
+      if (!branchId) return;
+      void getInventoryCatalogAction(organizationId, branchId).then((res) => {
+        if (res.success && res.data) {
+          setProducts(res.data);
+          void idbSet(`catalog:${organizationId}:${branchId}`, res.data);
+        }
+      });
+    },
+  });
   const liveBalances = useLiveQuery(
     () =>
       branchId && stackiesDb
