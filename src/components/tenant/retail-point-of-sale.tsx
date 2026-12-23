@@ -5072,10 +5072,30 @@ export function RetailPointOfSale({
               (xReportSelectedMethods.includes('store_credit') && (s.store_credit_used || 0) > 0) ||
               (xReportSelectedMethods.includes('voided') && isVoided);
             const amount = tenderMatched > 0 ? tenderMatched : extraMatched ? s.total : 0;
+            const isSplit = s.tenders.length > 1 || s.payment_method === 'mixed';
+            const rawMethod = s.tenders[0]?.method || s.payment_method || 'cash';
+            const shortMethod = isSplit
+              ? 'SPL'
+              : rawMethod === 'cash'
+              ? 'CSH'
+              : rawMethod === 'card' || rawMethod === 'external_card'
+              ? 'CRD'
+              : rawMethod === 'credit'
+              ? 'CDT'
+              : rawMethod === 'bank_transfer'
+              ? 'TRF'
+              : rawMethod === 'uber'
+              ? 'UBR'
+              : rawMethod === 'pickme'
+              ? 'PKM'
+              : rawMethod === 'cheque'
+              ? 'CHQ'
+              : rawMethod.slice(0, 3).toUpperCase();
             return {
               id: s.id,
               receipt_number: s.receipt_number,
               amount,
+              shortMethod,
               loyalty_points_redeemed: s.loyalty_points_redeemed || 0,
               status: s.status || null,
               payment_edited_at: s.payment_edited_at || null,
@@ -5185,6 +5205,9 @@ export function RetailPointOfSale({
                               <span className={`font-mono font-semibold ${isVoided ? 'line-through text-slate-400' : 'text-slate-800'}`}>
                                 {b.receipt_number}
                               </span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                {b.shortMethod}
+                              </span>
                               {b.loyalty_points_redeemed > 0 && (
                                 <span className="rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
                                   {b.loyalty_points_redeemed} pts
@@ -5245,7 +5268,7 @@ export function RetailPointOfSale({
                             .map((b) => {
                               const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
                               const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
-                              return `<div style="display:flex;justify-content:space-between;padding:2px 0;${b.status === 'voided' ? 'text-decoration:line-through;color:#666;' : ''}"><span>${b.receipt_number}${pts}${tag}</span><span>${formatter.format(b.amount)}</span></div>`;
+                              return `<div style="display:flex;justify-content:space-between;padding:2px 0;${b.status === 'voided' ? 'text-decoration:line-through;color:#666;' : ''}"><span>${b.receipt_number} · ${b.shortMethod}${pts}${tag}</span><span>${formatter.format(b.amount)}</span></div>`;
                             })
                             .join('');
                           const iframe = document.createElement('iframe');
