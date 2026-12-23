@@ -4973,11 +4973,30 @@ export function RetailPointOfSale({
                           s.editedInvoices.length > 0
                             ? `<div style="margin-top:4px;border-top:1px dashed #000;padding-top:4px;font-size:10px;"><div><b>Edited Invoices (${s.editedInvoices.length}):</b></div><div>${s.editedInvoices.join(', ')}</div></div>`
                             : '';
-                        doc.open();
-                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;color:#000;width:72mm;}</style></head><body>
+                        const bs = getBillSettings(organizationId);
+                        const orgLower = (organizationName || '').toLowerCase();
+                        const isBella = orgLower.includes('bella italia');
+                        const isUk = orgLower.includes('uk super');
+                        const resolvedLogo =
+                          bs.logoDataUrl ||
+                          (isBella ? `${window.location.origin}/bella-italia-bw.png` : isUk ? `${window.location.origin}/logos/uk-super-receipt.png` : '');
+                        const resolvedAddr =
+                          bs.storeAddress ||
+                          (isBella ? 'No 47 Pagoda Road, Nugegoda' : isUk ? '272 Kotte Rd, Nugegoda' : '');
+                        const resolvedPhone =
+                          bs.storePhone ||
+                          (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
+                        const headerHtml = `
+                          ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
                           <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
-                          <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:2px;">CLOSE SHIFT SUMMARY</div>
+                          ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
+                          ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
+                          <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">CLOSE SHIFT SUMMARY</div>
                           <div style="text-align:center;font-size:10px;margin-bottom:6px;">${s.date} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                        `;
+                        doc.open();
+                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;padding-bottom:${bs.bottomMarginMm}mm;color:#000;width:72mm;}</style></head><body>
+                          ${headerHtml}
                           <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">
                             ${row('Starting Balance', formatter.format(s.startingBalance))}
                             ${row('Cash Sales', formatter.format(s.cashSales))}
@@ -5207,18 +5226,62 @@ export function RetailPointOfSale({
                       <button
                         type="button"
                         onClick={() => {
-                          const w = window.open('', '_blank', 'width=360,height=600');
-                          if (!w) return;
+                          const bs = getBillSettings(organizationId);
+                          const orgLower = (organizationName || '').toLowerCase();
+                          const isBella = orgLower.includes('bella italia');
+                          const isUk = orgLower.includes('uk super');
+                          const resolvedLogo =
+                            bs.logoDataUrl ||
+                            (isBella ? `${window.location.origin}/bella-italia-bw.png` : isUk ? `${window.location.origin}/logos/uk-super-receipt.png` : '');
+                          const resolvedAddr =
+                            bs.storeAddress ||
+                            (isBella ? 'No 47 Pagoda Road, Nugegoda' : isUk ? '272 Kotte Rd, Nugegoda' : '');
+                          const resolvedPhone =
+                            bs.storePhone ||
+                            (isBella ? '074 255 1725' : isUk ? '078 381 7872 / 077 166 6661' : '');
                           const rowsHtml = filteredBills
-                            .map(
-                              (b) =>
-                                `<tr><td style="padding:2px 0;">${b.receipt_number}${b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : ''}</td><td style="text-align:right;padding:2px 0;">${formatter.format(b.amount)}</td></tr>`
-                            )
+                            .map((b) => {
+                              const pts = b.loyalty_points_redeemed > 0 ? ` (${b.loyalty_points_redeemed} pts)` : '';
+                              const tag = b.status === 'voided' ? ' [VOID]' : b.payment_edited_at ? ' [EDITED]' : '';
+                              return `<div style="display:flex;justify-content:space-between;padding:2px 0;${b.status === 'voided' ? 'text-decoration:line-through;color:#666;' : ''}"><span>${b.receipt_number}${pts}${tag}</span><span>${formatter.format(b.amount)}</span></div>`;
+                            })
                             .join('');
-                          w.document.write(`<html><body style="font-family:monospace;font-size:12px;padding:12px;"><h3 style="margin:0 0 4px;">${organizationName} - X-Report</h3><p style="margin:0 0 8px;font-size:11px;">${new Date().toLocaleString()}</p><table style="width:100%;border-collapse:collapse;">${rowsHtml}</table><hr/><div style="display:flex;justify-content:space-between;font-weight:bold;"><span>${activeFilteredBills.length} bills</span><span>${formatter.format(filteredTotal)}</span></div></body></html>`);
-                          w.document.close();
-                          w.focus();
-                          w.print();
+                          const iframe = document.createElement('iframe');
+                          iframe.style.position = 'fixed';
+                          iframe.style.width = '0';
+                          iframe.style.height = '0';
+                          iframe.style.border = '0';
+                          document.body.appendChild(iframe);
+                          const doc = iframe.contentWindow?.document;
+                          if (!doc || !iframe.contentWindow) {
+                            iframe.remove();
+                            return;
+                          }
+                          doc.open();
+                          doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;margin:0;padding-bottom:${bs.bottomMarginMm}mm;color:#000;width:72mm;}</style></head><body>
+                            ${resolvedLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${resolvedLogo}" alt="" style="max-height:42px;max-width:160px;object-fit:contain;filter:grayscale(100%) contrast(140%);" /></div>` : ''}
+                            <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
+                            ${resolvedAddr ? `<div style="text-align:center;font-size:10px;">${resolvedAddr}</div>` : ''}
+                            ${resolvedPhone ? `<div style="text-align:center;font-size:10px;">${resolvedPhone}</div>` : ''}
+                            <div style="text-align:center;font-size:11px;font-weight:bold;margin-top:4px;">SHIFT SUMMARY (X-REPORT)</div>
+                            <div style="text-align:center;font-size:10px;margin-bottom:6px;">${new Date().toLocaleString()}</div>
+                            <div style="border-top:1px dashed #000;padding-top:4px;margin-bottom:4px;">${rowsHtml}</div>
+                            <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;font-weight:bold;font-size:12px;display:flex;justify-content:space-between;">
+                              <span>${activeFilteredBills.length} active${voidedFilteredCount > 0 ? ` · ${voidedFilteredCount} voided` : ''}</span>
+                              <span>${formatter.format(filteredTotal)}</span>
+                            </div>
+                            <div style="text-align:center;font-size:10px;margin-top:8px;">Billed with Stackies</div>
+                          </body></html>`);
+                          doc.close();
+                          const win = iframe.contentWindow;
+                          win.addEventListener('afterprint', () => {
+                            if (iframe.parentNode) iframe.remove();
+                            window.focus();
+                          }, { once: true });
+                          setTimeout(() => {
+                            win.focus();
+                            win.print();
+                          }, 250);
                         }}
                         className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
                       >
