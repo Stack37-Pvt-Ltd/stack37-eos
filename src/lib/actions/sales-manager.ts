@@ -97,7 +97,7 @@ export async function voidSaleWithManagerPinAction(input: {
   saleId: string;
   pin: string;
   reason: string;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; error?: string; productIds?: string[]; customerId?: string | null }> {
   const reason = input.reason.trim();
   if (!reason) return { ok: false, error: 'Please select a void reason.' };
 
@@ -197,7 +197,11 @@ export async function voidSaleWithManagerPinAction(input: {
   if (input.tenantSlug) {
     revalidatePath(`/w/${encodeURIComponent(input.tenantSlug)}/sales`);
   }
-  return { ok: true };
+  return {
+    ok: true,
+    productIds: (items || []).map((i: { product_id?: string | null }) => i.product_id).filter((id): id is string => Boolean(id)),
+    customerId: sale.customer_id ?? null,
+  };
 }
 
 export async function updateSalePaymentWithManagerPinAction(input: {

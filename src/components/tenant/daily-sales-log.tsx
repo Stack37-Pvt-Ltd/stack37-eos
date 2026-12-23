@@ -1101,6 +1101,12 @@ export function DailySalesLog({
                   });
                   if (organizationId) {
                     void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: voidTarget.id });
+                    if (res.productIds && res.productIds.length > 0) {
+                      void broadcastOrgSync(organizationId, { type: 'stock:updated', productIds: res.productIds });
+                    }
+                    if (res.customerId) {
+                      void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: res.customerId });
+                    }
                   }
                   setVoidTarget(null);
                 }}
