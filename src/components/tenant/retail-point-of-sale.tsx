@@ -523,6 +523,24 @@ export function RetailPointOfSale({
   const [splitError, setSplitError] = React.useState<string | null>(null);
 
   const [showXReportModal, setShowXReportModal] = React.useState(false);
+  const [showCloseShiftModal, setShowCloseShiftModal] = React.useState(false);
+  const [closeShiftLoading, setCloseShiftLoading] = React.useState(false);
+  const [closeShiftSummary, setCloseShiftSummary] = React.useState<{
+    date: string;
+    startingBalance: number;
+    cashSales: number;
+    cardSales: number;
+    bankTransferSales: number;
+    creditSales: number;
+    chequeSales: number;
+    uberSales: number;
+    pickmeSales: number;
+    voidedSales: number;
+    voidedCount: number;
+    loyaltyRedeemed: number;
+    storeCreditUsed: number;
+    totalSales: number;
+  } | null>(null);
   const [showHeldBillsModal, setShowHeldBillsModal] = React.useState(false);
   const [showLoyaltyModal, setShowLoyaltyModal] = React.useState(false);
   const [activeSplitRowIdx, setActiveSplitRowIdx] = React.useState(0);
@@ -2223,30 +2241,70 @@ export function RetailPointOfSale({
             <div className="space-y-2.5 pt-1">
               {/* Row 1: 5 equal-sized primary controls */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                <div
-                  aria-disabled="true"
-                  className={`flex flex-col justify-between rounded-xl border-2 p-3.5 min-h-[116px] select-none cursor-default shadow-sm ${
-                    activeShift
-                      ? 'border-rose-400 bg-rose-50 text-rose-950'
-                      : 'border-brand-blue/50 bg-sky-50 text-slate-900'
-                  }`}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setShowCloseShiftModal(true);
+                    setCloseShiftLoading(true);
+                    try {
+                      const colomboDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
+                      const dayStartIso = new Date(`${colomboDate}T00:00:00+05:30`).toISOString();
+                      const supabase = createClient();
+                      const { data } = await supabase
+                        .from('retail_sales')
+                        .select('id, total, status, payment_method, loyalty_points_redeemed, store_credit_used, retail_sale_tenders(payment_method, amount)')
+                        .eq('organization_id', organizationId)
+                        .gte('created_at', dayStartIso);
+
+                      const rows = (data || []) as any[];
+                      const active = rows.filter((r) => r.status !== 'voided');
+                      const voided = rows.filter((r) => r.status === 'voided');
+                      const sumMethod = (methods: string[]) =>
+                        active.reduce((sum, r) => {
+                          const ts = Array.isArray(r.retail_sale_tenders) ? r.retail_sale_tenders : [];
+                          if (ts.length > 0) {
+                            return (
+                              sum +
+                              ts
+                                .filter((t: any) => methods.includes(String(t.payment_method || '')))
+                                .reduce((s: number, t: any) => s + Number(t.amount || 0), 0)
+                            );
+                          }
+                          return methods.includes(String(r.payment_method || '')) ? sum + Number(r.total || 0) : sum;
+                        }, 0);
+
+                      setCloseShiftSummary({
+                        date: colomboDate,
+                        startingBalance: Number(activeShift?.openingFloat || 0),
+                        cashSales: sumMethod(['cash']),
+                        cardSales: sumMethod(['card', 'external_card']),
+                        bankTransferSales: sumMethod(['bank_transfer']),
+                        creditSales: sumMethod(['credit']),
+                        chequeSales: sumMethod(['cheque']),
+                        uberSales: sumMethod(['uber']),
+                        pickmeSales: sumMethod(['pickme']),
+                        voidedSales: voided.reduce((s, r) => s + Number(r.total || 0), 0),
+                        voidedCount: voided.length,
+                        loyaltyRedeemed: active.reduce((s, r) => s + Number(r.loyalty_points_redeemed || 0), 0),
+                        storeCreditUsed: active.reduce((s, r) => s + Number(r.store_credit_used || 0), 0),
+                        totalSales: active.reduce((s, r) => s + Number(r.total || 0), 0),
+                      });
+                    } catch {
+                      setCloseShiftSummary(null);
+                    } finally {
+                      setCloseShiftLoading(false);
+                    }
+                  }}
+                  className="flex flex-col justify-between rounded-xl border-2 border-brand-blue/50 bg-sky-50 p-3.5 min-h-[116px] text-left shadow-sm hover:bg-sky-100/70 transition cursor-pointer"
                 >
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg text-white ${
-                      activeShift ? 'bg-rose-600' : 'bg-brand-blue'
-                    }`}
-                  >
-                    {activeShift ? <Square className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-blue text-white">
+                    <Lock className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold tracking-tight">
-                      {activeShift ? 'End Shift' : 'Start Shift'}
-                    </div>
-                    <div className={`text-[10px] font-semibold ${activeShift ? 'text-rose-600' : 'text-brand-blue'}`}>
-                      {activeShift ? 'Close register' : 'Tap to open'}
-                    </div>
+                    <div className="text-sm font-bold tracking-tight text-slate-900">Close Shift</div>
+                    <div className="text-[10px] font-semibold text-brand-blue">End of day summary</div>
                   </div>
-                </div>
+                </button>
 
                 <button
                   type="button"
@@ -4792,6 +4850,158 @@ export function RetailPointOfSale({
                   );
                 })}
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showCloseShiftModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setShowCloseShiftModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                Close Shift Summary {closeShiftSummary ? `(${closeShiftSummary.date})` : ''}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCloseShiftModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {closeShiftLoading || !closeShiftSummary ? (
+              <p className="py-8 text-center text-xs text-slate-500">Loading shift summary...</p>
+            ) : (
+              <>
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-xs">
+                  <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5">
+                    <span className="text-slate-600">Starting Balance (Locked)</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.startingBalance)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1.5">
+                    <span className="text-slate-600">Cash Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.cashSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-emerald-50/70 px-3 py-1.5 font-semibold">
+                    <span className="text-emerald-800">Cash in Drawer</span>
+                    <span className="font-mono text-emerald-800">
+                      {formatter.format(closeShiftSummary.startingBalance + closeShiftSummary.cashSales)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">Card Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.cardSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">Account Transfer</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.bankTransferSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">Credit Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.creditSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">Cheque Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.chequeSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">Uber Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.uberSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-slate-600">PickMe Sales</span>
+                    <span className="font-semibold font-mono text-slate-900">{formatter.format(closeShiftSummary.pickmeSales)}</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-rose-50/70 px-3 py-1">
+                    <span className="text-rose-700">
+                      Voided Sales (Excluded · {closeShiftSummary.voidedCount} {closeShiftSummary.voidedCount === 1 ? 'bill' : 'bills'})
+                    </span>
+                    <span className="font-semibold font-mono text-rose-700">{formatter.format(closeShiftSummary.voidedSales)}</span>
+                  </div>
+                  {closeShiftSummary.loyaltyRedeemed > 0 && (
+                    <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                      <span className="text-sky-700">Loyalty Redeemed</span>
+                      <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.loyaltyRedeemed)}</span>
+                    </div>
+                  )}
+                  {closeShiftSummary.storeCreditUsed > 0 && (
+                    <div className="flex items-center justify-between bg-sky-50/70 px-3 py-1">
+                      <span className="text-sky-700">Store Credit Used</span>
+                      <span className="font-semibold font-mono text-sky-700">{formatter.format(closeShiftSummary.storeCreditUsed)}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 font-bold">
+                    <span className="text-slate-800">Total Sales</span>
+                    <span className="font-mono text-brand-blue">{formatter.format(closeShiftSummary.totalSales)}</span>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCloseShiftModal(false)}
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const s = closeShiftSummary;
+                      const iframe = document.createElement('iframe');
+                      iframe.style.position = 'fixed';
+                      iframe.style.width = '0';
+                      iframe.style.height = '0';
+                      iframe.style.border = '0';
+                      document.body.appendChild(iframe);
+                      const doc = iframe.contentWindow?.document;
+                      if (doc && iframe.contentWindow) {
+                        doc.open();
+                        doc.write(`<!DOCTYPE html><html><head><style>@page{size:80mm auto;margin:3mm;}body{font-family:monospace;font-size:12px;margin:0;color:#000;}</style></head><body>
+                          <div style="text-align:center;font-weight:bold;font-size:14px;">${organizationName}</div>
+                          <div style="text-align:center;margin-bottom:8px;">CLOSE SHIFT (${s.date})</div>
+                          <hr/>
+                          <div>Starting Balance: ${formatter.format(s.startingBalance)}</div>
+                          <div>Cash Sales: ${formatter.format(s.cashSales)}</div>
+                          <div><b>Cash in Drawer: ${formatter.format(s.startingBalance + s.cashSales)}</b></div>
+                          <div>Card Sales: ${formatter.format(s.cardSales)}</div>
+                          <div>Account Transfer: ${formatter.format(s.bankTransferSales)}</div>
+                          <div>Credit Sales: ${formatter.format(s.creditSales)}</div>
+                          <div>Cheque Sales: ${formatter.format(s.chequeSales)}</div>
+                          <div>Uber Sales: ${formatter.format(s.uberSales)}</div>
+                          <div>PickMe Sales: ${formatter.format(s.pickmeSales)}</div>
+                          <div>Voided (Excl.): ${formatter.format(s.voidedSales)}</div>
+                          ${s.loyaltyRedeemed > 0 ? `<div>Loyalty Redeemed: ${formatter.format(s.loyaltyRedeemed)}</div>` : ''}
+                          ${s.storeCreditUsed > 0 ? `<div>Store Credit Used: ${formatter.format(s.storeCreditUsed)}</div>` : ''}
+                          <hr/>
+                          <div style="font-weight:bold;font-size:13px;">Total Sales: ${formatter.format(s.totalSales)}</div>
+                        </body></html>`);
+                        doc.close();
+                        const win = iframe.contentWindow;
+                        win.addEventListener('afterprint', () => {
+                          if (iframe.parentNode) iframe.remove();
+                          window.focus();
+                        }, { once: true });
+                        setTimeout(() => {
+                          win.focus();
+                          win.print();
+                        }, 200);
+                      }
+                      setShowCloseShiftModal(false);
+                    }}
+                    className="rounded-lg bg-brand-blue px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue/90 cursor-pointer"
+                  >
+                    Confirm Close Shift
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </div>

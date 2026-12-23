@@ -464,20 +464,6 @@ export function DailySalesLog({
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPinTarget('close_shift');
-              setPinInput('');
-              setPinError(null);
-              setShowSetPin(false);
-              setShowPinGate(true);
-            }}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-4 text-xs font-semibold text-white shadow-2xs hover:bg-sky-600 cursor-pointer"
-          >
-            <Lock className="h-3.5 w-3.5" />
-            Close Shift
-          </button>
         </div>
       </div>
 
