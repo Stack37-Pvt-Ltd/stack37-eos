@@ -397,7 +397,7 @@ export async function getSaleForEditAction(
   const { data, error } = await admin
     .from('retail_sales')
     .select(
-      'id, receipt_number, branch_id, customer_id, status, discount_amount, loyalty_points_redeemed, store_credit_used, payment_method, customers(name, phone), retail_sale_items(product_id, product_name, sku, quantity, unit_price, cost_price), retail_sale_tenders(payment_method, amount)'
+      'id, receipt_number, branch_id, customer_id, status, discount_amount, loyalty_points_redeemed, store_credit_used, payment_method, customers(name, phone), retail_sale_items(product_id, product_name, sku, quantity, unit_price), retail_sale_tenders(payment_method, amount)'
     )
     .eq('organization_id', organizationId)
     .eq('id', saleId)
@@ -426,7 +426,7 @@ export async function getSaleForEditAction(
             sku: it.sku ?? null,
             quantity: Number(it.quantity || 0),
             unit_price: Number(it.unit_price || 0),
-            cost_price: Number(it.cost_price || 0),
+            cost_price: 0,
           }))
         : [],
       tenders: Array.isArray((data as any).retail_sale_tenders)
@@ -623,7 +623,6 @@ export async function updateRetailSaleAction(input: {
       sku: it.sku || null,
       quantity: it.quantity,
       unit_price: it.unitPrice,
-      cost_price: it.costPrice ?? 0,
       line_total: it.quantity * it.unitPrice,
     }))
   );
