@@ -1084,6 +1084,17 @@ export function DailySalesLog({
                     setVoidError(res.error || 'Could not void order.');
                     return;
                   }
+                  setSales((prev) => {
+                    const updated = prev.map((s) =>
+                      s.id === voidTarget.id ? { ...s, status: 'voided', void_reason: finalReason } : s
+                    );
+                    void idbSet(cacheKey, {
+                      sales: updated,
+                      lastSyncAt: updated[0]?.created_at || '',
+                      totalCount: updated.length,
+                    });
+                    return updated;
+                  });
                   if (organizationId) {
                     void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: voidTarget.id });
                   }
