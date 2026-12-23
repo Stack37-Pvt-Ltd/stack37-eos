@@ -599,6 +599,7 @@ export async function updateRetailSaleAction(input: {
   }
 
   // 3. Update retail_sales, items, and tenders
+  const dbPaymentMethod = input.paymentMethod === 'card' ? 'external_card' : input.paymentMethod;
   const { error: updErr } = await admin
     .from('retail_sales')
     .update({
@@ -609,7 +610,7 @@ export async function updateRetailSaleAction(input: {
       store_credit_used: newCredit,
       tax_total: input.taxTotal,
       total: input.total,
-      payment_method: input.paymentMethod,
+      payment_method: dbPaymentMethod,
       payment_edited_at: new Date().toISOString(),
     })
     .eq('id', origSale.id);
