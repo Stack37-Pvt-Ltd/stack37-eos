@@ -5056,6 +5056,7 @@ export function RetailPointOfSale({
               id: s.id,
               receipt_number: s.receipt_number,
               amount,
+              loyalty_points_redeemed: s.loyalty_points_redeemed || 0,
               status: s.status || null,
               payment_edited_at: s.payment_edited_at || null,
             };
@@ -5164,6 +5165,11 @@ export function RetailPointOfSale({
                               <span className={`font-mono font-semibold ${isVoided ? 'line-through text-slate-400' : 'text-slate-800'}`}>
                                 {b.receipt_number}
                               </span>
+                              {b.loyalty_points_redeemed > 0 && (
+                                <span className="rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                                  {b.loyalty_points_redeemed} pts
+                                </span>
+                              )}
                               {isVoided && (
                                 <span className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                   Voided
