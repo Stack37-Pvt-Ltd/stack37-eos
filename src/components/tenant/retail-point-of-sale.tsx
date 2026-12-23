@@ -179,7 +179,11 @@ export function RetailPointOfSale({
     }
     let cancelled = false;
     void getSaleForEditAction(organizationId, editSaleId).then((res) => {
-      if (cancelled || !res.sale) return;
+      if (cancelled) return;
+      if (!res.sale) {
+        setError(res.error || 'Could not load invoice for editing.');
+        return;
+      }
       const nextBasket: Record<string, number> = {};
       for (const it of res.sale.items) {
         if (it.product_id && it.quantity > 0) {
