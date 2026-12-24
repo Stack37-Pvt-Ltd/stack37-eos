@@ -231,8 +231,8 @@ export function RetailLiveWorkspace({
       void idbGet<Product[]>(key).then(async (cached) => {
         if (cached && cached.length > 0) {
           setProducts(cached);
-          void syncCatalogDelta(cached);
-        } else if (branchId) {
+        }
+        if (branchId) {
           const res = await getInventoryCatalogAction(organizationId, branchId);
           if (res.success && res.data) {
             setProducts(res.data);
