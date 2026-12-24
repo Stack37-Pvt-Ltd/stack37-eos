@@ -1082,11 +1082,7 @@ export function DailySalesLog({
                     const updated = prev.map((s) =>
                       s.id === voidTarget.id ? { ...s, status: 'voided', void_reason: finalReason } : s
                     );
-                    void idbSet(`sales_log:${organizationId}:${selectedDate}:${selectedBranchId}`, {
-                      sales: updated,
-                      lastSyncAt: updated[0]?.created_at || '',
-                      totalCount: updated.length,
-                    });
+                    void idbSet(`sales:${organizationId}:${selectedBranchId}:${selectedDate}`, updated);
                     return updated;
                   });
                   if (organizationId) {
