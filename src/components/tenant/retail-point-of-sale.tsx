@@ -842,6 +842,12 @@ export function RetailPointOfSale({
             if (typeof meta.chequeNumber === 'string') setChequeNumber(meta.chequeNumber);
             if (typeof meta.chequeBank === 'string') setChequeBank(meta.chequeBank);
             if (typeof meta.chequeDate === 'string') setChequeDate(meta.chequeDate);
+            if (typeof meta.includeCustomer === 'boolean') setIncludeCustomer(meta.includeCustomer);
+            if (typeof meta.customerName === 'string') setCustomerName(meta.customerName);
+            if (typeof meta.customerPhone === 'string') setCustomerPhone(meta.customerPhone);
+            if (typeof meta.attachedCustomerLoyaltyPoints === 'number' || meta.attachedCustomerLoyaltyPoints === null) {
+              setAttachedCustomerLoyaltyPoints(meta.attachedCustomerLoyaltyPoints);
+            }
           }
         }
       } catch {}
@@ -866,6 +872,10 @@ export function RetailPointOfSale({
             chequeNumber,
             chequeBank,
             chequeDate,
+            includeCustomer,
+            customerName,
+            customerPhone,
+            attachedCustomerLoyaltyPoints,
           })
         );
       }
@@ -882,6 +892,10 @@ export function RetailPointOfSale({
     chequeNumber,
     chequeBank,
     chequeDate,
+    includeCustomer,
+    customerName,
+    customerPhone,
+    attachedCustomerLoyaltyPoints,
   ]);
   const [paymentModalError, setPaymentModalError] = React.useState<string | null>(null);
   const [showStock, setShowStock] = React.useState(showStockBalances);
