@@ -1933,7 +1933,7 @@ export function RetailPointOfSale({
         if (updatedPts !== null) {
           setRecentCustomersList((prev) => {
             const next = prev.map((c) =>
-              c.id === savedReceipt.customer?.id ? { ...c, loyalty_points: updatedPts } : c
+              c.id === savedReceipt.customer?.id ? { ...c, loyaltyPoints: updatedPts } : c
             );
             try {
               const raw = window.localStorage.getItem(`stackies_recent_pos_${organizationId}`);
