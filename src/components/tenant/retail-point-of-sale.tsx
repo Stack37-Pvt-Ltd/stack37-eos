@@ -1932,6 +1932,18 @@ export function RetailPointOfSale({
             } catch {}
             return next;
           });
+          try {
+            const syncRaw = window.localStorage.getItem(`customers_sync:${organizationId}`);
+            if (syncRaw) {
+              const syncParsed = JSON.parse(syncRaw);
+              if (Array.isArray(syncParsed)) {
+                const nextSync = syncParsed.map((c: any) =>
+                  c.id === savedReceipt.customer?.id ? { ...c, loyalty_points: updatedPts } : c
+                );
+                window.localStorage.setItem(`customers_sync:${organizationId}`, JSON.stringify(nextSync));
+              }
+            }
+          } catch {}
         }
         void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: savedReceipt.customer.id });
       }
