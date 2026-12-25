@@ -126,7 +126,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   for (const line of payload.lines) {
     pushBytes(ESC, 0x45, 0x01);
     if (isReport) {
-      pushLine(padLR(line.name, line.lineTotal.toFixed(2)));
+      pushLine(padLR(line.name.replace(/·/g, '-'), line.lineTotal.toFixed(2)));
     } else {
       pushLine(line.name.slice(0, cols));
       pushLine(padLR(`  ${line.quantity} x ${line.unitPrice.toFixed(2)}`, `${payload.currency} ${line.lineTotal.toFixed(2)}`));
@@ -198,14 +198,14 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
     pushBytes(code128Data.charCodeAt(i));
   }
   pushLine('');
-  pushBytes(ESC, 0x45, 0x01);
-  pushLine('Thank you for shopping with us!');
-  pushBytes(ESC, 0x45, 0x00);
+  if (!isReport) {
+    pushBytes(ESC, 0x45, 0x01);
+    pushLine('Thank you for shopping with us!');
+    pushBytes(ESC, 0x45, 0x00);
+  }
   pushLine('Billed with Stackies');
-  pushLine('');
-  pushLine('');
   // Feed lines so tear bar / auto-cutter never clips the bottom barcode
-  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 24) / 3)));
+  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 10) / 3)));
   pushBytes(ESC, 0x64, feedLines);
 
   // Auto-cutter (GS V 66 0)
