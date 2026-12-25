@@ -140,7 +140,19 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
     };
   }
 
-  return { success: true, data: data as RetailActionResult['data'] & {
+  const salePayload = data as any;
+  if (salePayload?.customer?.id) {
+    const { data: custRow } = await supabase
+      .from('customers')
+      .select('loyalty_points')
+      .eq('id', salePayload.customer.id)
+      .maybeSingle();
+    if (custRow && typeof custRow.loyalty_points === 'number') {
+      salePayload.customer.loyalty_points = custRow.loyalty_points;
+    }
+  }
+
+  return { success: true, data: salePayload as RetailActionResult['data'] & {
     saleId: string; receiptNumber: string; itemCount: number; subtotal: number; discountPercent: number; discountAmount: number; taxTotal: number;
     total: number; paymentMethod: 'cash' | 'external_card' | 'uber' | 'pickme' | 'mixed';
     customer: { id: string; name: string; phone: string; loyalty_points?: number } | null;
