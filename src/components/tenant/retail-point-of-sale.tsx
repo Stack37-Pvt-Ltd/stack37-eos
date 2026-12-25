@@ -897,6 +897,23 @@ export function RetailPointOfSale({
     customerPhone,
     attachedCustomerLoyaltyPoints,
   ]);
+
+  React.useEffect(() => {
+    if (attachedCustomerLoyaltyPoints === null || (!customerPhone && !customerName)) return;
+    setRecentCustomersList((prev) => {
+      let changed = false;
+      const next = prev.map((c) => {
+        const phoneMatch = customerPhone && c.phone && c.phone === customerPhone;
+        const nameMatch = customerName && c.name && c.name.toLowerCase() === customerName.toLowerCase();
+        if ((phoneMatch || nameMatch) && c.loyaltyPoints !== attachedCustomerLoyaltyPoints) {
+          changed = true;
+          return { ...c, loyaltyPoints: attachedCustomerLoyaltyPoints };
+        }
+        return c;
+      });
+      return changed ? next : prev;
+    });
+  }, [attachedCustomerLoyaltyPoints, customerPhone, customerName]);
   const [paymentModalError, setPaymentModalError] = React.useState<string | null>(null);
   const [showStock, setShowStock] = React.useState(showStockBalances);
   const [busy, setBusy] = React.useState(false);
