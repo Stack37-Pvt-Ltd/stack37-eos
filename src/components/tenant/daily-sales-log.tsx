@@ -224,9 +224,18 @@ export function DailySalesLog({
     void loadDateSales(initialDate, initialBranchId, false);
   }, [initialDate, initialBranchId, loadDateSales]);
 
+  const realtimeDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   useOrgRealtimeSync(organizationId || '', selectedBranchId, () => {
-    void loadDateSales(selectedDate, selectedBranchId, true);
+    if (realtimeDebounceRef.current) clearTimeout(realtimeDebounceRef.current);
+    realtimeDebounceRef.current = setTimeout(() => {
+      void loadDateSales(selectedDate, selectedBranchId, true);
+    }, 500);
   });
+  React.useEffect(() => {
+    return () => {
+      if (realtimeDebounceRef.current) clearTimeout(realtimeDebounceRef.current);
+    };
+  }, []);
   const router = useRouter();
   const pathname = usePathname();
   const [printingId, setPrintingId] = React.useState<string | null>(null);

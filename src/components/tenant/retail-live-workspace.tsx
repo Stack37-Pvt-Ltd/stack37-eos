@@ -109,17 +109,26 @@ export function RetailLiveWorkspace({
   React.useEffect(() => {
     setProducts(initialProducts);
   }, [initialProducts]);
+  const stockSyncDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   useOrgRealtimeSync(organizationId, branchId, undefined, {
     onStockUpdated: () => {
       if (!branchId) return;
-      void getInventoryCatalogAction(organizationId, branchId).then((res) => {
-        if (res.success && res.data) {
-          setProducts(res.data);
-          void idbSet(`catalog:${organizationId}:${branchId}`, res.data);
-        }
-      });
+      if (stockSyncDebounceRef.current) clearTimeout(stockSyncDebounceRef.current);
+      stockSyncDebounceRef.current = setTimeout(() => {
+        void getInventoryCatalogAction(organizationId, branchId).then((res) => {
+          if (res.success && res.data) {
+            setProducts(res.data);
+            void idbSet(`catalog:${organizationId}:${branchId}`, res.data);
+          }
+        });
+      }, 500);
     },
   });
+  React.useEffect(() => {
+    return () => {
+      if (stockSyncDebounceRef.current) clearTimeout(stockSyncDebounceRef.current);
+    };
+  }, []);
   const liveBalances = useLiveQuery(
     () =>
       branchId && stackiesDb
