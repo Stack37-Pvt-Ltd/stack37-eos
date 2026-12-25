@@ -822,6 +822,67 @@ export function RetailPointOfSale({
   const [chequeNumberDraft, setChequeNumberDraft] = React.useState<string>('');
   const [chequeBankDraft, setChequeBankDraft] = React.useState<string>('');
   const [chequeDateDraft, setChequeDateDraft] = React.useState<string>('');
+  const cartMetaHydratedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !organizationId) return;
+    if (!cartMetaHydratedRef.current) {
+      cartMetaHydratedRef.current = true;
+      try {
+        const raw = window.localStorage.getItem(`stack37:active_cart_meta:${organizationId}`);
+        if (raw) {
+          const meta = JSON.parse(raw);
+          if (meta && typeof meta === 'object') {
+            if (typeof meta.discountPercent === 'string') setDiscountPercent(meta.discountPercent);
+            if (typeof meta.storeCreditAppliedInput === 'string') setStoreCreditAppliedInput(meta.storeCreditAppliedInput);
+            if (typeof meta.loyaltyPointsRedeemedInput === 'string') setLoyaltyPointsRedeemedInput(meta.loyaltyPointsRedeemedInput);
+            if (Array.isArray(meta.tenders) && meta.tenders.length > 0) setTenders(meta.tenders);
+            if (typeof meta.cashTendered === 'string') setCashTendered(meta.cashTendered);
+            if (typeof meta.providerInvoiceNumber === 'string') setProviderInvoiceNumber(meta.providerInvoiceNumber);
+            if (typeof meta.chequeNumber === 'string') setChequeNumber(meta.chequeNumber);
+            if (typeof meta.chequeBank === 'string') setChequeBank(meta.chequeBank);
+            if (typeof meta.chequeDate === 'string') setChequeDate(meta.chequeDate);
+          }
+        }
+      } catch {}
+    }
+  }, [organizationId]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !organizationId || !cartMetaHydratedRef.current) return;
+    try {
+      if (Object.keys(basket).length === 0) {
+        window.localStorage.removeItem(`stack37:active_cart_meta:${organizationId}`);
+      } else {
+        window.localStorage.setItem(
+          `stack37:active_cart_meta:${organizationId}`,
+          JSON.stringify({
+            discountPercent,
+            storeCreditAppliedInput,
+            loyaltyPointsRedeemedInput,
+            tenders,
+            cashTendered,
+            providerInvoiceNumber,
+            chequeNumber,
+            chequeBank,
+            chequeDate,
+          })
+        );
+      }
+    } catch {}
+  }, [
+    organizationId,
+    basket,
+    discountPercent,
+    storeCreditAppliedInput,
+    loyaltyPointsRedeemedInput,
+    tenders,
+    cashTendered,
+    providerInvoiceNumber,
+    chequeNumber,
+    chequeBank,
+    chequeDate,
+  ]);
   const [paymentModalError, setPaymentModalError] = React.useState<string | null>(null);
   const [showStock, setShowStock] = React.useState(showStockBalances);
   const [busy, setBusy] = React.useState(false);
