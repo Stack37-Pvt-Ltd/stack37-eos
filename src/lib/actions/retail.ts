@@ -142,16 +142,20 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
 
   const salePayload = data as any;
   if (salePayload?.customer?.id) {
-    const { data: loyaltyRows } = await supabase.rpc('get_cross_system_loyalty_points', {
+    const { data: loyaltyMap } = await supabase.rpc('get_cross_system_loyalty_points', {
       p_organization_id: parsed.data.organizationId,
-      p_customer_ids: [salePayload.customer.id],
     });
-    const pts = Array.isArray(loyaltyRows)
-      ? Number((loyaltyRows[0] as any)?.loyalty_points ?? (loyaltyRows[0] as any)?.points ?? 0)
-      : typeof (loyaltyRows as any)?.[salePayload.customer.id] === 'number'
-      ? Number((loyaltyRows as any)[salePayload.customer.id])
-      : null;
-    if (pts !== null && !Number.isNaN(pts)) {
+    const pts =
+      loyaltyMap && typeof (loyaltyMap as any)[salePayload.customer.id] === 'number'
+        ? Number((loyaltyMap as any)[salePayload.customer.id])
+        : Array.isArray(loyaltyMap)
+        ? Number(
+            (loyaltyMap.find((r: any) => r.customer_id === salePayload.customer.id) as any)?.loyalty_points ??
+              (loyaltyMap.find((r: any) => r.customer_id === salePayload.customer.id) as any)?.points ??
+              NaN
+          )
+        : NaN;
+    if (!Number.isNaN(pts)) {
       salePayload.customer.loyalty_points = pts;
     }
   }
