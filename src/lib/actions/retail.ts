@@ -143,7 +143,7 @@ export async function recordRetailSaleAction(rawInput: unknown): Promise<RetailA
   return { success: true, data: data as RetailActionResult['data'] & {
     saleId: string; receiptNumber: string; itemCount: number; subtotal: number; discountPercent: number; discountAmount: number; taxTotal: number;
     total: number; paymentMethod: 'cash' | 'external_card' | 'uber' | 'pickme' | 'mixed';
-    customer: { id: string; name: string; phone: string } | null;
+    customer: { id: string; name: string; phone: string; loyalty_points?: number } | null;
     tenders: Array<{ method: 'cash' | 'card' | 'uber' | 'pickme'; amount: number }>;
     providerSettlements: Array<{ provider: 'uber' | 'pickme'; commissionRate: number; grossAmount: number; commissionAmount: number; netSettlement: number }>;
     lines: Array<{ productId: string; name: string; sku: string; quantity: number; unitPrice: number; lineTotal: number }>;
