@@ -60,7 +60,7 @@ export function BillPreviewModal({
                 <p className="text-xs font-semibold uppercase text-sky-600">{bill.vendorName}</p>
                 <h3 className="text-base font-bold text-slate-900">{formatInvoiceNumber(bill.receiptNumber)}</h3>
                 <p className="text-[11px] text-slate-500">
-                  {bill.date} · {bill.paymentMethod.toUpperCase()}
+                  {bill.date} · {(bill.paymentMethod === 'external_card' ? 'card' : bill.paymentMethod).replace(/_/g, ' ').toUpperCase()}
                 </p>
               </div>
               <button
@@ -145,7 +145,7 @@ export function BillPreviewModal({
                     </span>
                   </div>
                 )}
-                {bill.cashTendered != null && bill.cashTendered > 0 && (
+                {(bill.paymentMethod === 'cash' || bill.tenders?.some((t) => t.method === 'cash')) && bill.cashTendered != null && bill.cashTendered > 0 && (
                   <div className="flex justify-between text-slate-600">
                     <span>Cash Given</span>
                     <span>

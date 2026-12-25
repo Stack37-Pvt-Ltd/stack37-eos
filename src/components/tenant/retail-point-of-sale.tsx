@@ -2771,7 +2771,7 @@ export function RetailPointOfSale({
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
-                          {bill.payment_method ? ` · ${bill.payment_method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : ''}
+                          {bill.payment_method ? ` · ${(bill.payment_method === 'external_card' ? 'card' : bill.payment_method).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}` : ''}
                         </div>
                       </div>
                       <div className="text-right shrink-0 ml-3">
