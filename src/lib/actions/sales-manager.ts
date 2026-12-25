@@ -145,26 +145,11 @@ export async function voidSaleWithManagerPinAction(input: {
     if (bal) {
       await admin
         .from('inventory_balances')
-        .update({ quantity: Number(bal.quantity || 0) + Number(item.quantity || 0) })
-        .eq('organization_id', sale.organization_id)
-        .eq('branch_id', sale.branch_id)
-        .eq('product_id', item.product_id);
-    }
-
-    const { data: branchInv } = await admin
-      .from('branch_inventory')
-      .select('quantity')
-      .eq('branch_id', sale.branch_id)
-      .eq('product_id', item.product_id)
-      .maybeSingle();
-
-    if (branchInv) {
-      await admin
-        .from('branch_inventory')
         .update({
-          quantity: Number(branchInv.quantity || 0) + Number(item.quantity || 0),
+          quantity: Number(bal.quantity || 0) + Number(item.quantity || 0),
           updated_at: new Date().toISOString(),
         })
+        .eq('organization_id', sale.organization_id)
         .eq('branch_id', sale.branch_id)
         .eq('product_id', item.product_id);
     }
