@@ -1893,6 +1893,32 @@ export function RetailPointOfSale({
       });
       void broadcastOrgSync(organizationId, { type: 'sale:changed', saleId: savedReceipt.saleId });
       if (savedReceipt.customer?.id) {
+        const updatedPts =
+          typeof (savedReceipt.customer as any).loyalty_points === 'number'
+            ? (savedReceipt.customer as any).loyalty_points
+            : typeof (savedReceipt.customer as any).loyaltyPoints === 'number'
+            ? (savedReceipt.customer as any).loyaltyPoints
+            : null;
+        if (updatedPts !== null) {
+          setRecentCustomersList((prev) => {
+            const next = prev.map((c) =>
+              c.id === savedReceipt.customer?.id ? { ...c, loyalty_points: updatedPts } : c
+            );
+            try {
+              const raw = window.localStorage.getItem(`stackies_recent_pos_${organizationId}`);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                  window.localStorage.setItem(
+                    `stackies_recent_pos_${organizationId}`,
+                    JSON.stringify({ ...parsed, customers: next })
+                  );
+                }
+              }
+            } catch {}
+            return next;
+          });
+        }
         void broadcastOrgSync(organizationId, { type: 'customer:updated', customerId: savedReceipt.customer.id });
       }
       void refreshMetrics();
