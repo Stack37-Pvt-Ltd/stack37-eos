@@ -117,20 +117,27 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   pushLine(invoiceNo);
   pushBytes(ESC, 0x45, 0x00);
   pushLine(`${dateStr}, ${timeStr}`);
-  if (payload.customerName) {
+  const isReport = Boolean((payload as any).isReport);
+  if (!isReport && payload.customerName) {
     pushLine(`Customer: ${payload.customerName}${payload.customerPhone ? ` (${payload.customerPhone})` : ''}`);
   }
   pushLine(divider);
 
   for (const line of payload.lines) {
     pushBytes(ESC, 0x45, 0x01);
-    pushLine(line.name.slice(0, cols));
-    pushLine(padLR(`  ${line.quantity} x ${line.unitPrice.toFixed(2)}`, `${payload.currency} ${line.lineTotal.toFixed(2)}`));
+    if (isReport) {
+      pushLine(padLR(line.name, line.lineTotal.toFixed(2)));
+    } else {
+      pushLine(line.name.slice(0, cols));
+      pushLine(padLR(`  ${line.quantity} x ${line.unitPrice.toFixed(2)}`, `${payload.currency} ${line.lineTotal.toFixed(2)}`));
+    }
     pushBytes(ESC, 0x45, 0x00);
   }
 
   pushLine(divider);
-  pushLine(padLR('Subtotal', `${payload.currency} ${payload.subtotal.toFixed(2)}`));
+  if (!isReport) {
+    pushLine(padLR('Subtotal', `${payload.currency} ${payload.subtotal.toFixed(2)}`));
+  }
   if (payload.discountAmount > 0) {
     const pct = payload.subtotal > 0 ? Math.round((payload.discountAmount / payload.subtotal) * 1000) / 10 : 0;
     const pctLabel = pct > 0 ? ` (${pct}%)` : '';
@@ -158,24 +165,26 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
       ? payload.changeDue
       : Math.max(0, Math.round((givenAmount - payload.total) * 100) / 100);
 
-  if (tendersList.length > 1) {
-    for (const t of tendersList) {
-      const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase();
-      pushLine(padLR(`Paid by ${label}`, `(${payload.currency} ${Number(t.amount).toFixed(2)})`));
+  if (!isReport) {
+    if (tendersList.length > 1) {
+      for (const t of tendersList) {
+        const label = t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase();
+        pushLine(padLR(`Paid by ${label}`, `(${payload.currency} ${Number(t.amount).toFixed(2)})`));
+      }
+    } else {
+      const paidByLabel = tendersList.map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
+      pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
     }
-  } else {
-    const paidByLabel = tendersList.map((t) => (t.method === 'bank_transfer' ? 'TRANSFER' : t.method.toUpperCase())).join(' + ') || 'CASH';
-    pushLine(padLR(`Paid by ${paidByLabel}`, `(${payload.currency} ${givenAmount.toFixed(2)})`));
+    if (payload.providerInvoiceNumber) {
+      pushLine(padLR('Ref Invoice #', payload.providerInvoiceNumber));
+    }
+    if (payload.chequeNumber) {
+      pushLine(padLR('Cheque #', payload.chequeNumber));
+      if (payload.chequeBank) pushLine(padLR('Cheque Bank', payload.chequeBank));
+      if (payload.chequeDate) pushLine(padLR('Cheque Date', payload.chequeDate));
+    }
+    pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   }
-  if (payload.providerInvoiceNumber) {
-    pushLine(padLR('Ref Invoice #', payload.providerInvoiceNumber));
-  }
-  if (payload.chequeNumber) {
-    pushLine(padLR('Cheque #', payload.chequeNumber));
-    if (payload.chequeBank) pushLine(padLR('Cheque Bank', payload.chequeBank));
-    if (payload.chequeDate) pushLine(padLR('Cheque Date', payload.chequeDate));
-  }
-  pushLine(padLR('Balance', `${payload.currency} ${balanceAmount.toFixed(2)}`));
   pushLine(divider);
 
   // Center align native ESC/POS Code 128 barcode + footer
