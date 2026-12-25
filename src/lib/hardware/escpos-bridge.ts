@@ -205,7 +205,7 @@ export function buildEscPosBytes(payload: EscPosReceiptPayload): Uint8Array {
   }
   pushLine('Billed with Stackies');
   // Feed lines so tear bar / auto-cutter never clips the bottom barcode
-  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 10) / 3)));
+  const feedLines = Math.max(0, Math.min(20, Math.round((payload.bottomMarginMm ?? 6) / 3)));
   pushBytes(ESC, 0x64, feedLines);
 
   // Auto-cutter (GS V 66 0)
@@ -940,7 +940,7 @@ export type ShiftClosingPayload = {
 };
 
 export function buildShiftClosingEscPosBytes(payload: ShiftClosingPayload): Uint8Array {
-  const cols = 48;
+  const cols = 42;
   const divider = '-'.repeat(cols);
   const encoder = new TextEncoder();
   const chunks: number[] = [];
